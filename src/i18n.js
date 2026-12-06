@@ -111,3 +111,6 @@ Object.assign(dict.ar,{
 });
 
 Object.assign(dict.en,{name_surface:"Name finish"});Object.assign(dict.ar,{name_surface:"شكل بروز الاسم"});
+
+Object.assign(dict.en,{initial_letter:'English initial',part_3:'Third color',part_3_color:'Third filament color'});
+Object.assign(dict.ar,{part_3:'اللون الثالث',part_3_color:'لون الفلمنت الثالث'});

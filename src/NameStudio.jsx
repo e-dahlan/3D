@@ -1,11 +1,17 @@
-import React,{useState} from 'react';
+import React,{useState,useEffect} from 'react';
 import {ArrowUpRight,Type,SlidersHorizontal,CheckCircle2,Boxes} from 'lucide-react';
 import {nameStyles,namePreset} from './models/name-studio.js';
 import {arabicFamilies,englishFamilies} from './lib/font-options.js';
 import {catalog} from './models/catalog.js';
+const STUDIO_KEY='dahlan-name-studio';
+const defaultStudio={name:'دحلان',initial:'D',font:'Cairo',base:'#26364A',text:'#F5C878',style:'keychain'};
+const readStudio=()=>{try{const v=JSON.parse(sessionStorage.getItem(STUDIO_KEY));return v?{...defaultStudio,...v}:defaultStudio}catch{return defaultStudio}};
+const saveStudio=v=>{try{sessionStorage.setItem(STUDIO_KEY,JSON.stringify(v))}catch{}};
 export default function NameStudio({lang,t,onOpen}){
- const [name,setName]=useState('دحلان'),[initial,setInitial]=useState('D'),[font,setFont]=useState('Cairo'),[base,setBase]=useState('#26364A'),[text,setText]=useState('#F5C878'),[style,setStyle]=useState('keychain');
- const launch=id=>{if(name.trim())onOpen(id,namePreset(id,name.trim(),font,initial,base,text));};
+ const [saved]=useState(readStudio);
+ const [name,setName]=useState(saved.name),[initial,setInitial]=useState(saved.initial),[font,setFont]=useState(saved.font),[base,setBase]=useState(saved.base),[text,setText]=useState(saved.text),[style,setStyle]=useState(saved.style);
+ useEffect(()=>saveStudio({name,initial,font,base,text,style}),[name,initial,font,base,text,style]);
+ const launch=id=>{if(name.trim()){saveStudio({name,initial,font,base,text,style:id});onOpen(id,namePreset(id,name.trim(),font,initial,base,text));}};
  return <main className="gallery-page"><div className="gallery-wrap">
   <div className="name-studio-hero"><div className="name-studio-intro"><div className="eyebrow"><Type size={17}/> {t.nameStudio}</div><h1>{t.nameStudioTitle}</h1><p>{t.nameStudioHint}</p><div className="name-form">
    <label>{t.enterName}<input dir="auto" maxLength={100} value={name} onChange={e=>setName(e.target.value)} /></label>
