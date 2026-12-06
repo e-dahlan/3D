@@ -118,3 +118,19 @@ html[dir=rtl] .photo-expand{right:auto;left:11px}html[dir=rtl] .photo-index{left
 }
 
 .address-help{font-size:11px;line-height:1.7;color:#9ba9b7;padding:8px 12px;border-bottom:1px solid #2a2f3a}.address-help[role="alert"]{color:#ffb3a0}.param input[aria-invalid="true"]{border-color:#ef7554}.status.invalid{color:#ffb3a0;border-color:#704237}
+
+/* National address: one model, visual style choices inside the customizer. */
+.address-style-section{padding:13px;border:1px solid #2d3541;background:#1b1e26;border-radius:12px; margin-bottom:12px}
+.address-style-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:9px;margin-bottom:11px}
+.address-style-heading h3{font-size:14px;font-weight:700;margin:0 0 4px;color:#eef1f6}
+.address-style-heading p{font-size:11px;line-height:1.55;color:#a3acbb;margin:0}
+.address-style-count{font-size:10px;color:#ffab72;background:#382821;border:1px solid #62402d;border-radius:6px;padding:3px 7px}
+.address-style-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.address-style-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;padding:0;border:1px solid #39414d;border-radius:9px;background:#222630;color:#cbd3df;cursor:pointer;text-align:start}
+.address-style-card:hover{border-color:#ff8f51;background:#292c35}
+.address-style-card.selected{border:1px solid #ff8f51;box-shadow:0 0 0 1px #ff8f51;color:#fff;background:#3a2923}
+.address-style-art{position:relative;width:100%;aspect-ratio:4/3;background:#eae5d9;overflow:hidden}
+.address-style-art img{width:100%;height:100%;object-fit:contain;display:block}
+.address-style-check{position:absolute;inset-inline-end:6px;top:6px;display:grid;place-items:center;border-radius:50%;padding:4px;color:#fff;background:#ea641d}
+.address-style-card strong{padding:8px;font-size:11px;line-height:1.4;font-weight:650}
+.address-style-card:focus-visible{outline:2px solid #ff9f65;outline-offset:2px}

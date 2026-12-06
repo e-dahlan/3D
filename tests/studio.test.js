@@ -107,3 +107,37 @@ test('house plaque fits each mixed-script field independently, preserving number
  assert.match(code,/"3","ltr",false/);
  const b=await compile(code,data);stlCount(b);
 });
+
+test('one national address model exposes five visual styles, preserving entered address and text on selection',async()=>{
+ const {nationalAddressModel,nationalAddressPresets,findAddressPreset,applyAddressPreset}=await import('../src/models/national-address-presets.js');
+ assert.equal(nationalAddressModel.id,'national_address');
+ const params={...defaults(sample('national_address')),short_letters:'WXYZ',short_digits:'0039',caption:'منزل دحلان 41',font_name:'Amiri',thickness:5};
+ assert.equal(nationalAddressPresets.length,5);
+ for(const preset of nationalAddressPresets){
+  const next=applyAddressPreset(params,preset.style);
+  assert.equal(next.address_style,preset.style);
+  assert.equal(next.width,preset.width);
+  assert.equal(next.height,preset.height);
+  assert.equal(next.base_color,preset.base);
+  assert.equal(next.text_color,preset.text);
+  assert.equal(next.mount_type,preset.mount);
+  assert.equal(next.short_letters,'WXYZ');
+  assert.equal(next.short_digits,'0039');
+  assert.equal(next.caption,'منزل دحلان 41');
+  assert.equal(next.font_name,'Amiri');
+  assert.equal(next.thickness,5);
+  assert.equal(findAddressPreset(preset.id),preset);
+  assert.deepEqual(applyAddressPreset(params,preset.id),next);
+ }
+});
+test('Saudi emblem is embedded from the supplied SVG with proportional path contours',()=>{
+ const s=sample('national_address');
+ assert.match(s,/BEGIN supplied palm-and-swords SVG geometry/);
+ assert.match(s,/scale\(\[sz\/864,sz\/864\]\)/);
+ const block=s.split('// BEGIN supplied palm-and-swords SVG geometry')[1].split('// END supplied palm-and-swords SVG geometry')[0];
+ const polygons=[...block.matchAll(/polygon\((\[.*\])\);/g)].map(m=>JSON.parse(m[1]));
+ assert.deepEqual(polygons.map(p=>p.length),[280,304]);
+ const pts=polygons.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+ assert.ok(Math.abs(Math.max(...xs)-Math.min(...xs)-780)<1);
+ assert.ok(Math.abs(Math.max(...ys)-Math.min(...ys)-864)<1);
+});

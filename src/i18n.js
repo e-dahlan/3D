@@ -72,3 +72,6 @@ Object.assign(dict.ar,{
  horizontal:'كلاسيكي أفقي',minimal:'مربع عصري',vertical:'عمودي بالنخلة',map:'خريطة المملكة',heritage:'زخرفة تراثية',corners:'أربعة ثقوب في الزوايا',two_vertical:'ثقب أعلى وأسفل',two_horizontal:'ثقب يمين ويسار',none:'بدون ثقوب',
  addressHint:'أدخل 4 أحرف إنجليزية و4 أرقام، مثال DAHL 2030. لوحة للعرض الشخصي وليست شهادة عنوان رسمية.',invalid:'أدخل 4 أحرف إنجليزية و4 أرقام كاملة.',backing_padding:'هامش حدود النص'
 });
+
+Object.assign(dict.en,{chooseAddressStyle:'Choose your plaque style',addressStyleHint:'Choose a shape below. Its recommended size, colors and mounting are applied while your address and text stay unchanged.'});
+Object.assign(dict.ar,{chooseAddressStyle:'اختر شكل اللوحة',addressStyleHint:'اختر الشكل من الصور. تُطبّق مقاساته وألوانه وفتحات تعليقه المقترحة مع الاحتفاظ بالعنوان والنص.'});

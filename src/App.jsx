@@ -11,7 +11,15 @@ import {normalizeAddressLetters,normalizeAddressDigits,validShortAddress} from '
 import {binarySTL,meshDimensions} from './lib/mesh.js';
 import {dict} from './i18n.js';
 import {samples,catalog,modelGroups} from './models/catalog.js';
-const modelFromHash=()=>{const id=location.hash.match(/^#\/model\/([a-zA-Z0-9_-]+)$/)?.[1];return catalog.some(m=>m.id===id)?id:null;};
+import {nationalAddressPresets,findAddressPreset,applyAddressPreset} from './models/national-address-presets.js';
+const routeFromHash=()=>{
+ const requested=location.hash.match(/^#\/model\/([a-zA-Z0-9_-]+)$/)?.[1];
+ // Keep old direct links working, but show only one model in the gallery and navbar.
+ const preset=nationalAddressPresets.find(p=>p.id===requested),id=preset?'national_address':requested;
+ return catalog.some(m=>m.id===id)?{id,preset}:null;
+};
+const modelFromHash=()=>routeFromHash()?.id||null;
+const initialParams=()=>{const route=routeFromHash(),p=defaults(samples[route?.id||'keychain']||'');return route?.preset?applyAddressPreset(p,route.preset.style):p;};
 const openModel=id=>{location.hash='/model/'+id;};
 const openGallery=()=>{location.hash='/';};
 const readStorage=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
@@ -45,7 +53,7 @@ export default function App(){
   const [lang,setLang]=useState(()=>localStorage.getItem('formforge-lang')==='ar'?'ar':'en');
   const t=dict[lang];
   const [page,setPage]=useState(()=>modelFromHash()?'studio':'gallery');
-  const [model,setModel]=useState(()=>modelFromHash()||'keychain'),[source,setSource]=useState(()=>samples[modelFromHash()||'keychain']||''),[params,setParams]=useState(()=>defaults(samples[modelFromHash()||'keychain']||''));
+  const [model,setModel]=useState(()=>modelFromHash()||'keychain'),[source,setSource]=useState(()=>samples[modelFromHash()||'keychain']||''),[params,setParams]=useState(initialParams);
   const selected=catalog.find(m=>m.id===model),isReadyModel=selected?.type==='ready';
   const [printer,setPrinter]=useState(()=>readStorage('dahlan-printer','a1')),[customBed,setCustomBed]=useState(()=>{const v=readStorage('dahlan-custom-bed',[220,220,250]);return Array.isArray(v)&&v.length===3&&v.every(n=>Number.isFinite(n)&&n>=20&&n<=2000)?v:[220,220,250]});
   const bed=useMemo(()=>dimensionsFor(printer,customBed),[printer,customBed]);
@@ -57,7 +65,7 @@ export default function App(){
   const alternate=isAlternateAssembly(params.export_part);
   const renderParts=parts.length&&!alternate?parts:['unified'];
   const partLabel=part=>part==='part_2'&&['electronics','silica'].includes(model)?t.lid:t[part]||localized(parsed.find(p=>p.name==='export_part')?.options?.find(o=>o.value===part)?.label||titleCase(part),lang);
-  const sections=useMemo(()=>parsed.filter(p=>!p.hidden&&(
+  const sections=useMemo(()=>parsed.filter(p=>!p.hidden&&!(model==='national_address'&&p.name==='address_style')&&(
       model!=='qr_sign'||(!['qr_text','wifi_ssid','wifi_password','wifi_security','contact_name','contact_phone'].includes(p.name)
       ||(params.qr_type==='link'&&p.name==='qr_text')||(params.qr_type==='wifi'&&p.name.startsWith('wifi_'))||(params.qr_type==='contact'&&p.name.startsWith('contact_')))
     )&&(model!=='battery'||p.name!=='custom_diameter'||params.battery_type==='custom')).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type]);
@@ -75,7 +83,7 @@ export default function App(){
   const toastMessage=(msg)=>{setToast(msg);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToast(''),4200);};
   useEffect(()=>{document.title='DAHLAN 3D | '+(lang==='ar'?'مكتبة التصاميم':'Model Studio');document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';localStorage.setItem('formforge-lang',lang);},[lang]);
   useEffect(()=>{localStorage.setItem('dahlan-printer',JSON.stringify(printer));localStorage.setItem('dahlan-custom-bed',JSON.stringify(customBed));},[printer,customBed]);
-  useEffect(()=>{const route=()=>{const next=modelFromHash();if(next){changeModel(next);setPage('studio');}else setPage('gallery');window.scrollTo(0,0);};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
+  useEffect(()=>{const route=()=>{const next=routeFromHash();if(next){changeModel(next.id,next.preset);setPage('studio');}else setPage('gallery');window.scrollTo(0,0);};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
   function stopJob(ref){const old=ref.current;if(old){ref.current=null;old.worker.terminate();clearTimeout(old.timeout);old.reject?.(new Error('cancelled'));}}
   function run(ref,list,onProgress){
     stopJob(ref);
@@ -113,10 +121,10 @@ export default function App(){
     return()=>{stopJob(job);clearTimeout(timer.current);};
   },[currentKey,autoRender,page]);
   useEffect(()=>()=>{stopJob(job);stopJob(exportJob);clearTimeout(toastTimer.current);},[]);
-  function changeModel(next){
+  function changeModel(next,preset){
     if(!catalog.some(m=>m.id===next))return;
     const nextSource=samples[next]||'';
-    setModel(next);setSource(nextSource);setParams(defaults(nextSource));setColorsOverride({});setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
+    setModel(next);setSource(nextSource);setParams(preset?applyAddressPreset(defaults(nextSource),preset.style):defaults(nextSource));setColorsOverride({});setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
   }
   async function exportModel(multi){
     if(!ready||busy)return;setBusy(true);setErr('');
@@ -129,6 +137,10 @@ export default function App(){
     finally{setBusy(false);}
   }
   const change=(name,value)=>setParams(p=>({...p,[name]:value}));
+  const chooseAddressStyle=style=>{
+    if(params.address_style===style||!findAddressPreset(style))return;
+    setParams(p=>applyAddressPreset(p,style));setColorsOverride({});setVisibility({});setView({type:'iso'});setReset(n=>n+1);
+  };
   const currentTitle=selected?.[lang]||t.model,desc=selected?.[lang==='ar'?'descAr':'descEn']||'';
   const displayStatus=status==='ready'&&!currentExact?'waiting':status;
   const statusLabel=t[displayStatus]||t.idle;
@@ -170,6 +182,12 @@ export default function App(){
       <aside className="sidebar">
         <div className="side-head"><div className="side-title"><div className="icon-square accent"><SlidersHorizontal size={18}/></div><div><h2>{isReadyModel?t.readyModels:t.parameters}</h2><span>{isReadyModel?t.fixedGeometry:parsed.filter(p=>!p.hidden).length+' '+t.count}</span></div></div>{!isReadyModel&&<button className="tool reset" title={t.resetParams} aria-label={t.resetParams} onClick={()=>{setParams(defaults(source));setColorsOverride({});}}><RotateCcw size={17}/></button>}</div>
         <div className="param-scroll">{({qr_sign:t.qrGuide,electronics:t.lidGuide,silica:t.lidGuide,gridfinity:t.gridGuide,rack_shelf:t.rackGuide,cookie_tool:t.cookieGuide,basket:t.basketGuide})[model]&&<p className="notice">{({qr_sign:t.qrGuide,electronics:t.lidGuide,silica:t.lidGuide,gridfinity:t.gridGuide,rack_shelf:t.rackGuide,cookie_tool:t.cookieGuide,basket:t.basketGuide})[model]}</p>}{isReadyModel?<div className="ready-info"><PackageOpen size={32}/><h3>{t.fixedGeometry}</h3><p>{t.readyHint}</p></div>:<>
+          {model==='national_address'&&<section className="address-style-section" aria-labelledby="address-style-title">
+            <div className="address-style-heading"><div><h3 id="address-style-title">{t.chooseAddressStyle}</h3><p>{t.addressStyleHint}</p></div><span className="address-style-count">{nationalAddressPresets.length}</span></div>
+            <div className="address-style-grid">{nationalAddressPresets.map(p=><button key={p.style} type="button" aria-pressed={params.address_style===p.style} aria-label={p[lang]} className={'address-style-card '+(params.address_style===p.style?'selected':'')} onClick={()=>chooseAddressStyle(p.style)}>
+              <div className="address-style-art"><img src={new URL(import.meta.env.BASE_URL+'thumbnails/'+p.id+'-2.webp',location.href).href} alt="" loading="lazy" decoding="async"/>{params.address_style===p.style&&<span className="address-style-check"><CheckCircle2 size={18}/></span>}</div><strong>{p[lang]}</strong>
+            </button>)}</div>
+          </section>}
           <div className="render-settings"><div><span className="setting-label">{t.auto}</span><button className={'switch '+(autoRender?'checked':'')} role="switch" aria-label={t.auto} aria-checked={autoRender} onClick={()=>setAutoRender(x=>!x)}><span/></button></div><div><label htmlFor="shaping">{t.arabicMode}</label><select id="shaping" value={mode} onChange={e=>setMode(e.target.value)}><option value="auto">{t.modeAuto}</option><option value="native">{t.modeNative}</option><option value="visual">{t.modeVisual}</option></select></div></div>
           {Object.entries(sections).map(([sec,ps])=><section className="parameter-group" key={sec}>
             <button className="group-head" aria-expanded={!collapsed[sec]} onClick={()=>setCollapsed(c=>({...c,[sec]:!c[sec]}))}><span className="section-icon">{sec==='Text'?<Type size={15}/>:sec==='Colors'?<Layers3 size={15}/>:sec==='Dimensions'?<Box size={15}/>:<Settings2 size={15}/>}</span><strong>{t['section'+sec]||t[sec]||localized(sec,lang)}</strong><small>{ps.length}</small>{collapsed[sec]?<ChevronRight size={15}/>:<ChevronDown size={15}/>}</button>

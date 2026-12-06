@@ -77,7 +77,7 @@ root of a `gh-pages` branch and select that branch in Pages settings.
 
 ## DAHLAN Originals: model collection
 
-The library contains 32 customizable gallery designs, including five Saudi short-address plaque presets. The original twenty-seven include eleven original and sixteen additional
+The library contains 28 customizable gallery models, including one Saudi short-address plaque customizer with five built-in style presets. The original twenty-seven include eleven original and sixteen additional
 storage, electronics, printer accessory, personal and utility designs. All
 gallery images are studio renders of the default exported meshes (three views
 per model). The two intentionally split assemblies (electronics enclosure and
@@ -89,7 +89,7 @@ QR signs generate standards-compatible Model 2 byte-mode matrices locally
 Use high-contrast filament and scan a printed sample. Gridfinity-style
 42 mm modular feet and rack dimensions require a real-world fit test.
 
-The five decorative Saudi short-address plaques accept exactly four Latin letters and four digits (including leading zeroes and Arabic-Indic digit entry). Each has separate printable base and raised details, optional caption, adjustable dimensions and screw mounting holes. These decorative designs are not official address certificates.
+The decorative Saudi short-address plaque has five visual presets selected inside one customizer. The palm-and-crossed-swords geometry comes from the owner-supplied SVG (see src/models/assets and scripts/embed-saudi-emblem.py). Each style accepts exactly four Latin letters and four digits (including leading zeroes and Arabic-Indic digit entry). Each style has separate printable base and raised details, optional caption, adjustable dimensions and screw mounting holes. These decorative designs are not official address certificates.
 
 ## Owner: publish a new model
 

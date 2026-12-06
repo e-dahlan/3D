@@ -29,13 +29,11 @@ import cookie_tool from './cookie_tool.scad?raw';
 
 import {readyModels} from './ready.js';
 import nationalAddress from './national_address.scad?raw';
-import {nationalAddressPresets,addressPresetValues} from './national-address-presets.js';
-import {rewriteSource} from '../lib/parser.js';
-const addressSamples=Object.fromEntries(nationalAddressPresets.map(p=>[p.id,rewriteSource(nationalAddress,addressPresetValues(p))]));
+import {nationalAddressModel} from './national-address-presets.js';
 
-export const samples={keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool,...addressSamples};
+export const samples={keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool,national_address:nationalAddress};
 export const catalog=[
-  ...nationalAddressPresets.map(p=>({...p,group:"address",original:true})),
+  nationalAddressModel,
   {id:'keychain',group:'personal',en:'Nameplate keychain',ar:'ميدالية أسماء مخصصة',descEn:'Two-color printable nameplate',descAr:'ميدالية اسم قابلة للطباعة بلونين'},
   {id:'dual',group:'personal',en:'Dual-name keychain',ar:'ميدالية اسم مزدوجة',descEn:'Two lines of text with customizable contour and loop',descAr:'اسمان أو سطران مع قاعدة وحلقة قابلة للتخصيص'},
   {id:'monogram',group:'personal',en:'Luxury monogram',ar:'مونوغرام فاخر',descEn:'Decorative initial, Arabic name, optional frame and inlay',descAr:'حرف مزخرف واسم عربي مع خيارات الإطار والتطعيم'},
@@ -63,7 +61,7 @@ export const catalog=[
   {"id": "wire_guide", "group": "utility", "en": "Cable management rail", "ar": "منظم أسلاك متعدد", "descEn": "Cable diameter, clip count and screw mounting", "descAr": "قطر السلك وعدد المشابك والتثبيت بالمسامير", "original": true},
   {"id": "screw_organizer", "group": "organization", "en": "Screw & hardware organizer", "ar": "منظم المسامير والقطع", "descEn": "Custom compartments and identification label", "descAr": "خانات مخصصة للمسامير والقطع مع ملصق تعريف", "original": true},
   {"id": "cookie_tool", "group": "utility", "en": "Custom cutter & stamp", "ar": "قالب قص وختم مخصص", "descEn": "Choice of cutting edge or mirrored text stamp", "descAr": "قالب قص أو ختم نص معكوس للطباعة", "original": true},
-].map(m=>({...m,type:'parametric',thumbnail:'thumbnails/'+m.id+'.webp',photos:['thumbnails/'+m.id+'.webp','thumbnails/'+m.id+'-2.webp','thumbnails/'+m.id+'-3.webp']})).concat(readyModels.map(m=>({...m,type:'ready'})));
+].map(m=>({...m,type:'parametric',thumbnail:m.thumbnail||'thumbnails/'+m.id+'.webp',photos:m.photos||['thumbnails/'+m.id+'.webp','thumbnails/'+m.id+'-2.webp','thumbnails/'+m.id+'-3.webp']})).concat(readyModels.map(m=>({...m,type:'ready'})));
 export const modelGroups=[
   {id:'address',en:'National address signs',ar:'لوحات العنوان الوطني'},
   {id:'personal',en:'Names & gifts',ar:'الأسماء والهدايا'},
