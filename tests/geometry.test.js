@@ -15,8 +15,8 @@ function topology(buffer){
  for(let i=0;i<n;i++){const f=[0,12,24].map(j=>get(84+i*50+12+j));for(let j=0;j<3;j++){let a=f[j],b=f[(j+1)%3],k=Math.min(a,b)+','+Math.max(a,b);edges.set(k,(edges.get(k)||0)+1);parent[root(a)]=root(b);}}
  return {components:new Set(parent.map((_,i)=>root(i))).size,nonManifold:[...edges.values()].filter(n=>n!==2).length};
 }
-test('all 29 default SCAD sources produce closed surfaces, no detached solid except intentional body and lid',async()=>{
- const files=readdirSync(new URL('../src/models/',import.meta.url)).filter(f=>f.endsWith('.scad'));assert.equal(files.length,29);
+test('all 34 default SCAD sources produce closed surfaces, no detached solid except intentional body and lid',async()=>{
+ const files=readdirSync(new URL('../src/models/',import.meta.url)).filter(f=>f.endsWith('.scad'));assert.equal(files.length,34);
  for(const f of files){const name=f.slice(0,-5),s=source(name),p=defaults(s),b=await compile(prepareSource(s,{...p,export_part:allPartOf(s)}),data);
   const expected=['electronics','silica'].includes(name)?2:1;
   assert.deepEqual(topology(b),{components:expected,nonManifold:0},name);
@@ -127,5 +127,22 @@ test('Egyptian plate mounts and print presets remain closed, including flush inl
   const raised=await compile(prepareSource(s,{...params,show_english_row:true,detail_height:.8,export_part:"all"}),data);
   assert.deepEqual(topology(raised),{components:1,nonManifold:0},keychain_mode+" raised");
   assert.ok(Math.abs(solidStats(a).volume-stats.reduce((n,x)=>n+x.volume,0))<.15,keychain_mode+' inlaid volume');
+ }
+});
+
+test('five regional souvenir models have aligned, sealed color parts, flush and raised relief, and safe hanging geometry',async()=>{
+ const {regionalPlateIds}=await import('../src/lib/regional-plates.js');
+ for(const [i,id] of regionalPlateIds.entries()){
+  const s=source(id),p=defaults(s);
+  const parts=partsOf(s);assert.deepEqual(parts,['part_1','part_2','part_3']);
+  const variants=[{}, {plate_format:'Compact',size_preset:'Custom',custom_width_mm:50,keychain_mode:'Corner_Hole',keychain_hole_d:8,detail_height:0,base_thickness:1.6,inlay_embed_depth:1.6,plate_serial:'00123',show_arabic_numbers:true,...(id==='uae_plate'?{emirate:'RasAlKhaimah'}:id==='qatar_plate'?{qatar_style:'Modern',qatar_series:'T'}:{})}];
+  for(const change of variants){
+   const render=part=>compile(prepareSource(s,{...p,...change,export_part:part}),data);
+   const all=await render('all');
+   assert.deepEqual(topology(all),{components:1,nonManifold:0},id+' '+JSON.stringify(change));
+   const stats=await Promise.all(parts.map(async part=>{const b=await render(part);assert.equal(topology(b).nonManifold,0,id+' '+part);return solidStats(b);}));
+   assert.ok(stats.every(x=>x.volume>0),id);
+   assert.ok(Math.abs(solidStats(all).volume-stats.reduce((v,x)=>v+x.volume,0))<.2,id+' color volumes');
+  }
  }
 });

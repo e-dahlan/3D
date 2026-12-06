@@ -36,7 +36,10 @@ function splitIndependentMesh(mesh){
  return components.map((buffer,index)=>({...mesh,buffer,componentIndex:index,componentCount:components.length}));
 }
 export function printGroups(model,params,meshes){
- const separate=['electronics','silica'].includes(model)||(model==='monogram'&&isAlternateAssembly(params.export_part));
+ // A snap-fit name can consist of disconnected Arabic letters and dots.
+ // Keep the entire name as one object on one plate, preserving its arrangement.
+ if(model==='monogram'&&isAlternateAssembly(params.export_part))return meshes.map(mesh=>[mesh]);
+ const separate=['electronics','silica'].includes(model);
  if(separate||(meshes.length===1&&meshes[0].part==='unified'))return meshes.flatMap(splitIndependentMesh).map(mesh=>[mesh]);
  return meshes.length?[meshes]:[];
 }

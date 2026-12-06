@@ -70,7 +70,8 @@ test('snap-fit mode exports independent pieces, preserving source sockets',async
   const buffer=await compile(prepareSource(s,{...p,export_part:part}),data);meshes.push({part,buffer});
  }
  const groups=printGroups('monogram',{export_part:'Side_By_Side_SnapFit'},meshes);
- assert.ok(groups.length>=2);assert.ok(groups.every(g=>g.length===1));
+ assert.equal(groups.length,2);assert.ok(groups.every(g=>g.length===1));
+ assert.equal(groups[0][0].buffer,meshes[0].buffer);assert.equal(groups[1][0].buffer,meshes[1].buffer);
  const a=await readArchive(await exportThreeMF({model:'monogram',params:{export_part:'Side_By_Side_SnapFit'},meshes,colors:{SnapFit_Initial:'#1B9AAA',SnapFit_Name:'#F8F9FA'}}));
  assert.equal((a.conf.match(/<plate>/g)||[]).length,groups.length);
  assert.deepEqual(a.settings.filament_colour,['#1B9AAA','#F8F9FA']);
@@ -93,4 +94,26 @@ test('Geographic mainland SVG is retained proportionally and Egyptian input pres
  assert.deepEqual([p.digit_1,p.digit_2,p.digit_3],[3,9,5]);
  assert.equal(Object.hasOwn(egyptPlateColors,"police"),false);
  assert.doesNotMatch(source("egypt_plate"),/police|الشرطة/i);
+});
+
+test('regional catalog sources support independent designs, safe input and one aligned color build plate',async()=>{
+ const {regionalPlateIds,serialLimit,normalizePlateNumbers,normalizePlateCode,validRegionalPlate}=await import('../src/lib/regional-plates.js');
+ assert.equal(regionalPlateIds.length,5);
+ assert.equal(normalizePlateNumbers('٠۰١٢٣٤٥',5),'00123');
+ assert.equal(normalizePlateCode('a-b!'),'AB');
+ for(const id of regionalPlateIds){
+  const p=defaults(source(id));
+  assert.equal(validRegionalPlate(id,p),true);
+  assert.equal(validRegionalPlate(id,{...p,plate_serial:'1'.repeat(serialLimit(id)+1)}),false);
+  assert.equal(validRegionalPlate(id,{...p,plate_serial:'001'}),true);
+  const meshes=await renderParts(id);
+  const colors={part_1:p.base_color,part_2:p.text_color,part_3:p.accent_color};
+  const a=await readArchive(await exportThreeMF({model:id,params:p,meshes,colors,bed:[220,215,245]}));
+  assert.equal((a.conf.match(/<plate>/g)||[]).length,1,id);
+  assert.equal((a.model.match(/<component /g)||[]).length,3,id);
+  assert.deepEqual(a.settings.filament_colour,Object.values(colors).map(x=>x.toUpperCase()),id);
+ }
+ const uae=defaults(source('uae_plate'));
+ assert.equal(validRegionalPlate('uae_plate',{...uae,emirate:'AbuDhabi',region_number:'03'}),true);
+ assert.equal(validRegionalPlate('uae_plate',{...uae,emirate:'AbuDhabi',region_number:''}),false);
 });

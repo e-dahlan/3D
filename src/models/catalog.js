@@ -29,10 +29,15 @@ import cookie_tool from './cookie_tool.scad?raw';
 
 import {readyModels} from './ready.js';
 import nationalAddress from './national_address.scad?raw';
+import uaePlate from './uae_plate.scad?raw';
+import bahrainPlate from './bahrain_plate.scad?raw';
+import qatarPlate from './qatar_plate.scad?raw';
+import kuwaitPlate from './kuwait_plate.scad?raw';
+import jordanPlate from './jordan_plate.scad?raw';
 import egyptPlate from './egypt_plate.scad?raw';
 import {nationalAddressModel} from './national-address-presets.js';
 
-export const samples={keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool,national_address:nationalAddress,egypt_plate:egyptPlate};
+export const samples={keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool,national_address:nationalAddress,egypt_plate:egyptPlate,uae_plate:uaePlate,bahrain_plate:bahrainPlate,qatar_plate:qatarPlate,kuwait_plate:kuwaitPlate,jordan_plate:jordanPlate};
 export const catalog=[
   nationalAddressModel,
   {id:'keychain',group:'personal',en:'Nameplate keychain',ar:'ميدالية أسماء مخصصة',descEn:'Two-color printable nameplate',descAr:'ميدالية اسم قابلة للطباعة بلونين'},
@@ -46,6 +51,11 @@ export const catalog=[
   {id:'cable',group:'utility',en:'Snap-on cable label',ar:'مشبك تعريف الأسلاك',descEn:'Clip-on cable organizer with a raised label',descAr:'مشبك للأسلاك بملصق بارز قابل للتخصيص'},
   {id:'parking',group:'vehicle',en:'Parking phone display',ar:'لوحة رقم الجوال للسيارة',descEn:'Dashboard contact display with customizable phone number',descAr:'حامل عرض رقم الجوال على طبلون السيارة'},
   {id:'egypt_plate',group:'vehicle',original:true,en:'Egyptian plate · decorative miniature',ar:'لوحة سيارة مصرية مصغرة',descEn:'Six category colors, paired Arabic/Latin characters, six hanging styles and true color inlays. Decorative only.',descAr:'ستة ألوان، حروف وأرقام متقابلة، ستة خيارات للتعليق وألوان مدمجة. للزينة فقط.'},
+  {id:'uae_plate',group:'vehicle',original:true,en:'UAE plate · decorative miniature',ar:'لوحة الإمارات مصغرة',descEn:'Seven emirates, code and number · decorative miniature',descAr:'الإمارات السبع، الرمز والرقم · ميدالية للزينة'},
+  {id:'bahrain_plate',group:'vehicle',original:true,en:'Bahrain plate · decorative miniature',ar:'لوحة البحرين مصغرة',descEn:'Blue lettering and red serrated stripe · decorative miniature',descAr:'حروف زرقاء وشريط أحمر مسنن · ميدالية للزينة'},
+  {id:'qatar_plate',group:'vehicle',original:true,en:'Qatar plate · decorative miniature',ar:'لوحة قطر مصغرة',descEn:'Traditional maroon and modern lettered styles · decorative miniature',descAr:'عنابي تقليدي وتصميم حديث بحرف · ميدالية للزينة'},
+  {id:'kuwait_plate',group:'vehicle',original:true,en:'Kuwait plate · decorative miniature',ar:'لوحة الكويت مصغرة',descEn:'Bilingual country name, code and serial · decorative miniature',descAr:'اسم الدولة بلغتين ورمز ورقم · ميدالية للزينة'},
+  {id:'jordan_plate',group:'vehicle',original:true,en:'Jordan plate · decorative miniature',ar:'لوحة الأردن مصغرة',descEn:'Bilingual header with separated code and number · decorative miniature',descAr:'عنوان ثنائي اللغة ورمز منفصل عن الرقم · ميدالية للزينة'},
   {id:'plate',group:'vehicle',en:'Saudi plate · decorative keychain',ar:'ميدالية لوحة سعودية للزينة',descEn:'Novelty keychain and decorative display only · not an official plate',descAr:'ميدالية وعرض للزينة فقط، وليست بديلًا عن اللوحات الرسمية'},
   {"id": "basket", "group": "organization", "en": "Handled storage basket", "ar": "سلة تخزين بمقبض", "descEn": "Exact inside dimensions, reinforced handle, ventilation and dividers", "descAr": "مقاسات داخلية دقيقة، مقبض معزز، فتحات تهوية وفواصل", "original": true},
   {"id": "drawer", "group": "organization", "en": "Drawer organizer", "ar": "منظم أدراج مخصص", "descEn": "Custom compartments, floor and divider height", "descAr": "خانات وفواصل قابلة للتخصيص حسب مقاس الدرج", "original": true},

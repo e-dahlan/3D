@@ -79,7 +79,7 @@ root of a `gh-pages` branch and select that branch in Pages settings.
 
 ## DAHLAN Originals: model collection
 
-The library contains 29 customizable gallery models, including one Saudi short-address plaque customizer with five built-in style presets. The original twenty-seven include eleven original and sixteen additional
+The library contains 34 customizable gallery models, including one Saudi short-address plaque customizer with five built-in style presets. The original twenty-seven include eleven original and sixteen additional
 storage, electronics, printer accessory, personal and utility designs. All
 gallery images are studio renders of the default exported meshes (three views
 per model). The two intentionally split assemblies (electronics enclosure and
@@ -92,6 +92,8 @@ Use high-contrast filament and scan a printed sample. Gridfinity-style
 42 mm modular feet and rack dimensions require a real-world fit test.
 
 The decorative Saudi short-address plaque has five visual presets selected inside one customizer. The palm-and-crossed-swords geometry comes from the owner-supplied SVG (see src/models/assets and scripts/embed-saudi-emblem.py). The map outline uses the public-domain Natural Earth geographic mainland boundary (via [world.geo.json](https://github.com/johan/world.geo.json/blob/master/countries/SAU.geo.json)), projected with north up and scaled uniformly. Each style accepts exactly four Latin letters and four digits (including leading zeroes and Arabic-Indic digit entry). Each style has separate printable base and raised details, optional caption, adjustable dimensions and screw mounting holes. These decorative designs are not official address certificates.
+
+Five additional country-inspired decorative miniatures (UAE, Bahrain, Qatar, Kuwait and Jordan) have separate gallery entries, wide/compact shapes, numeric or letter codes as appropriate, optional Arabic digits, customizable colors, six hanging modes, and 3-color inlays. The UAE model includes all seven emirates; Qatar offers classic maroon and modern lettered styling. These are original souvenir interpretations with a permanent decorative designation, not official registration plates. Sources are generated with `node scripts/generate-regional-plates.mjs`. Snap-fit monograms retain every letter and dot of the name on the same build plate, independent of the initial.
 
 The Egyptian decorative miniature plate offers six category strip colors from the reference, paired Arabic and Latin character cells (1–3 letters, 1–4 digits, optional English row), keychain/mirror/desk/custom widths, six hanging modes, adjustable hole diameter, flush or raised lettering, and three non-overlapping color inlays. It is for decoration, not road use. Amiri Bold and Barlow Condensed Bold are open-font approximations of the traditional reference.
 

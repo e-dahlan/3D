@@ -10,6 +10,7 @@ import {normalizeAddressLetters,normalizeAddressDigits,validShortAddress} from '
 import {binarySTL,meshDimensions} from './lib/mesh.js';
 import {exportThreeMF,printGroups,fitsPrintBed} from './lib/three-mf.js';
 import {egyptPlateColors} from './lib/egypt-plate.js';
+import {isRegionalPlate,serialLimit,normalizePlateNumbers,normalizePlateCode,numericEmirate,emirateAccent,validRegionalPlate} from './lib/regional-plates.js';
 import {dict} from './i18n.js';
 import {samples,catalog,modelGroups} from './models/catalog.js';
 import {nationalAddressPresets,findAddressPreset,applyAddressPreset} from './models/national-address-presets.js';
@@ -36,11 +37,15 @@ function BedLength({axis,value,change,t}){
  useEffect(()=>{setDraft(String(value))},[value]);
  return <label>{axis}<input type="number" min="20" max="2000" aria-label={t.printer+' '+axis} value={draft} onChange={e=>{setDraft(e.target.value);const n=+e.target.value;if(n>=20&&n<=2000)change(n)}} onBlur={()=>{const n=clamp(Number(draft)||value,20,2000);setDraft(String(n));change(n)}}/> mm</label>;
 }
-function Control({p,value,change,t,lang}){
+function Control({p,value,change,t,lang,model}){
   const label=t[p.name]||titleCase(p.name);
   if(p.name==='short_letters'||p.name==='short_digits'){
     const letters=p.name==='short_letters',normalize=letters?normalizeAddressLetters:normalizeAddressDigits;
     return <input type="text" dir="ltr" autoComplete="off" autoCapitalize={letters?'characters':'off'} inputMode={letters?'text':'numeric'} aria-label={label} aria-invalid={String(value).length!==4} maxLength={4} value={value} placeholder={letters?'ABCD':'1234'} onChange={e=>change(normalize(e.target.value))}/>;
+  }
+  if(['plate_serial','region_number','emirate_code'].includes(p.name)){
+    const code=p.name==='emirate_code',max=p.name==='plate_serial'?serialLimit(model):2;
+    return <input type="text" dir="ltr" autoComplete="off" autoCapitalize={code?'characters':'off'} inputMode={code?'text':'numeric'} aria-label={label} aria-invalid={!String(value).length} maxLength={max} value={value} onChange={e=>change(code?normalizePlateCode(e.target.value):normalizePlateNumbers(e.target.value,max))}/>;
   }
   if(p.type==='boolean')return <button className={'switch '+(value?'checked':'')} type="button" role="switch" aria-checked={!!value} aria-label={label} onClick={()=>change(!value)}><span/></button>;
   if(p.name==='wifi_password')return <input type="password" autoComplete="off" aria-label={label} value={value} onChange={e=>change(e.target.value)}/>;
@@ -65,7 +70,7 @@ export default function App(){
   const parts=useMemo(()=>partsOf(source),[source]);
   const alternate=isAlternateAssembly(params.export_part);
   const renderParts=model==='monogram'&&alternate?['SnapFit_Initial','SnapFit_Name']:parts.length&&!alternate?parts:['unified'];
-  const partLabel=part=>model==='egypt_plate'&&part==='part_3'?t.egyptStripPart:part==='part_2'&&['electronics','silica'].includes(model)?t.lid:t[part]||localized(parsed.find(p=>p.name==='export_part')?.options?.find(o=>o.value===part)?.label||titleCase(part),lang);
+  const partLabel=part=>part==='part_3'&&(model==='egypt_plate'||isRegionalPlate(model))?(isRegionalPlate(model)?t.regionalAccentPart:t.egyptStripPart):part==='part_2'&&['electronics','silica'].includes(model)?t.lid:t[part]||localized(parsed.find(p=>p.name==='export_part')?.options?.find(o=>o.value===part)?.label||titleCase(part),lang);
   const sections=useMemo(()=>parsed.filter(p=>!p.hidden&&!(model==='national_address'&&p.name==='address_style')&&(
       model!=='qr_sign'||(!['qr_text','wifi_ssid','wifi_password','wifi_security','contact_name','contact_phone'].includes(p.name)
       ||(params.qr_type==='link'&&p.name==='qr_text')||(params.qr_type==='wifi'&&p.name.startsWith('wifi_'))||(params.qr_type==='contact'&&p.name.startsWith('contact_')))
@@ -74,16 +79,21 @@ export default function App(){
        (p.name!=='keychain_hole_d'||params.keychain_mode!=='None')&&
        (!/^letter_[123]$/.test(p.name)||Number(p.name.slice(-1))<=params.letters_count)&&
        (!/^digit_[1234]$/.test(p.name)||Number(p.name.slice(-1))<=params.digits_count)
-    ))).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type,params.size_preset,params.keychain_mode,params.letters_count,params.digits_count]);
+    ))&&(!isRegionalPlate(model)||(
+       (p.name!=='custom_width_mm'||params.size_preset==='Custom')&&
+       (p.name!=='keychain_hole_d'||params.keychain_mode!=='None')&&
+       (model!=='uae_plate'||(p.name!=='emirate_code'||!numericEmirate(params.emirate))&&(p.name!=='region_number'||numericEmirate(params.emirate)))&&
+       (model!=='qatar_plate'||p.name!=='qatar_series'||params.qatar_style==='Modern')
+    ))).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type,params.size_preset,params.keychain_mode,params.letters_count,params.digits_count,params.emirate,params.qatar_style]);
   const colorFields=parsed.filter(p=>p.type==='color').map(p=>p.name);
-  const colorMap=useMemo(()=>Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||(model==='egypt_plate'&&part==='part_3'?params.strip_color:null)||params[i===0?'base_color':['bin','gridfinity'].includes(model)?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
+  const colorMap=useMemo(()=>Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||(part==='part_3'?(isRegionalPlate(model)?params.accent_color:model==='egypt_plate'?params.strip_color:null):null)||params[i===0?'base_color':['bin','gridfinity'].includes(model)?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
   const currentKey=JSON.stringify([model,source,params,mode]);
   const currentExact=renderKey===currentKey?exact:null;
   const displayDims=useMemo(()=>currentExact?meshDimensions(currentExact):dims,[currentExact,dims]);
   const onBed=currentExact?fitsPrintBed(model,params,currentExact,bed):displayDims?fitsBed(displayDims,bed):null;
   const printPlateCount=currentExact?printGroups(model,params,currentExact).length:0;
   const latest=useRef(currentKey);latest.current=currentKey;
-  const addressValid=validShortAddress(params);
+  const addressValid=validShortAddress(params)&&validRegionalPlate(model,params);
   const ready=addressValid&&renderKey===currentKey&&status==='ready'&&!!exact;
   const previewKind=['keychain','bin'].includes(model)&&source===samples[model]?model:'custom';
   const totalTriangles=currentExact?.reduce((n,m)=>n+new DataView(m.buffer).getUint32(80,true),0)||0;
@@ -143,7 +153,7 @@ export default function App(){
     }catch(e){if(e.message!=='cancelled'){setErr(e.message);toastMessage(t.failed);setShowLog(true);}}
     finally{setBusy(false);}
   }
-  const change=(name,value)=>{setParams(p=>name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:{...p,[name]:value});if(name==='egypt_category')setColorsOverride({});};
+  const change=(name,value)=>{setParams(p=>name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:name==='emirate'?{...p,[name]:value,accent_color:emirateAccent[value]||p.accent_color}:{...p,[name]:value});if(name==='egypt_category'||name==='emirate')setColorsOverride({});};
   const chooseAddressStyle=style=>{
     if(params.address_style===style||!findAddressPreset(style))return;
     setParams(p=>applyAddressPreset(p,style));setColorsOverride({});setVisibility({});setView({type:'iso'});setReset(n=>n+1);
@@ -177,7 +187,7 @@ export default function App(){
               <div className="axis-cube" aria-hidden="true"><svg viewBox="0 0 70 70"><path d="M35 9 59 23 35 37 11 23Z" fill="#495564" stroke="#748290"/><path d="M11 23 35 37 35 64 11 50Z" fill="#2b3440" stroke="#748290"/><path d="M35 37 59 23 59 50 35 64Z" fill="#3b4754" stroke="#748290"/><text x="35" y="25" fill="#fff" fontSize="10" textAnchor="middle">Z</text><text x="22" y="45" fill="#77d2a3" fontSize="10" textAnchor="middle">Y</text><text x="48" y="45" fill="#ff805c" fontSize="10" textAnchor="middle">X</text></svg></div>
             </div>
             {webglFail&&<div className="center-notice">{t.webgl}</div>}
-            {!currentExact&&previewKind==='custom'&&<div className="center-notice"><Box size={34}/>{!addressValid?t.invalid:status==='loading'?t.loading:isReadyModel?t.loading:t.modelPending}</div>}
+            {!currentExact&&previewKind==='custom'&&<div className="center-notice"><Box size={34}/>{!addressValid?(isRegionalPlate(model)?t.regionalInvalid:t.invalid):status==='loading'?t.loading:isReadyModel?t.loading:t.modelPending}</div>}
             {status==='error'&&<div className="render-error"><AlertTriangle size={16}/>{t.error} · {t.renderRetry}</div>}
             <div className="viewport-hints"><span>{t.orbit}</span><span>·</span><span>{t.zoom}</span><span>·</span><span>{t.pan}</span></div>
             <div className="part-picker"><span>{t.filament}</span><div className="part-list">{(currentExact?.map(m=>m.part)||renderParts).map((part,i)=><div className="part-chip" key={part}><label title={t.partColor}><input type="color" aria-label={t.partColor+' '+partLabel(part)} value={colorMap[part]} onChange={e=>setColorsOverride(c=>({...c,[part]:e.target.value}))}/></label><span>{partLabel(part)}</span>{currentExact&&<button aria-label={visibility[part]===false?t.on:t.off} title={t.viewParts} onClick={()=>setVisibility(v=>({...v,[part]:v[part]===false}))}>{visibility[part]===false?<EyeOff size={13}/>:<Eye size={13}/>}</button>}</div>)}</div></div>
@@ -198,7 +208,7 @@ export default function App(){
           <div className="render-settings"><div><span className="setting-label">{t.auto}</span><button className={'switch '+(autoRender?'checked':'')} role="switch" aria-label={t.auto} aria-checked={autoRender} onClick={()=>setAutoRender(x=>!x)}><span/></button></div><div><label htmlFor="shaping">{t.arabicMode}</label><select id="shaping" value={mode} onChange={e=>setMode(e.target.value)}><option value="auto">{t.modeAuto}</option><option value="native">{t.modeNative}</option><option value="visual">{t.modeVisual}</option></select></div></div>
           {Object.entries(sections).map(([sec,ps])=><section className="parameter-group" key={sec}>
             <button className="group-head" aria-expanded={!collapsed[sec]} onClick={()=>setCollapsed(c=>({...c,[sec]:!c[sec]}))}><span className="section-icon">{sec==='Text'?<Type size={15}/>:sec==='Colors'?<Layers3 size={15}/>:sec==='Dimensions'?<Box size={15}/>:<Settings2 size={15}/>}</span><strong>{t['section'+sec]||t[sec]||localized(sec,lang)}</strong><small>{ps.length}</small>{collapsed[sec]?<ChevronRight size={15}/>:<ChevronDown size={15}/>}</button>
-            {!collapsed[sec]&&<div className="group-content">{ps.some(p=>p.name==="short_letters")&&<div className="address-help" role={addressValid?"note":"alert"}>{addressValid?t.addressHint:t.invalid}</div>}{ps.map(p=><div className={'param '+(p.type==='range'?'range-param':'')} key={p.name}><div className="param-label"><label>{t[p.name]||titleCase(p.name)}</label>{p.name==='terms_agreement'&&<small title={t.decorativeTerms}>{t.decorativeTerms}</small>}</div><Control p={p} value={params[p.name]??p.value} change={v=>{change(p.name,v);if(p.type==='color')setColorsOverride({});}} t={t} lang={lang}/></div>)}</div>}
+            {!collapsed[sec]&&<div className="group-content">{ps.some(p=>p.name==="short_letters")&&<div className="address-help" role={addressValid?"note":"alert"}>{addressValid?t.addressHint:t.invalid}</div>}{ps.some(p=>p.name==="plate_serial")&&<div className="address-help" role={addressValid?"note":"alert"}>{addressValid?t.regionalHint:t.regionalInvalid}</div>}{ps.map(p=><div className={'param '+(p.type==='range'?'range-param':'')} key={p.name}><div className="param-label"><label>{t[p.name]||titleCase(p.name)}</label>{p.name==='terms_agreement'&&<small title={t.decorativeTerms}>{t.decorativeTerms}</small>}</div><Control p={p} value={params[p.name]??p.value} change={v=>{change(p.name,v);if(p.type==='color')setColorsOverride({});}} t={t} lang={lang} model={model}/></div>)}</div>}
           </section>)}
           {!Object.keys(sections).length&&<p className="notice">{t.noParams}</p>}
           {Object.values(params).some(hasArabic)&&englishFamilies.includes(params.font_name?.split(':')[0])&&<p className="notice">{t.fontFallback}</p>}
