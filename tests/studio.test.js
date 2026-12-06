@@ -73,3 +73,37 @@ test('DAHLAN name examples and browser icons use corrected branding',()=>{
    assert.ok(html.includes(name));assert.ok(readFileSync(new URL('../public/'+name,import.meta.url)).length>0);
  }
 });
+
+test('short address normalizes four letters and digits without dropping leading zeros',async()=>{
+ const {normalizeAddressLetters,normalizeAddressDigits,validShortAddress}=await import('../src/lib/address.js');
+ assert.equal(normalizeAddressLetters('ab cD!'),'ABCD');
+ assert.equal(normalizeAddressDigits('٠۰٣٩'),'0039');
+ assert.equal(validShortAddress({short_letters:'ABCD',short_digits:'0039'}),true);
+ assert.equal(validShortAddress({short_letters:'ABC',short_digits:'0039'}),false);
+ assert.equal(validShortAddress({short_letters:'ABCD',short_digits:'039'}),false);
+});
+test('all additional fonts are registered, selectable and render distinct native glyph geometry',async()=>{
+ const {extraFonts,expandFontParameter,fontFilesForParams}=await import('../src/lib/font-options.js');
+ const {createHash}=await import('node:crypto');
+ const parameter=parseCustomizer(sample('keychain')).find(p=>p.name==='font_name');
+ const options=expandFontParameter(parameter).options;
+ const sigs=new Set();
+ for(const f of extraFonts){
+  assert.ok(options.some(o=>o.value===f.family),f.family);
+  const files=fontFilesForParams({font_name:f.family});
+  assert.ok(files.includes(f.file),f.family);
+  assert.equal(files.filter(n=>extraFonts.some(e=>e.file===n)).length,1);
+  const selected=Object.fromEntries(files.map(file=>[file,data[file]]));
+  const b=await compile('linear_extrude(1) text("'+(f.arabic?'دحلان':'DAHL 2030')+'",font="'+f.family+':style=Bold",size=10,direction="'+(f.arabic?'rtl':'ltr')+'");',selected);
+  stlCount(b);
+  const sig=createHash('sha256').update(Buffer.from(b).subarray(84)).digest('hex');
+  assert.ok(!sigs.has(sig),f.family+' distinct geometry');sigs.add(sig);
+ }
+});
+test('house plaque fits each mixed-script field independently, preserving number 41',async()=>{
+ const s=sample('house_sign'),p=defaults(s);
+ const code=prepareSource(s,{...p,house_number:'عمارة 3',label:'شقة رقم 41'});
+ assert.match(code,/"41","ltr",false/);
+ assert.match(code,/"3","ltr",false/);
+ const b=await compile(code,data);stlCount(b);
+});

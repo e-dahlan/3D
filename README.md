@@ -77,19 +77,19 @@ root of a `gh-pages` branch and select that branch in Pages settings.
 
 ## DAHLAN Originals: model collection
 
-The library contains 27 generators: the original eleven and sixteen additional
+The library contains 32 customizable gallery designs, including five Saudi short-address plaque presets. The original twenty-seven include eleven original and sixteen additional
 storage, electronics, printer accessory, personal and utility designs. All
 gallery images are studio renders of the default exported meshes (three views
 per model). The two intentionally split assemblies (electronics enclosure and
 desiccant holder) export separate body and lid files in a ZIP.
 
-Text fit uses actual OpenSCAD font bounds where supported. The old monograms
-have a connected support ribbon, the topper has connected spikes, and the
-stencil automatically adds bridge geometry between any detached cutout islands.
+Text fit uses actual OpenSCAD font bounds and bidirectional runs. Monograms directly embed the name into the initial without a support plate; the cake topper uses a closely fitted text outline with connected spikes. The stencil automatically adds bridges between detached cutout islands.
 QR signs generate standards-compatible Model 2 byte-mode matrices locally
 (versions 1–5, error correction L, UTF-8, URL/text, Wi-Fi or MECARD).
 Use high-contrast filament and scan a printed sample. Gridfinity-style
 42 mm modular feet and rack dimensions require a real-world fit test.
+
+The five decorative Saudi short-address plaques accept exactly four Latin letters and four digits (including leading zeroes and Arabic-Indic digit entry). Each has separate printable base and raised details, optional caption, adjustable dimensions and screw mounting holes. These decorative designs are not official address certificates.
 
 ## Owner: publish a new model
 
@@ -119,7 +119,7 @@ export const readyModels = [{
 }];
 ```
 
-Use an existing group (`personal`, `utility`, `vehicle`). The model appears under
+Use an existing group (`personal`, `utility`, `vehicle`, `address`). The model appears under
 Ready to print and opens a fixed-geometry view with printer select, filament preview,
 bounding dimensions and STL export. No SCAD file is necessary.
 Omit `photos` for a single-image card, or provide multiple actual model renders.
@@ -176,7 +176,7 @@ exports a single mesh; the multiple-part export control is disabled.
 
 ## Arabic shaping
 
-Cairo, Amiri, Tajawal, Aref Ruqaa (Regular and Bold), Noto Kufi Arabic, Noto Naskh Arabic, Reem Kufi, Barlow Condensed, DejaVu Serif, Liberation Sans and Liberation Serif are bundled with their licenses. Georgia, Times New Roman, Arial, Traditional Arabic and Tahoma are mapped to open-source substitutes. Inter is bundled for Latin UI. The compiler installs fonts
+Cairo, Amiri, Tajawal, Aref Ruqaa (Regular and Bold), Noto Kufi Arabic, Noto Naskh Arabic, Reem Kufi, Barlow Condensed, DejaVu Serif, Liberation Sans and Liberation Serif are bundled with their licenses. Georgia, Times New Roman, Arial, Traditional Arabic and Tahoma are mapped to open-source substitutes. Additional fonts: Almarai, IBM Plex Sans Arabic, Noto Sans Arabic, Changa, El Messiri, Mada, Lalezar, Baloo Bhaijaan 2, Montserrat, Poppins, Oswald, Playfair Display, Bebas Neue and Roboto. Extra font files are loaded only when selected. Inter is bundled for Latin UI. The compiler installs fonts
 in /fonts and writes fonts.conf both in /fonts and /etc/fonts in its virtual
 filesystem. It uses the prebuilt OpenSCAD release with HarfBuzz.
 

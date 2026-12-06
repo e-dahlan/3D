@@ -1,11 +1,12 @@
 import {createOpenSCAD} from 'openscad-wasm-prebuilt';
 import {rewriteSource} from './parser.js';
-import {hasArabic,preprocess,bidiRuns} from './arabic.js';
-import {fittedLabelModule} from './text-fit.js';
+import {hasArabic,preprocess} from './arabic.js';
+import {fittedTextModule} from './text-fit.js';
+import {allFontFiles} from './font-options.js';
 import {encodeQR,qrPayload} from './qr.js';
 import {stencilBridges} from './stencil-bridges.js';
 import {directNameLayout,removeCollapsedFaces} from './direct-name.js';
-export const fonts=['Cairo','Amiri','Tajawal','LiberationSans','ArefRuqaa-Regular','ArefRuqaa-Bold','LiberationSans-Bold','LiberationSerif-Bold','DejaVuSerif-Bold','NotoKufiArabic-Bold','NotoNaskhArabic-Bold','BarlowCondensed-Bold','Amiri-Bold','ReemKufi'];
+export const fonts=allFontFiles;
 // Commercial system fonts are not distributed. Open substitutes are bundled.
 export const fontAliases={'Georgia':'DejaVu Serif','Times New Roman':'Liberation Serif','Arial':'Liberation Sans','Traditional Arabic':'Amiri','Tahoma':'Cairo'};
 export const config='<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>/fonts</dir><cachedir>/tmp/font-cache</cachedir></fontconfig>'.replace('</fontconfig>',Object.entries(fontAliases).map(([name,family])=>'<alias binding="strong"><family>'+name+'</family><prefer><family>'+family+'</family></prefer></alias>').join('')+'</fontconfig>');
@@ -15,7 +16,7 @@ export function prepareSource(source,values,mode='auto'){
   const arabic=Object.values(values).some(hasArabic);
   const useVisual=mode==='visual';
   const effective={...values};
-  if(arabic&&(effective.font_name==='Liberation Sans'||useVisual)&&Object.hasOwn(effective,'font_name'))effective.font_name='Amiri';
+  if(arabic&&useVisual&&Object.hasOwn(effective,'font_name'))effective.font_name='Amiri';
   let result=rewriteSource(source,effective,(v,p)=>{
     if(typeof v==='string'&&/font/i.test(p.name)){
       const [family,...style]=v.split(':');
@@ -26,10 +27,14 @@ export function prepareSource(source,values,mode='auto'){
   // For common text(parameter) / text(text=parameter) forms, set direction unless
   // the author supplied an explicit direction. Samples use this marker.
   result=result.replace(/direction\s*=\s*"(?:ltr|rtl)"\s*\/\* AUTO_DIRECTION \*\//g,'direction="'+(arabic&&!useVisual?'rtl':'ltr')+'"');
+  // Native shaping for each directional run, independently for each string.
+  // This prevents number reversal and missing Arabic glyphs in mixed labels.
+  const fitValues=Object.values(effective).filter(v=>typeof v==='string');
   if(result.includes('/* FF_TEXT_BEGIN */')){
-    const label=String(effective.label??'');
-    const runs=useVisual?[[preprocess(label,'visual'),'ltr']]:bidiRuns(label);
-    result=result.replace(/\/\* FF_TEXT_BEGIN \*\/[\s\S]*?\/\* FF_TEXT_END \*\//,()=>fittedLabelModule(label.trim()?runs:[]));
+    result=result.replace(/\/\* FF_TEXT_BEGIN \*\/[\s\S]*?\/\* FF_TEXT_END \*\//,()=>fittedTextModule(fitValues,'ff_fit_label',useVisual));
+  }
+  if(result.includes('module d3_fit(')){
+    result=result.replace(/module d3_fit\([^)]*\)\s*\{[\s\S]*?^\}/m,()=>fittedTextModule(fitValues,'d3_fit',useVisual));
   }
   if(arabic&&!useVisual){
     const params=Object.keys(effective).filter(k=>hasArabic(effective[k]));
@@ -64,6 +69,18 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false){
       .replace(directScene,'');
   }
 
+  const topperScene='// D3_TOPPER_CONTOUR_SCENE';
+  const contourTopper=source.includes(topperScene);
+  if(contourTopper){
+    const probe=source.slice(0,source.indexOf(topperScene))+
+      '\nlinear_extrude(1) topper_backing_2d();';
+    const width=Number(source.match(/\bstick_width\s*=\s*([\d.]+)/)?.[1]??4.5);
+    const padding=Number(source.match(/\bbacking_padding\s*=\s*([\d.]+)/)?.[1]??2.4);
+    const bridgeWidth=Math.max(2.4,Math.min(width,1.5*padding));
+    const links=stencilBridges(await compile(probe,fontData,log),bridgeWidth,1);
+    source=source.replace('// D3_TOPPER_CONTOUR_LINKS',()=>links).replace(topperScene,'');
+  }
+
   const messages=[];
   const report=s=>{messages.push(s);log(s);};
   const api=await createOpenSCAD({print:report,printErr:report});
@@ -77,7 +94,7 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false){
   if(code!==0||messages.some(s=>/^ERROR:/i.test(s)))throw new Error(messages.join('\n')||'OpenSCAD failed');
   let bytes;
   try{bytes=F.readFile('/out.stl',{encoding:'binary'});}catch{throw new Error(messages.join('\n')||'No mesh generated');}
-  const result=directName?removeCollapsedFaces(bytes.slice().buffer):bytes.slice().buffer;
+  const result=(directName||contourTopper)?removeCollapsedFaces(bytes.slice().buffer):bytes.slice().buffer;
   if(result.byteLength<84||new DataView(result).getUint32(80,true)===0)throw new Error('Empty model');
   if(source.includes('// D3_STENCIL_BRIDGES')){
     const number=(key,fallback)=>Number(source.match(new RegExp('\\b'+key+'\\s*=\\s*([\\d.]+)'))?.[1]??fallback);

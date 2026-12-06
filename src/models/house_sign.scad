@@ -33,7 +33,7 @@ module d3_fit(value,family,sz,w,h,dir="ltr"){
 module outline(){difference(){rr(width,height,corner_radius);if(mount_holes)for(x=[-width/2+9,width/2-9])translate([x,0])circle(d=hole_diameter);}}
 module decor(){intersection(){outline();union(){
  difference(){rr(width-5,height-5,corner_radius-1);rr(width-8,height-8,max(1,corner_radius-2));}
- translate([0,height*.13])d3_fit(house_number,"Liberation Sans:style=Bold",height*.43,width-32,height*.44);
+ translate([0,height*.13])d3_fit(house_number,str(font_name,":style=Bold"),height*.43,width-32,height*.44);
  translate([0,-height*.27])d3_fit(label,font_name,height*.2,width-30,height*.22,"rtl" /* AUTO_DIRECTION */);
 }}}
 if(export_part=="all"||export_part=="part_1")color(base_color)linear_extrude(thickness)outline();

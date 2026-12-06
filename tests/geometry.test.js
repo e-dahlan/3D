@@ -15,8 +15,8 @@ function topology(buffer){
  for(let i=0;i<n;i++){const f=[0,12,24].map(j=>get(84+i*50+12+j));for(let j=0;j<3;j++){let a=f[j],b=f[(j+1)%3],k=Math.min(a,b)+','+Math.max(a,b);edges.set(k,(edges.get(k)||0)+1);parent[root(a)]=root(b);}}
  return {components:new Set(parent.map((_,i)=>root(i))).size,nonManifold:[...edges.values()].filter(n=>n!==2).length};
 }
-test('all 27 default models produce closed surfaces, no detached solid except intentional body and lid',async()=>{
- const files=readdirSync(new URL('../src/models/',import.meta.url)).filter(f=>f.endsWith('.scad'));assert.equal(files.length,27);
+test('all 28 default SCAD sources produce closed surfaces, no detached solid except intentional body and lid',async()=>{
+ const files=readdirSync(new URL('../src/models/',import.meta.url)).filter(f=>f.endsWith('.scad'));assert.equal(files.length,28);
  for(const f of files){const name=f.slice(0,-5),s=source(name),p=defaults(s),b=await compile(prepareSource(s,{...p,export_part:allPartOf(s)}),data);
   const expected=['electronics','silica'].includes(name)?2:1;
   assert.deepEqual(topology(b),{components:expected,nonManifold:0},name);
@@ -73,4 +73,25 @@ test('monograms embed Arabic name directly into the unextended English letter an
    assert.deepEqual(topology(b),{components:1,nonManifold:0},file+' '+letter+' '+name);
   }
  }
+});
+
+test('all five Saudi short-address plaque presets produce closed unified print meshes and separately aligned colors',async()=>{
+ const {nationalAddressPresets,addressPresetValues}=await import('../src/models/national-address-presets.js');
+ const s=source('national_address'),p=defaults(s);
+ assert.equal(nationalAddressPresets.length,5);
+ for(const preset of nationalAddressPresets){
+  const values={...p,...addressPresetValues(preset),short_letters:'ABCD',short_digits:'0039',caption:'بيت 41'};
+  const render=export_part=>compile(prepareSource(s,{...values,export_part}),data);
+  const all=await render('all'),base=solidStats(await render('part_1')),detail=solidStats(await render('part_2'));
+  assert.deepEqual(topology(all),{components:1,nonManifold:0},preset.id);
+  assert.ok(base.volume>0&&detail.volume>0,preset.id);
+  assert.ok(Math.abs(base.maxZ-detail.minZ)<.001,preset.id+' aligned colors');
+  assert.ok(Math.abs(solidStats(all).volume-base.volume-detail.volume)<.1,preset.id+' nonoverlap');
+ }
+});
+test('cake topper contour stays connected with separated Arabic glyphs',async()=>{
+ const s=source('Arabic_Cake_Topper_Generator'),p=defaults(s);
+ const args={...p,top_line:'د د',bottom_line:'ب'};
+ const all=await compile(prepareSource(s,{...args,export_part:allPartOf(s)}),data);
+ assert.deepEqual(topology(all),{components:1,nonManifold:0});
 });

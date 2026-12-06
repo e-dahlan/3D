@@ -7,7 +7,7 @@
 language = "Arabic"; // [Arabic:Arabic (عربي), English:English (إنجليزي)]
 main_name = "دحلان";
 sub_text = "0500000000";
-arabic_font = "Aref Ruqaa"; // [Aref Ruqaa:Aref Ruqaa (خط الرقعة), Cairo:Cairo (كايرو), Amiri:Amiri (نسخ), Noto Kufi Arabic:Noto Kufi Arabic (كوفي), Traditional Arabic:Traditional Arabic (تقليدي)]
+arabic_font = "Cairo"; // [Aref Ruqaa:Aref Ruqaa (خط الرقعة), Cairo:Cairo (كايرو), Amiri:Amiri (نسخ), Noto Kufi Arabic:Noto Kufi Arabic (كوفي), Traditional Arabic:Traditional Arabic (تقليدي)]
 english_font = "Liberation Sans"; // [Liberation Sans:Sans Bold, Liberation Serif:Serif Bold, Arial:Arial, Times New Roman:Times New Roman]
 main_font_size = 15; // [8:0.5:30]
 sub_font_size = 8.0; // [5:0.5:16]
@@ -26,8 +26,8 @@ add_keyring = true;
 ring_side = "Right"; // [Right:Right (يمين), Left:Left (يسار), Top:Top (أعلى)]
 ring_adjust = 0.0; // [-25:0.5:25]
 ring_hole_diameter = 4.8; // [3.0:0.5:8.0]
-fuse_arabic_dots = true;
-arabic_cursive_weld = 1.1; // [0.0:0.1:2.0]
+fuse_arabic_dots = false;
+arabic_cursive_weld = 0.0; // [0.0:0.1:0.6]
 export_part = "All"; // [All:All (الكل), Base_Tag:Base Tag (القاعدة), Raised_Text:Raised Text (النص البارز)]
 
 /* [Hidden] */
@@ -63,11 +63,11 @@ module raw_key_secondary() {
 }
 module fused_key_text_2d() {
     union() {
-        offset(r = 0.25) raw_key_main();
+        offset(r = 0.06) raw_key_main();
         if (language == "Arabic" && arabic_cursive_weld > 0)
             minkowski() { raw_key_main(); square([arabic_cursive_weld, 0.2], center = true); }
         if (language == "Arabic" && fuse_arabic_dots)
-            offset(r = -0.8) offset(r = 1.2) raw_key_main();
+            offset(r = -0.18) offset(r = 0.23) raw_key_main();
         offset(r = 0.12) raw_key_secondary();
     }
 }

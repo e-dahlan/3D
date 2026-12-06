@@ -7,7 +7,7 @@
 language = "Arabic"; // [Arabic:Arabic (عربي), English:English (إنجليزي)]
 text_line_1 = "قهوة";
 text_line_2 = "الصباح";
-arabic_font = "Aref Ruqaa"; // [Aref Ruqaa:Aref Ruqaa (خط الرقعة), Amiri:Amiri (نسخ), Cairo:Cairo (كايرو), Noto Kufi Arabic:Noto Kufi Arabic (كوفي), Traditional Arabic:Traditional Arabic (تقليدي)]
+arabic_font = "Cairo"; // [Aref Ruqaa:Aref Ruqaa (خط الرقعة), Amiri:Amiri (نسخ), Cairo:Cairo (كايرو), Noto Kufi Arabic:Noto Kufi Arabic (كوفي), Traditional Arabic:Traditional Arabic (تقليدي)]
 english_font = "Liberation Serif"; // [Liberation Serif:Serif, Liberation Sans:Sans, Times New Roman:Times New Roman, Arial:Arial]
 line_1_size = 16; // [8:0.5:30]
 line_2_size = 15; // [8:0.5:30]
@@ -22,7 +22,7 @@ cup_lip_height = 2.0; // [0.0:0.2:4.0]
 include_handle = true;
 handle_length = 30; // [15:1:50]
 bridge_width = 1.2; // [0.8:0.2:2.5]
-arabic_cursive_weld = 1.0; // [0.0:0.1:2.0]
+arabic_cursive_weld = 0.0; // [0.0:0.1:0.6]
 
 /* [Hidden] */
 $fn = 64;

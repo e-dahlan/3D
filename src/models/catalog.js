@@ -28,9 +28,14 @@ import screw_organizer from './screw_organizer.scad?raw';
 import cookie_tool from './cookie_tool.scad?raw';
 
 import {readyModels} from './ready.js';
+import nationalAddress from './national_address.scad?raw';
+import {nationalAddressPresets,addressPresetValues} from './national-address-presets.js';
+import {rewriteSource} from '../lib/parser.js';
+const addressSamples=Object.fromEntries(nationalAddressPresets.map(p=>[p.id,rewriteSource(nationalAddress,addressPresetValues(p))]));
 
-export const samples={keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool};
+export const samples={keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool,...addressSamples};
 export const catalog=[
+  ...nationalAddressPresets.map(p=>({...p,group:"address",original:true})),
   {id:'keychain',group:'personal',en:'Nameplate keychain',ar:'ميدالية أسماء مخصصة',descEn:'Two-color printable nameplate',descAr:'ميدالية اسم قابلة للطباعة بلونين'},
   {id:'dual',group:'personal',en:'Dual-name keychain',ar:'ميدالية اسم مزدوجة',descEn:'Two lines of text with customizable contour and loop',descAr:'اسمان أو سطران مع قاعدة وحلقة قابلة للتخصيص'},
   {id:'monogram',group:'personal',en:'Luxury monogram',ar:'مونوغرام فاخر',descEn:'Decorative initial, Arabic name, optional frame and inlay',descAr:'حرف مزخرف واسم عربي مع خيارات الإطار والتطعيم'},
@@ -60,6 +65,7 @@ export const catalog=[
   {"id": "cookie_tool", "group": "utility", "en": "Custom cutter & stamp", "ar": "قالب قص وختم مخصص", "descEn": "Choice of cutting edge or mirrored text stamp", "descAr": "قالب قص أو ختم نص معكوس للطباعة", "original": true},
 ].map(m=>({...m,type:'parametric',thumbnail:'thumbnails/'+m.id+'.webp',photos:['thumbnails/'+m.id+'.webp','thumbnails/'+m.id+'-2.webp','thumbnails/'+m.id+'-3.webp']})).concat(readyModels.map(m=>({...m,type:'ready'})));
 export const modelGroups=[
+  {id:'address',en:'National address signs',ar:'لوحات العنوان الوطني'},
   {id:'personal',en:'Names & gifts',ar:'الأسماء والهدايا'},
   {id:'utility',en:'Everyday tools',ar:'أدوات وتنظيم'},
   {id:'organization',en:'Storage & organization',ar:'التخزين والتنظيم'},

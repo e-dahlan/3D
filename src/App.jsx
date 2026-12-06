@@ -6,6 +6,8 @@ import Gallery from './Gallery.jsx';
 import {printerGroups,printers,dimensionsFor,fitsBed} from './lib/printers.js';
 import {parseCustomizer,defaults,partsOf,isAlternateAssembly} from './lib/parser.js';
 import {hasArabic} from './lib/arabic.js';
+import {expandFontParameter,englishFamilies} from './lib/font-options.js';
+import {normalizeAddressLetters,normalizeAddressDigits,validShortAddress} from './lib/address.js';
 import {binarySTL,meshDimensions} from './lib/mesh.js';
 import {dict} from './i18n.js';
 import {samples,catalog,modelGroups} from './models/catalog.js';
@@ -27,6 +29,10 @@ function BedLength({axis,value,change,t}){
 }
 function Control({p,value,change,t,lang}){
   const label=t[p.name]||titleCase(p.name);
+  if(p.name==='short_letters'||p.name==='short_digits'){
+    const letters=p.name==='short_letters',normalize=letters?normalizeAddressLetters:normalizeAddressDigits;
+    return <input type="text" dir="ltr" autoComplete="off" autoCapitalize={letters?'characters':'off'} inputMode={letters?'text':'numeric'} aria-label={label} aria-invalid={String(value).length!==4} maxLength={4} value={value} placeholder={letters?'ABCD':'1234'} onChange={e=>change(normalize(e.target.value))}/>;
+  }
   if(p.type==='boolean')return <button className={'switch '+(value?'checked':'')} type="button" role="switch" aria-checked={!!value} aria-label={label} onClick={()=>change(!value)}><span/></button>;
   if(p.name==='wifi_password')return <input type="password" autoComplete="off" aria-label={label} value={value} onChange={e=>change(e.target.value)}/>;
   if(p.type==='select')return <select aria-label={label} value={String(value)} onChange={e=>change(p.options.find(x=>String(x.value)===e.target.value)?.value)}>{p.options.map(o=><option key={String(o.value)} value={String(o.value)}>{t[o.value]||localized(o.label,lang)}</option>)}</select>;
@@ -46,7 +52,7 @@ export default function App(){
   const [collapsed,setCollapsed]=useState({}),[mode,setMode]=useState('auto'),[autoRender,setAutoRender]=useState(true),[status,setStatus]=useState('waiting'),[log,setLog]=useState([]),[err,setErr]=useState(''),[progress,setProgress]=useState(''),[exact,setExact]=useState(null),[renderKey,setRenderKey]=useState(''),[busy,setBusy]=useState(false),[toast,setToast]=useState(''),[showLog,setShowLog]=useState(false);
   const [wire,setWire]=useState(false),[rotate,setRotate]=useState(false),[reset,setReset]=useState(0),[view,setView]=useState({}),[dims,setDims]=useState(null),[colorsOverride,setColorsOverride]=useState({}),[visibility,setVisibility]=useState({}),[webglFail,setWebglFail]=useState(false);
   const job=useRef(null),timer=useRef(null),exportJob=useRef(null),toastTimer=useRef(null);
-  const parsed=useMemo(()=>parseCustomizer(source),[source]);
+  const parsed=useMemo(()=>parseCustomizer(source).map(expandFontParameter),[source]);
   const parts=useMemo(()=>partsOf(source),[source]);
   const alternate=isAlternateAssembly(params.export_part);
   const renderParts=parts.length&&!alternate?parts:['unified'];
@@ -62,7 +68,8 @@ export default function App(){
   const displayDims=useMemo(()=>currentExact?meshDimensions(currentExact):dims,[currentExact,dims]);
   const onBed=displayDims?fitsBed(displayDims,bed):null;
   const latest=useRef(currentKey);latest.current=currentKey;
-  const ready=renderKey===currentKey&&status==='ready'&&!!exact;
+  const addressValid=validShortAddress(params);
+  const ready=addressValid&&renderKey===currentKey&&status==='ready'&&!!exact;
   const previewKind=['keychain','bin'].includes(model)&&source===samples[model]?model:'custom';
   const totalTriangles=currentExact?.reduce((n,m)=>n+new DataView(m.buffer).getUint32(80,true),0)||0;
   const toastMessage=(msg)=>{setToast(msg);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToast(''),4200);};
@@ -83,6 +90,7 @@ export default function App(){
   }
   function render(){
     clearTimeout(timer.current);
+    if(!addressValid){setStatus('invalid');return;}
     setStatus('loading');setErr('');setLog([]);setProgress('');
     const key=currentKey;
     run(job,renderParts,setProgress).then(meshes=>{if(key!==latest.current)return;setExact(meshes);setRenderKey(key);setStatus('ready');}).catch(e=>{if(e.message==='cancelled'||key!==latest.current)return;setStatus('error');setErr(e.message);});
@@ -100,6 +108,7 @@ export default function App(){
       }).catch(e=>{if(!controller.signal.aborted){setErr(e.message);setStatus('error');}});
       return()=>controller.abort();
     }
+    if(!addressValid){setStatus('invalid');return;}
     if(autoRender)timer.current=setTimeout(render,500);
     return()=>{stopJob(job);clearTimeout(timer.current);};
   },[currentKey,autoRender,page]);
@@ -123,7 +132,7 @@ export default function App(){
   const currentTitle=selected?.[lang]||t.model,desc=selected?.[lang==='ar'?'descAr':'descEn']||'';
   const displayStatus=status==='ready'&&!currentExact?'waiting':status;
   const statusLabel=t[displayStatus]||t.idle;
-  const statusIcon=displayStatus==='loading'?<LoaderCircle className="spin" size={14}/>:displayStatus==='ready'?<CheckCircle2 size={14}/>:displayStatus==='error'?<AlertTriangle size={14}/>:<span className="status-dot"/>;
+  const statusIcon=displayStatus==='loading'?<LoaderCircle className="spin" size={14}/>:displayStatus==='ready'?<CheckCircle2 size={14}/>:['error','invalid'].includes(displayStatus)?<AlertTriangle size={14}/>:<span className="status-dot"/>;
   return <div className={'app-shell '+(page==='gallery'?'gallery-shell':'')}>
     <header className="navbar">
       <button className="brand brand-home" onClick={openGallery} aria-label={t.model}><div className="logo"><Box size={25} strokeWidth={2.1}/><span/></div><div><div className="brand-name">{t.brand}<span>.</span></div><div className="brand-sub">{t.studio}</div></div></button>
@@ -149,7 +158,7 @@ export default function App(){
               <div className="axis-cube" aria-hidden="true"><svg viewBox="0 0 70 70"><path d="M35 9 59 23 35 37 11 23Z" fill="#495564" stroke="#748290"/><path d="M11 23 35 37 35 64 11 50Z" fill="#2b3440" stroke="#748290"/><path d="M35 37 59 23 59 50 35 64Z" fill="#3b4754" stroke="#748290"/><text x="35" y="25" fill="#fff" fontSize="10" textAnchor="middle">Z</text><text x="22" y="45" fill="#77d2a3" fontSize="10" textAnchor="middle">Y</text><text x="48" y="45" fill="#ff805c" fontSize="10" textAnchor="middle">X</text></svg></div>
             </div>
             {webglFail&&<div className="center-notice">{t.webgl}</div>}
-            {!currentExact&&previewKind==='custom'&&<div className="center-notice"><Box size={34}/>{status==='loading'?t.loading:isReadyModel?t.loading:t.modelPending}</div>}
+            {!currentExact&&previewKind==='custom'&&<div className="center-notice"><Box size={34}/>{!addressValid?t.invalid:status==='loading'?t.loading:isReadyModel?t.loading:t.modelPending}</div>}
             {status==='error'&&<div className="render-error"><AlertTriangle size={16}/>{t.error} · {t.renderRetry}</div>}
             <div className="viewport-hints"><span>{t.orbit}</span><span>·</span><span>{t.zoom}</span><span>·</span><span>{t.pan}</span></div>
             <div className="part-picker"><span>{t.filament}</span><div className="part-list">{(currentExact?.map(m=>m.part)||renderParts).map((part,i)=><div className="part-chip" key={part}><label title={t.partColor}><input type="color" aria-label={t.partColor+' '+partLabel(part)} value={colorMap[part]} onChange={e=>setColorsOverride(c=>({...c,[part]:e.target.value}))}/></label><span>{partLabel(part)}</span>{currentExact&&<button aria-label={visibility[part]===false?t.on:t.off} title={t.viewParts} onClick={()=>setVisibility(v=>({...v,[part]:v[part]===false}))}>{visibility[part]===false?<EyeOff size={13}/>:<Eye size={13}/>}</button>}</div>)}</div></div>
@@ -164,13 +173,13 @@ export default function App(){
           <div className="render-settings"><div><span className="setting-label">{t.auto}</span><button className={'switch '+(autoRender?'checked':'')} role="switch" aria-label={t.auto} aria-checked={autoRender} onClick={()=>setAutoRender(x=>!x)}><span/></button></div><div><label htmlFor="shaping">{t.arabicMode}</label><select id="shaping" value={mode} onChange={e=>setMode(e.target.value)}><option value="auto">{t.modeAuto}</option><option value="native">{t.modeNative}</option><option value="visual">{t.modeVisual}</option></select></div></div>
           {Object.entries(sections).map(([sec,ps])=><section className="parameter-group" key={sec}>
             <button className="group-head" aria-expanded={!collapsed[sec]} onClick={()=>setCollapsed(c=>({...c,[sec]:!c[sec]}))}><span className="section-icon">{sec==='Text'?<Type size={15}/>:sec==='Colors'?<Layers3 size={15}/>:sec==='Dimensions'?<Box size={15}/>:<Settings2 size={15}/>}</span><strong>{t['section'+sec]||t[sec]||localized(sec,lang)}</strong><small>{ps.length}</small>{collapsed[sec]?<ChevronRight size={15}/>:<ChevronDown size={15}/>}</button>
-            {!collapsed[sec]&&<div className="group-content">{ps.map(p=><div className={'param '+(p.type==='range'?'range-param':'')} key={p.name}><div className="param-label"><label>{t[p.name]||titleCase(p.name)}</label>{p.name==='terms_agreement'&&<small title={t.decorativeTerms}>{t.decorativeTerms}</small>}</div><Control p={p} value={params[p.name]??p.value} change={v=>{change(p.name,v);if(p.type==='color')setColorsOverride({});}} t={t} lang={lang}/></div>)}</div>}
+            {!collapsed[sec]&&<div className="group-content">{ps.some(p=>p.name==="short_letters")&&<div className="address-help" role={addressValid?"note":"alert"}>{addressValid?t.addressHint:t.invalid}</div>}{ps.map(p=><div className={'param '+(p.type==='range'?'range-param':'')} key={p.name}><div className="param-label"><label>{t[p.name]||titleCase(p.name)}</label>{p.name==='terms_agreement'&&<small title={t.decorativeTerms}>{t.decorativeTerms}</small>}</div><Control p={p} value={params[p.name]??p.value} change={v=>{change(p.name,v);if(p.type==='color')setColorsOverride({});}} t={t} lang={lang}/></div>)}</div>}
           </section>)}
           {!Object.keys(sections).length&&<p className="notice">{t.noParams}</p>}
-          {Object.values(params).some(hasArabic)&&params.font_name==='Liberation Sans'&&<p className="notice">{t.fontFallback}</p>}
+          {Object.values(params).some(hasArabic)&&englishFamilies.includes(params.font_name?.split(':')[0])&&<p className="notice">{t.fontFallback}</p>}
           {Object.entries(params).some(([k,v])=>/font/i.test(k)&&typeof v==='string'&&/^(Georgia|Times New Roman|Arial|Traditional Arabic|Tahoma)(:|$)/.test(v))&&<p className="notice">{t.fontSubstitutions}</p>}
           {mode==='visual'&&<p className="notice">{t.fontHint}</p>}
-          <div className="render-box"><button className="render-btn" onClick={status==='loading'?()=>{stopJob(job);setStatus('idle');}:render}>{status==='loading'?<Square size={13}/>:<Sparkles size={16}/>} {status==='loading'?t.cancel:t.render}</button>{status==='loading'&&<span className="compiling"><LoaderCircle size={13} className="spin"/> {t.progress} {progress}</span>}</div></>}
+          <div className="render-box"><button className="render-btn" disabled={!addressValid} onClick={status==='loading'?()=>{stopJob(job);setStatus('idle');}:render}>{status==='loading'?<Square size={13}/>:<Sparkles size={16}/>} {status==='loading'?t.cancel:t.render}</button>{status==='loading'&&<span className="compiling"><LoaderCircle size={13} className="spin"/> {t.progress} {progress}</span>}</div></>}
         </div>
         <div className="export-panel">
           <div className="export-heading"><span><Download size={18}/><strong>{t.print}</strong></span><div className={'export-tag '+(ready?'ready':'')}>{ready?<CheckCircle2 size={13}/>:<span className="status-dot"/>}{ready?t.readyExport:t.renderFirst}</div></div>

@@ -1,7 +1,7 @@
 // ============================================================================
 // Masterpiece English Initial + Arabic Name 3D Monogram Generator
 // مولّد المونوجرام الاحترافي: حرف إنجليزي كبير + اسم عربي صافي + إطارات معمارية
-// Default: Letter "D" + Name "دحلان" (Aref Ruqaa)
+// Default: Letter "D" + Name "دحلان" (Cairo)
 // ============================================================================
 
 /* [1. Text & Calligraphy - إعدادات النص والخطوط] */
@@ -14,8 +14,8 @@ arabic_name = "دحلان";
 // English Initial Font | نوع خط الحرف الإنجليزي الكبير
 initial_font = "Georgia"; // [Georgia:Georgia (Elegant Serif), Times New Roman:Times New Roman (Classic Serif), Liberation Serif:Liberation Serif (Cloud Serif), DejaVu Serif:DejaVu Serif (Cloud Bold Serif), Arial:Arial (Modern Bold), Liberation Sans:Liberation Sans (Cloud Sans)]
 
-// Arabic Name Font (Aref Ruqaa is default) | نوع خط الاسم العربي (خط الرقعة هو الأساسي)
-arabic_font = "Aref Ruqaa"; // [Aref Ruqaa:Aref Ruqaa (خط الرقعة), Amiri:Amiri (خط النسخ الفخم), Cairo:Cairo (خط كايرو العصري), Traditional Arabic:Traditional Arabic (نسخ تقليدي), Noto Naskh Arabic:Noto Naskh Arabic (نسخ سحابي), Noto Kufi Arabic:Noto Kufi Arabic (كوفي سحابي)]
+// Arabic Name Font (Cairo is default) | نوع خط الاسم العربي (كايرو هو الأساسي)
+arabic_font = "Cairo"; // [Aref Ruqaa:Aref Ruqaa (خط الرقعة), Amiri:Amiri (خط النسخ الفخم), Cairo:Cairo (خط كايرو العصري), Traditional Arabic:Traditional Arabic (نسخ تقليدي), Noto Naskh Arabic:Noto Naskh Arabic (نسخ سحابي), Noto Kufi Arabic:Noto Kufi Arabic (كوفي سحابي)]
 
 /* [2. Letter & Frame Design - تصميم الحرف والإطار المحيط] */
 // Height of the giant English initial (mm) | ارتفاع الحرف الإنجليزي الكبير (مم)
@@ -70,13 +70,13 @@ name_protrusion = 2.6; // [1.0:0.2:6.0]
 name_embed_depth = 2.0; // [0.8:0.2:4.0]
 
 // Weld cursive Arabic letter joints | لحام الوصلات الأفقية بين الحروف العربية المتقاربة
-arabic_cursive_weld = 1.2; // [0.0:0.1:2.5]
+arabic_cursive_weld = 0.0; // [0.0:0.1:0.6]
 
 // Connect floating Arabic dots/hamza to parent letter | دمج النقاط والهمزات المنفصلة (عند وجودها) بجسم الحرف
-fuse_arabic_dots = true;
+fuse_arabic_dots = false;
 
 // Stroke thickening on Arabic letters (mm) | تقوية سماكة حروف الاسم العربي لطباعة متينة (مم)
-name_thickening = 0.40; // [0.0:0.05:1.0]
+name_thickening = 0.10; // [0.0:0.05:1.0]
 
 /* [6. Multi-Color Export - تصدير الأجزاء للطباعة الملونة] */
 export_part = "All"; // [All:All Combined (المجسم كامل للـ CFS/AMS), English_Initial:English Initial & Frame Only (الحرف والإطار فقط), Arabic_Name:Arabic Name Only (الاسم العربي فقط), Side_By_Side_SnapFit:Side-by-Side Snap-Fit (مفصولان للطباعة بلون واحد ثم الكبس)]
@@ -247,7 +247,7 @@ module arabic_name_2d() {
                     minkowski() { raw_arabic_name_2d(); square([arabic_cursive_weld, 0.2], center = true); }
                 
                 if (fuse_arabic_dots)
-                    offset(r = -0.9) offset(r = 1.35) raw_arabic_name_2d();
+                    offset(r = -0.18) offset(r = 0.23) raw_arabic_name_2d();
             }
 }
 

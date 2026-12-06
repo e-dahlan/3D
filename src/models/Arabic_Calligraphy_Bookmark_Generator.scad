@@ -8,7 +8,7 @@ language = "Arabic"; // [Arabic:Arabic (عربي), English:English (إنجليز
 text_orientation = "Both"; // [Both:Both Head & Blade (في الرأس واللسان معاً), Vertical_Blade:Vertical on Blade (بالطول على اللسان فقط), Horizontal_Head:Horizontal on Head (بالعرض على الرأس فقط)]
 bookmark_text = "اقرأ باسم ربك";
 head_short_text = "اقرأ";
-arabic_font = "Aref Ruqaa"; // [Aref Ruqaa:Aref Ruqaa (خط الرقعة), Amiri:Amiri (نسخ), Cairo:Cairo (كايرو), Noto Kufi Arabic:Noto Kufi Arabic (كوفي), Traditional Arabic:Traditional Arabic (تقليدي)]
+arabic_font = "Cairo"; // [Aref Ruqaa:Aref Ruqaa (خط الرقعة), Amiri:Amiri (نسخ), Cairo:Cairo (كايرو), Noto Kufi Arabic:Noto Kufi Arabic (كوفي), Traditional Arabic:Traditional Arabic (تقليدي)]
 english_font = "Liberation Serif"; // [Liberation Serif:Serif, Liberation Sans:Sans, Times New Roman:Times New Roman, Arial:Arial]
 
 /* [2. Independent Font Sizes & Positions - تحكم منفصل بحجم وموقع كل نص] */
@@ -36,8 +36,8 @@ base_thickness = 0.8; // [0.6:0.1:1.6]
 raised_height = 0.8; // [0.4:0.1:1.6]
 
 /* [6. Connections & Export - الربط والتصدير] */
-fuse_arabic_dots = true;
-arabic_cursive_weld = 1.0; // [0.0:0.1:2.0]
+fuse_arabic_dots = false;
+arabic_cursive_weld = 0.0; // [0.0:0.1:0.6]
 export_part = "All"; // [All:All (الكل), Base_Plate:Base Plate (القاعدة), Raised_Art:Raised Text & Rim (النص والإطار)]
 
 /* [Hidden] */
@@ -176,7 +176,7 @@ module d3_fit(value,family,sz,w,h,dir="ltr",lang="en",script="Latn"){
 }
 module text_with_weld(txt, sz, maxw, maxh) {
     union() {
-        offset(r = 0.25)
+        offset(r = 0.06)
             d3_fit(txt,active_font,sz,maxw,maxh,txt_dir,txt_lang,txt_script);
         if (language == "Arabic" && arabic_cursive_weld > 0)
             minkowski() {
@@ -184,7 +184,7 @@ module text_with_weld(txt, sz, maxw, maxh) {
                 square([arabic_cursive_weld, 0.2], center = true);
             }
         if (language == "Arabic" && fuse_arabic_dots)
-            offset(r = -0.7) offset(r = 1.05)
+            offset(r = -0.18) offset(r = 0.23)
                 d3_fit(txt,active_font,sz,maxw,maxh,txt_dir,txt_lang,txt_script);
     }
 }

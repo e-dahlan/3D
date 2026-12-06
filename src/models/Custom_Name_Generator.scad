@@ -1,6 +1,6 @@
 // ============================================================================
 // PROJECT: English Giant Initial + Arabic Foreground Name 3D Generator
-// DEFAULT ARABIC FONT: Aref Ruqaa Bold + Multi-Font Dropdown Selector
+// DEFAULT ARABIC FONT: Cairo Bold + Multi-Font Dropdown Selector
 // COMPATIBILITY: OpenSCAD 2021.01+ / Creality K2 SE (CFS) / OrcaSlicer
 // ============================================================================
 
@@ -22,8 +22,8 @@ arabic_name = "خالد";
 // Font for the giant English initial (Times New Roman Bold gives classic serif feet for stability)
 initial_font = "Times New Roman:style=Bold";
 
-// Select Arabic Font Preset (Aref Ruqaa Bold is the primary default)
-arabic_font_preset = "Aref Ruqaa:style=Bold"; // [Aref Ruqaa:style=Bold, Traditional Arabic:style=Bold, Amiri:style=Bold, Reem Kufi:style=Bold, Cairo:style=Bold, Tahoma:style=Bold, Custom]
+// Select Arabic Font Preset (Cairo Bold is the primary default)
+arabic_font_preset = "Cairo:style=Bold"; // [Aref Ruqaa:style=Bold, Traditional Arabic:style=Bold, Amiri:style=Bold, Reem Kufi:style=Bold, Cairo:style=Bold, Tahoma:style=Bold, Custom]
 
 // Custom Arabic font name (Only used if arabic_font_preset is set to "Custom")
 custom_arabic_font = "";
@@ -63,13 +63,13 @@ flat_standing_bottom = true;
 bottom_flat_cut = 0.6; // [0.0:0.2:4.0]
 
 // Horizontally welds cursive Arabic gaps in Aref Ruqaa (e.g., "خ" to "ا") without bloating text
-arabic_cursive_weld = 1.2; // [0.0:0.1:3.0]
+arabic_cursive_weld = 0.0; // [0.0:0.1:0.6]
 
 // Automatically connect floating Arabic dots/hamza (نقاط الحروف والهمزة) to their parent letter
-fuse_arabic_dots = true;
+fuse_arabic_dots = false;
 
 // Subtle stroke thickening on the Arabic name for clean 0.4mm nozzle walls
-name_thickening = 0.30; // [0.0:0.05:1.2]
+name_thickening = 0.10; // [0.0:0.05:1.2]
 
 /* [Export Settings] */
 // Select which part to render/export ("All", "English_Initial", "Arabic_Name")
@@ -150,8 +150,8 @@ module arabic_name_2d() {
                 
                 // 3. Gently bridges floating dots/hamza to parent letters
                 if (fuse_arabic_dots) {
-                    offset(r = -0.8)
-                        offset(r = 1.15)
+                    offset(r = -0.18)
+                        offset(r = 0.23)
                             raw_arabic_name_2d();
                 }
             }

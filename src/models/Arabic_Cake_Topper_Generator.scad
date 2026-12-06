@@ -7,15 +7,14 @@
 language = "Arabic"; // [Arabic:Arabic (عربي), English:English (إنجليزي)]
 top_line = "مبروك";
 bottom_line = "التخرج";
-arabic_font = "Aref Ruqaa"; // [Aref Ruqaa:Aref Ruqaa (خط الرقعة), Amiri:Amiri (نسخ), Cairo:Cairo (كايرو), Noto Kufi Arabic:Noto Kufi Arabic (كوفي), Traditional Arabic:Traditional Arabic (تقليدي)]
+arabic_font = "Cairo"; // [Aref Ruqaa:Aref Ruqaa (خط الرقعة), Amiri:Amiri (نسخ), Cairo:Cairo (كايرو), Noto Kufi Arabic:Noto Kufi Arabic (كوفي), Traditional Arabic:Traditional Arabic (تقليدي)]
 english_font = "Liberation Serif"; // [Liberation Serif:Serif, Liberation Sans:Sans, Times New Roman:Times New Roman, Arial:Arial]
 top_font_size = 24; // [12:1:48]
 bottom_font_size = 24; // [12:1:48]
-line_spacing = 30; // [12:1:45]
+line_spacing = 23; // [12:1:45]
 
-/* [2. Backing Plate Style - نمط اللوحة الخلفية] */
-backing_style = "Solid_Cloud_Plaque"; // [Solid_Cloud_Plaque:Solid Connected Plaque (لوحة مصمتة خلف النص), Tight_Silhouette:Tight Letter Outline (متتبع لحواف الحروف)]
-backing_padding = 3.5; // [1.8:0.2:8.0]
+/* [2. Backing Plate Style - حدود النص الخلفية] */
+backing_padding = 2.4; // [1.2:0.2:6.0]
 base_thickness = 2.2; // [1.6:0.2:4.0]
 text_protrusion = 1.4; // [0.4:0.2:3.0]
 
@@ -26,8 +25,8 @@ double_sticks = true;
 stick_spacing = 28; // [14:2:60]
 
 /* [4. Connections & Export - الربط والتصدير] */
-fuse_arabic_dots = true;
-arabic_cursive_weld = 1.2; // [0.0:0.1:2.5]
+fuse_arabic_dots = false;
+arabic_cursive_weld = 0.0; // [0.0:0.1:0.6]
 export_part = "All"; // [All:All (الكل), Backing_Stick:Backing & Stick (اللوحة الخلفية والعصا), Front_Text:Front Text (النص الأمامي)]
 
 /* [Hidden] */
@@ -60,11 +59,11 @@ module raw_topper_lines() {
 
 module topper_text_2d() {
     union() {
-        offset(r = 0.35) raw_topper_lines();
+        offset(r = 0.06) raw_topper_lines();
         if (language == "Arabic" && arabic_cursive_weld > 0)
             minkowski() { raw_topper_lines(); square([arabic_cursive_weld, 0.25], center = true); }
         if (language == "Arabic" && fuse_arabic_dots)
-            offset(r = -0.9) offset(r = 1.35) raw_topper_lines();
+            offset(r = -0.18) offset(r = 0.23) raw_topper_lines();
     }
 }
 
@@ -78,28 +77,25 @@ module single_spike(x_pos) {
     ]);
 }
 
+// Only extend the backing along the actual glyph contours. The compiler
+// joins detached contour islands and spike shoulders with local short ribs,
+// preserving the negative space around letters and between both lines.
+module topper_local_links_2d() {
+    // D3_TOPPER_CONTOUR_LINKS
+}
 module topper_backing_2d() {
- union() {
-   if(top_line==""&&bottom_line=="")translate([0,16])offset(r=3)square([25,10],center=true);
-   if(backing_style=="Tight_Silhouette") offset(r=backing_padding) topper_text_2d();
-   else offset(r=backing_padding) hull() topper_text_2d();
-   if(double_sticks) {
-      for(x=[-stick_spacing/2,stick_spacing/2]) {
-        single_spike(x);
-        hull(){translate([x,18])circle(r=stick_width/2);
-          intersection(){offset(r=backing_padding) topper_text_2d();translate([0,16])square([1000,20],center=true);}
-          translate([0,16+((bottom_line==""?0:line_spacing)/2)])circle(r=stick_width/2);
-        }
-      }
-   } else {
-      single_spike(0);
-      hull(){translate([0,18])circle(r=stick_width/2);offset(r=backing_padding*.7)topper_text_2d();}
-   }
-   // Keep both lines, dots and spikes in the same solid even for widely spaced text.
-   hull(){offset(r=backing_padding*.55)topper_text_2d();translate([0,16])circle(r=stick_width/2);}
- }
+    union() {
+        offset(r=backing_padding) topper_text_2d();
+        if(top_line=="" && bottom_line=="")
+            translate([0,16]) offset(r=1.8) square([16,5],center=true);
+        if(double_sticks)
+            for(x=[-stick_spacing/2,stick_spacing/2]) single_spike(x);
+        else single_spike(0);
+        topper_local_links_2d();
+    }
 }
 
+// D3_TOPPER_CONTOUR_SCENE
 if (export_part == "All" || export_part == "Backing_Stick")
     color("#D4AF37") linear_extrude(height = base_thickness) topper_backing_2d();
 
