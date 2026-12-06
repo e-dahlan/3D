@@ -75,18 +75,22 @@ test('snap-fit mode exports independent pieces, preserving source sockets',async
  assert.equal((a.conf.match(/<plate>/g)||[]).length,groups.length);
  assert.deepEqual(a.settings.filament_colour,['#1B9AAA','#F8F9FA']);
 });
-test('owner SVG map path is retained proportionally and Egyptian input preserves Arabic digits and all 6 categories',()=>{
+test('Geographic mainland SVG is retained proportionally and Egyptian input preserves Arabic digits and all 6 categories',()=>{
  const s=source('national_address');
  const poly=JSON.parse(s.match(/module saudi_shape\(\)\{\s*polygon\((\[.*?\])\);/s)[1]);
  const svg=readFileSync(new URL('../src/models/assets/saudi-outline.svg',import.meta.url),'utf8');
- const path=[...svg.matchAll(/[ML] (\d+) (\d+)/g)].map(m=>[+m[1],+m[2]]);
+ const path=svg.match(/points="([^"]+)"/)[1].trim().split(/\s+/).map(v=>v.split(",").map(Number));
+ assert.ok(poly.length>=70);
  assert.equal(poly.length,path.length);
  for(let i=0;i<poly.length;i++){
-  assert.ok(Math.abs(poly[i][0]-(path[i][0]-430)*72/560)<.00001);
-  assert.ok(Math.abs(poly[i][1]-(342.5-path[i][1])*72/560)<.00001);
+  assert.ok(Math.abs(poly[i][0]-path[i][0])<.00001);
+  assert.ok(Math.abs(poly[i][1]+path[i][1])<.00001);
  }
  assert.equal(normalizeEgyptDigits('٠۰٣٩'),'0039');
  assert.equal(Object.keys(egyptPlateColors).length,6);
+ const p=defaults(source("egypt_plate"));
+ assert.deepEqual([p.letter_1,p.letter_2,p.letter_3],["N","T","B"]);
+ assert.deepEqual([p.digit_1,p.digit_2,p.digit_3],[3,9,5]);
  assert.equal(Object.hasOwn(egyptPlateColors,"police"),false);
  assert.doesNotMatch(source("egypt_plate"),/police|الشرطة/i);
 });

@@ -9,7 +9,7 @@ import {expandFontParameter,englishFamilies} from './lib/font-options.js';
 import {normalizeAddressLetters,normalizeAddressDigits,validShortAddress} from './lib/address.js';
 import {binarySTL,meshDimensions} from './lib/mesh.js';
 import {exportThreeMF,printGroups,fitsPrintBed} from './lib/three-mf.js';
-import {egyptPlateColors,normalizeEgyptDigits} from './lib/egypt-plate.js';
+import {egyptPlateColors} from './lib/egypt-plate.js';
 import {dict} from './i18n.js';
 import {samples,catalog,modelGroups} from './models/catalog.js';
 import {nationalAddressPresets,findAddressPreset,applyAddressPreset} from './models/national-address-presets.js';
@@ -38,8 +38,6 @@ function BedLength({axis,value,change,t}){
 }
 function Control({p,value,change,t,lang}){
   const label=t[p.name]||titleCase(p.name);
-  if(p.name==='egypt_digits')return <input type="text" dir="ltr" autoComplete="off" inputMode="numeric" maxLength={4} aria-label={label} value={value} onChange={e=>change(normalizeEgyptDigits(e.target.value))}/>;
-  if(p.name==='egypt_letters'||p.name==='egypt_latin_letters')return <input type="text" dir={p.name==='egypt_letters'?'rtl':'ltr'} autoComplete="off" maxLength={20} aria-label={label} value={value} onChange={e=>change(e.target.value)}/>;
   if(p.name==='short_letters'||p.name==='short_digits'){
     const letters=p.name==='short_letters',normalize=letters?normalizeAddressLetters:normalizeAddressDigits;
     return <input type="text" dir="ltr" autoComplete="off" autoCapitalize={letters?'characters':'off'} inputMode={letters?'text':'numeric'} aria-label={label} aria-invalid={String(value).length!==4} maxLength={4} value={value} placeholder={letters?'ABCD':'1234'} onChange={e=>change(normalize(e.target.value))}/>;
@@ -71,7 +69,12 @@ export default function App(){
   const sections=useMemo(()=>parsed.filter(p=>!p.hidden&&!(model==='national_address'&&p.name==='address_style')&&(
       model!=='qr_sign'||(!['qr_text','wifi_ssid','wifi_password','wifi_security','contact_name','contact_phone'].includes(p.name)
       ||(params.qr_type==='link'&&p.name==='qr_text')||(params.qr_type==='wifi'&&p.name.startsWith('wifi_'))||(params.qr_type==='contact'&&p.name.startsWith('contact_')))
-    )&&(model!=='battery'||p.name!=='custom_diameter'||params.battery_type==='custom')).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type]);
+    )&&(model!=='battery'||p.name!=='custom_diameter'||params.battery_type==='custom')&&(model!=='egypt_plate'||(
+       (p.name!=='custom_width_mm'||params.size_preset==='Custom')&&
+       (p.name!=='keychain_hole_d'||params.keychain_mode!=='None')&&
+       (!/^letter_[123]$/.test(p.name)||Number(p.name.slice(-1))<=params.letters_count)&&
+       (!/^digit_[1234]$/.test(p.name)||Number(p.name.slice(-1))<=params.digits_count)
+    ))).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type,params.size_preset,params.keychain_mode,params.letters_count,params.digits_count]);
   const colorFields=parsed.filter(p=>p.type==='color').map(p=>p.name);
   const colorMap=useMemo(()=>Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||(model==='egypt_plate'&&part==='part_3'?params.strip_color:null)||params[i===0?'base_color':['bin','gridfinity'].includes(model)?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
   const currentKey=JSON.stringify([model,source,params,mode]);

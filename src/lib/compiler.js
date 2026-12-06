@@ -94,7 +94,7 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false){
   if(code!==0||messages.some(s=>/^ERROR:/i.test(s)))throw new Error(messages.join('\n')||'OpenSCAD failed');
   let bytes;
   try{bytes=F.readFile('/out.stl',{encoding:'binary'});}catch{throw new Error(messages.join('\n')||'No mesh generated');}
-  const result=(directName||contourTopper)?removeCollapsedFaces(bytes.slice().buffer):bytes.slice().buffer;
+  const result=(directName||contourTopper||source.includes("// D3_CLEAN_COLLAPSED_FACES"))?removeCollapsedFaces(bytes.slice().buffer):bytes.slice().buffer;
   if(result.byteLength<84||new DataView(result).getUint32(80,true)===0)throw new Error('Empty model');
   if(source.includes('// D3_STENCIL_BRIDGES')){
     const number=(key,fallback)=>Number(source.match(new RegExp('\\b'+key+'\\s*=\\s*([\\d.]+)'))?.[1]??fallback);

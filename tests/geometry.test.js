@@ -101,13 +101,31 @@ test('Egyptian plate categories preserve a connected solid and three aligned, no
  const s=source('egypt_plate'),p=defaults(s);
  assert.deepEqual(partsOf(s),['part_1','part_2','part_3']);
  for(const [category,strip_color] of Object.entries(egyptPlateColors)){
-  const params={...p,egypt_category:category,strip_color,egypt_digits:'0039',egypt_letters:'م ص ر',egypt_latin_letters:'M S R',keyring_hole:true};
+  const params={...p,egypt_category:category,strip_color,digits_count:4,digit_1:0,digit_2:0,digit_3:3,digit_4:9,letter_1:'M',letter_2:'C',letter_3:'R',keychain_mode:'Left_Ear'};
   const render=export_part=>compile(prepareSource(s,{...params,export_part}),data);
   const all=await render('all');
   assert.deepEqual(topology(all),{components:1,nonManifold:0},category);
   const stats=await Promise.all(partsOf(s).map(async part=>solidStats(await render(part))));
   assert.ok(stats.every(s=>s.volume>0),category);
-  assert.ok(Math.abs(stats[2].minZ-p.thickness)<.001,category);
+  assert.ok(Math.abs(stats[2].minZ-(p.base_thickness-p.inlay_embed_depth))<.001,category);
   assert.ok(Math.abs(solidStats(all).volume-stats.reduce((a,b)=>a+b.volume,0))<.1,category+' no overlapping volume');
+ }
+});
+
+test('Egyptian plate mounts and print presets remain closed, including flush inlays',async()=>{
+ const s=source('egypt_plate'),p=defaults(s);
+ for(const [keychain_mode,size_preset,custom_width_mm] of [
+   ['Left_Ear','Custom',40],['Right_Ear','Hanger',125],['Top_Loop','Keychain',80],
+   ['Top_Dual_Loops','Custom',40],['Corner_Hole','Custom',40],['None','Desk_Plate',210]
+ ]){
+  const params={...p,keychain_mode,size_preset,custom_width_mm,keychain_hole_d:8,detail_height:0,base_thickness:1.6,inlay_embed_depth:1.6,letters_count:2,digits_count:1,show_english_row:false};
+  const render=export_part=>compile(prepareSource(s,{...params,export_part}),data);
+  const a=await render('all');
+  assert.deepEqual(topology(a),{components:1,nonManifold:0},keychain_mode);
+  const stats=await Promise.all(partsOf(s).map(async part=>solidStats(await render(part))));
+  assert.ok(stats.every(x=>x.volume>0),keychain_mode);
+  const raised=await compile(prepareSource(s,{...params,show_english_row:true,detail_height:.8,export_part:"all"}),data);
+  assert.deepEqual(topology(raised),{components:1,nonManifold:0},keychain_mode+" raised");
+  assert.ok(Math.abs(solidStats(a).volume-stats.reduce((n,x)=>n+x.volume,0))<.15,keychain_mode+' inlaid volume');
  }
 });
