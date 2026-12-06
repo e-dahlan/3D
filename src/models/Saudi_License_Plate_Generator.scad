@@ -472,6 +472,7 @@ module plate_outline_with_keychain_2d() {
 module category_strip_area_2d() {
     intersection() {
         plate_outline_with_keychain_2d();
+        base_rect_2d();
         if (plate_layout == "Standard_Short")
             translate([plate_w / 2 - 6.0, 0]) square([12.0, plate_h + 2], center = true);
         else if (plate_layout == "Long_Euro")
@@ -484,8 +485,10 @@ module category_strip_area_2d() {
 module black_raw_details_2d() {
     union() {
         difference() {
-            plate_outline_with_keychain_2d();
-            offset(r = -1.3) plate_outline_with_keychain_2d();
+            // The decorative frame belongs to the rectangular plate, not its
+            // hanging loop. The loop is exclusively the base filament.
+            offset(r = -0.22 / active_scale) base_rect_2d();
+            offset(r = -1.3 - 0.22 / active_scale) base_rect_2d();
         }
         
         if (plate_layout == "Standard_Short") {
@@ -541,7 +544,7 @@ module black_raw_details_2d() {
     }
 }
 
-module black_borders_and_text_2d(){intersection(){plate_outline_with_keychain_2d();black_raw_details_2d();}}
+module black_borders_and_text_2d(){intersection(){plate_outline_with_keychain_2d();base_rect_2d();black_raw_details_2d();}}
 
 // ============================================================================
 // 5. 3D MULTI-COLOR BUILDER

@@ -2,12 +2,10 @@ import JSZip from 'jszip';
 import {meshDimensions} from './mesh.js';
 import {isAlternateAssembly} from './parser.js';
 
-// One physical assembly may have several colored meshes. Only separate print
-// components receive different plates (never split raised glyphs by color).
+// Assembled printing preserves aligned volumes. Explicit color separation
+// groups printable components by filament, including disconnected lettering.
 const splitCache=new WeakMap();
-// Split genuinely independent closed STL shells only when the model is a
-// separate-part assembly or a single already-unified mesh. Never separate
-// colored volumes of a multi-color printable assembly into beds.
+// Split genuinely independent closed STL shells; preserve their coordinates.
 function splitIndependentMesh(mesh){
  const buffer=mesh.buffer;
  let components=splitCache.get(buffer);
@@ -35,7 +33,87 @@ function splitIndependentMesh(mesh){
  }
  return components.map((buffer,index)=>({...mesh,buffer,componentIndex:index,componentCount:components.length}));
 }
-export function printGroups(model,params,meshes){
+// A rigid transform preserves dimensions, normals and winding. Move planar
+// lettering onto its back, without scaling or breaking the glyph geometry.
+function moved(mesh,axis=2,offset=[0,0,0],turn=false){
+ const buffer=mesh.buffer.slice(0),v=new DataView(buffer),count=v.getUint32(80,true);
+ const orient=([x,y,z])=>{const p=axis===0?[z,y,-x]:axis===1?[x,z,-y]:[x,y,z];return turn?[-p[1],p[0],p[2]]:p;};
+ for(let i=0;i<count;i++)for(let j=0;j<4;j++){
+  const at=84+i*50+j*12,p=orient([0,1,2].map(k=>v.getFloat32(at+k*4,true)));
+  for(let k=0;k<3;k++)v.setFloat32(at+k*4,p[k]+(j?offset[k]:0),true);
+ }
+ return {...mesh,buffer};
+}
+function bounds(meshes){
+ const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+ for(const {buffer} of meshes){
+  const v=new DataView(buffer),count=v.getUint32(80,true);
+  for(let i=0;i<count;i++)for(let j=0;j<3;j++)for(let k=0;k<3;k++){
+   const x=v.getFloat32(84+i*50+12+j*12+k*4,true);
+   min[k]=Math.min(min[k],x);max[k]=Math.max(max[k],x);
+  }
+ }
+ return {min,max,size:max.map((n,i)=>n-min[i])};
+}
+function colorClusters(mesh){
+ const shells=splitIndependentMesh(mesh).map(m=>({...m,...bounds([m])}));
+ // Detect thin vertical face details; use the same support plane for dots
+ // and smaller disconnected glyphs as for the larger characters.
+ const sidePlanes=[];
+ for(const s of shells)for(const axis of [0,1]){
+  if(s.size[axis]<=2.5&&s.size[axis]<s.size[2]*.65&&s.size[axis]<s.size[1-axis]*.65)
+   sidePlanes.push({axis,min:s.min[axis],max:s.max[axis]});
+ }
+ const clusters=new Map();
+ for(const s of shells){
+  const side=sidePlanes.find(p=>Math.abs(s.min[p.axis]-p.min)<.08&&Math.abs(s.max[p.axis]-p.max)<.08);
+  const axis=side?.axis??2;
+  // Keep the overall layout of a name, border/symbols or a complete inlay
+  // when its disconnected shells have the same original support plane.
+  const plane=Math.round(s.min[axis]*20);
+  const key=axis+':'+plane;
+  if(!clusters.has(key))clusters.set(key,{axis,meshes:[]});
+  const {min,max,size,...m}=s;clusters.get(key).meshes.push(m);
+ }
+ return [...clusters.values()].map(({axis,meshes})=>{
+  const flat=axis===2?meshes:meshes.map(m=>moved(m,axis));
+  return {meshes:flat,...bounds(flat)};
+ });
+}
+// Keep all clusters of a chosen filament on one bed. Shelf pack with a small
+// clearance, retaining the original layout within each coplanar cluster.
+// Try two shelf orders and 90° rotation before reporting a bed-size warning.
+function packColor(clusters,bed){
+ const gap=3;
+ function layout(order,rotate){
+  let x=0,y=0,rowH=0;const items=[];
+  for(const c of order){
+   let turn=rotate&&c.size[0]>bed[0]&&c.size[1]<=bed[0];
+   let w=c.size[turn?1:0],h=c.size[turn?0:1];
+   if(rotate&&x>0&&x+w>bed[0]&&x+c.size[1]<=bed[0]&&c.size[0]<=rowH){turn=true;w=c.size[1];h=c.size[0];}
+   if(x>0&&x+w>bed[0]+.001){x=0;y+=rowH+gap;rowH=0;}
+   items.push({c,x,y,turn});x+=w+gap;rowH=Math.max(rowH,h);
+  }
+  const width=Math.max(0,...items.map(i=>i.x+i.c.size[i.turn?1:0])),height=y+rowH;
+  return {items,width,height,score:Math.max(width/bed[0],height/bed[1])};
+ }
+ const orders=[clusters,[...clusters].sort((a,b)=>b.size[1]-a.size[1]),[...clusters].sort((a,b)=>b.size[0]*b.size[1]-a.size[0]*a.size[1])];
+ const plan=orders.flatMap(o=>[layout(o,false),layout(o,true)]).sort((a,b)=>a.score-b.score)[0];
+ return plan.items.flatMap(({c,x,y,turn})=>{
+  const offset=turn?[x+c.max[1],y-c.min[0],-c.min[2]]:[x-c.min[0],y-c.min[1],-c.min[2]];
+  return c.meshes.map(m=>moved(m,2,offset,turn));
+ });
+}
+export function printGroups(model,params,meshes,{mode='ams',colors={},bed=[256,256,256]}={}){
+ if(mode==='separate'&&meshes.length>1){
+  const groups=new Map();
+  for(const mesh of meshes){
+   const color=rgba(colors[mesh.part]);
+   if(!groups.has(color))groups.set(color,[]);
+   groups.get(color).push(...colorClusters(mesh));
+  }
+  return [...groups.values()].map(clusters=>packColor(clusters,bed));
+ }
  // A snap-fit name can consist of disconnected Arabic letters and dots.
  // Keep the entire name as one object on one plate, preserving its arrangement.
  if(model==='monogram'&&isAlternateAssembly(params.export_part))return meshes.map(mesh=>[mesh]);
@@ -43,8 +121,8 @@ export function printGroups(model,params,meshes){
  if(separate||(meshes.length===1&&meshes[0].part==='unified'))return meshes.flatMap(splitIndependentMesh).map(mesh=>[mesh]);
  return meshes.length?[meshes]:[];
 }
-export function fitsPrintBed(model,params,meshes,bed){
- const groups=printGroups(model,params,meshes);
+export function fitsPrintBed(model,params,meshes,bed,options={}){
+ const groups=printGroups(model,params,meshes,{...options,bed});
  return groups.length>0&&groups.every(g=>meshDimensions(g).every((n,i)=>n<=bed[i]+.01));
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
@@ -88,8 +166,8 @@ const contentTypes=xml+'<Types xmlns="http://schemas.openxmlformats.org/package/
 // multi-bed concept, so both the build-item placement and explicit per-plate
 // model_instance records follow the slicers' project layout (20% bed gap).
 // No G-code, temperatures, supports or other machine-specific settings.
-export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,256,256],name=model,partLabel=p=>p}){
- const groups=printGroups(model,params,meshes);
+export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,256,256],name=model,partLabel=p=>p,printMode='ams'}){
+ const groups=printGroups(model,params,meshes,{mode:printMode,colors,bed});
  if(!groups.length)throw Error('No model to export');
  if(groups.length>36)throw Error('More than 36 physical pieces; split the project before exporting.');
  if(!bed.every(n=>Number.isFinite(n)&&n>0))throw Error('Invalid build plate');
@@ -100,7 +178,7 @@ export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,2
  const columns=Math.ceil(Math.sqrt(groups.length));
  groups.forEach((group,index)=>{
   const parts=group.map(({part,buffer,componentIndex,componentCount})=>({id:id++,part,name:partLabel(part)+(componentCount>1?' '+(componentIndex+1)+'/'+componentCount:''),mesh:indexedMesh(buffer),filament:palette.indexOf(rgba(colors[part]))+1}));
-  const objectId=id++,objectName=groups.length===1?name:name+' - '+parts[0].name;
+  const objectId=id++,objectName=groups.length===1?name:name+' - '+(printMode==='separate'?'Filament '+parts[0].filament:parts[0].name);
   const lo=[0,1,2].map(k=>Math.min(...parts.map(p=>p.mesh.min[k]))),hi=[0,1,2].map(k=>Math.max(...parts.map(p=>p.mesh.max[k])));
   const offset=[bed[0]*(.5+1.2*(index%columns))-(lo[0]+hi[0])/2,bed[1]*(.5-1.2*Math.floor(index/columns))-(lo[1]+hi[1])/2,-lo[2]];
   const placement=transform(...offset);
@@ -109,7 +187,7 @@ export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,2
   builds.push('<item objectid="'+objectId+'" transform="'+placement+'" printable="1"/>');
   objects.push('<object id="'+objectId+'">'+meta('name',objectName)+meta('extruder',parts[0].filament)+'<metadata face_count="'+parts.reduce((s,p)=>s+p.mesh.triangles.length,0)+'"/>'+
    parts.map(p=>'<part id="'+p.id+'" subtype="normal_part">'+meta('name',p.name)+meta('matrix',identity4)+meta('extruder',p.filament)+'<mesh_stat face_count="'+p.mesh.triangles.length+'" edges_fixed="0" degenerate_facets="0" facets_removed="0" facets_reversed="0" backwards_edges="0"/></part>').join('')+'</object>');
-  plates.push('<plate>'+meta('plater_id',index+1)+meta('plater_name',groups.length===1?'Plate 1':parts[0].name)+meta('locked','false')+'<model_instance>'+meta('object_id',objectId)+meta('instance_id',0)+meta('identify_id',objectId)+'</model_instance></plate>');
+  plates.push('<plate>'+meta('plater_id',index+1)+meta('plater_name',groups.length===1?'Plate 1':printMode==='separate'?'Filament '+parts[0].filament:parts[0].name)+meta('locked','false')+'<model_instance>'+meta('object_id',objectId)+meta('instance_id',0)+meta('identify_id',objectId)+'</model_instance></plate>');
   assemblies.push('<assemble_item object_id="'+objectId+'" instance_id="0" transform="'+placement+'" offset="0 0 0"/>');
  });
  // Application compatibility identifier activates the Bambu project loader;

@@ -135,9 +135,9 @@ test('five regional souvenir models have aligned, sealed color parts, flush and 
  for(const [i,id] of regionalPlateIds.entries()){
   const s=source(id),p=defaults(s);
   const parts=partsOf(s);assert.equal(parts.length,id==='uae_plate'?4:['kuwait_plate','jordan_plate'].includes(id)?2:3);
-  const alt=id==='qatar_plate'?{qatar_style:'Modern',qatar_series:'T'}:id==='uae_plate'?null:{plate_format:'Compact'};
+  const alt=id==='qatar_plate'?{qatar_style:'Modern',qatar_series:'T',plate_format:'Wide'}:id==='uae_plate'?null:{plate_format:'Compact'};
   const small={size_preset:'Custom',custom_width_mm:50,keychain_mode:'Corner_Hole',keychain_hole_d:8,detail_height:0,base_thickness:1.6,inlay_embed_depth:1.6,plate_serial:'00123'};
-  const variants=[{},small,...(alt?[alt,{...alt,...small}]:[])];
+  const variants=[{},small,...(alt?[alt,{...alt,...small}]:[]),...(id==='qatar_plate'?[{plate_format:'Wide'},{qatar_style:'Modern',plate_format:'Compact'}]:[]),...(id==='uae_plate'?[{emirate:'AbuDhabi',plate_format:'Wide'},{emirate:'AbuDhabi',plate_format:'Compact'},{...small,emirate:'AbuDhabi',plate_format:'Compact'}]:[])];
   for(const change of variants){
    const render=part=>compile(prepareSource(s,{...p,...change,export_part:part}),data);
    const all=await render('all');

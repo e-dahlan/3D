@@ -85,7 +85,7 @@ pink=((rgb-np.array([186,44,135]))**2).sum(axis=2)
 opaque=d[:,:,3]>=128
 (ASSETS/'dubai-logo.inc').write_text('// From supplied two-color Dubai SVG, shared normalized viewBox.\n'+report('dubai_blue',opaque&(blue<=pink),.85,8)+report('dubai_pink',opaque&(pink<blue),.85,8))
 
-# Prepared for an Abu Dhabi layout once its reference plate is provided.
+# Abu Dhabi wordmark and emblem are independently positioned in the long layout.
 a=render_svg('abu-dhabi-logo.svg')
 rgb=a[:,:,:3].astype('int32')
 gray=((rgb-np.array([76,76,78]))**2).sum(axis=2)

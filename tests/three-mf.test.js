@@ -117,8 +117,10 @@ test('regional catalog sources support independent designs, safe input and one a
  const uae=defaults(source('uae_plate'));
  assert.equal(validRegionalPlate('uae_plate',{...uae,emirate_code:'AA'}),true);
  assert.equal(validRegionalPlate('uae_plate',{...uae,emirate_code:''}),false);
- assert.equal(Object.hasOwn(uae,'emirate'),false);
- assert.equal(Object.hasOwn(uae,'plate_format'),false);
+ assert.equal(uae.emirate,'Dubai');
+ assert.equal(uae.plate_format,'Wide');
+ assert.equal(validRegionalPlate('uae_plate',{...uae,emirate:'AbuDhabi',region_number:'07',emirate_code:''}),true);
+ assert.equal(validRegionalPlate('uae_plate',{...uae,emirate:'AbuDhabi',region_number:'AA'}),false);
  assert.equal(Object.hasOwn(defaults(source('kuwait_plate')),'accent_color'),false);
  assert.equal(Object.hasOwn(defaults(source('jordan_plate')),'accent_color'),false);
  for(const id of regionalPlateIds){
@@ -132,4 +134,54 @@ test('regional catalog sources support independent designs, safe input and one a
  assert.match(source('qatar_plate'),/module qatar_emblem\(\)/);
  assert.equal(defaults(source('qatar_plate')).accent_color,'#89153D');
 
+});
+
+test('separate-by-color export groups all same-color pieces, lays side lettering flat, and packs them without collisions',async()=>{
+ const meshes=await renderParts('bin',{label:'TOOLS'});
+ const colors={part_1:'#406fbc',part_2:'#ff9a45'},bed=[220,215,245],opts={mode:'separate',colors,bed};
+ const groups=printGroups('bin',{},meshes,opts);
+ assert.equal(groups.length,2);
+ assert.ok(groups.every(g=>g.every(m=>Math.abs(indexedMesh(m.buffer).min[2])<.081)));
+ assert.ok(fitsPrintBed('bin',{},meshes,bed,opts));
+ assert.equal(groups[1].length>2,true,'rim plus disconnected lettering');
+ const a=await readArchive(await exportThreeMF({model:'bin',meshes,colors,bed,printMode:'separate'}));
+ assert.equal((a.conf.match(/<plate>/g)||[]).length,2);
+ assert.deepEqual(a.settings.filament_colour,['#406FBC','#FF9A45']);
+ const same={part_1:'#abc123',part_2:'#ABC123'};
+ const b=await readArchive(await exportThreeMF({model:'bin',meshes,colors:same,bed,printMode:'separate'}));
+ assert.equal((b.conf.match(/<plate>/g)||[]).length,1);
+ assert.deepEqual(b.settings.filament_colour,['#ABC123']);
+ assert.ok(fitsPrintBed('bin',{},meshes,bed,{mode:'separate',colors:same}));
+ const assembly=printGroups('bin',{},meshes,{mode:'ams',colors,bed});
+ assert.equal(assembly.length,1);
+ assert.equal(assembly[0][1].buffer,meshes[1].buffer);
+});
+test('Abu Dhabi long and compact layouts retain four colors, including the supplied logo',async()=>{
+ for(const plate_format of ['Wide','Compact']){
+  const meshes=await renderParts('uae_plate',{emirate:'AbuDhabi',plate_format,region_number:'07',plate_serial:'123'});
+  const colors={part_1:'#F3F4F6',part_2:'#202124',part_3:'#4C4C4E',part_4:'#C32032'};
+  const a=await readArchive(await exportThreeMF({model:'uae_plate',meshes,colors,printMode:'separate'}));
+  assert.equal((a.conf.match(/<plate>/g)||[]).length,4);
+  assert.deepEqual(a.settings.filament_colour,Object.values(colors));
+ }
+});
+
+test('Saudi decorative plate hanging loops are exclusively base filament in every mounting position',async()=>{
+ const s=source('Saudi_License_Plate_Generator'),p=defaults(s);
+ for(const [plate_layout,plate_category] of [['Long_Euro','Private'],['Standard_Short','Commercial']]){
+  const render=async (keychain_mode,export_part)=>indexedMesh(await compile(prepareSource(s,{...p,plate_layout,plate_category,keychain_mode,export_part}),data));
+  const bare=await render('None','White_Base');
+  for(const keychain_mode of ['Left_Ear','Right_Ear','Top_Loop','Top_Dual_Loops']){
+   const base=await render(keychain_mode,'White_Base'),details=await render(keychain_mode,'Black_Details');
+   assert.ok(base.min[0]<bare.min[0]-.1||base.max[0]>bare.max[0]+.1||base.max[1]>bare.max[1]+.1,keychain_mode);
+   for(let axis=0;axis<2;axis++){
+    assert.ok(details.min[axis]>=bare.min[axis]-.01,keychain_mode);
+    assert.ok(details.max[axis]<=bare.max[axis]+.01,keychain_mode);
+   }
+   if(plate_category==='Commercial'){
+    const strip=await render(keychain_mode,'Strip_Color');
+    assert.ok(strip.min[0]>=bare.min[0]-.01&&strip.max[0]<=bare.max[0]+.01&&strip.min[1]>=bare.min[1]-.01&&strip.max[1]<=bare.max[1]+.01);
+   }
+  }
+ }
 });

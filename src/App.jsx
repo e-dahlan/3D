@@ -8,7 +8,7 @@ import {hasArabic} from './lib/arabic.js';
 import {expandFontParameter,englishFamilies} from './lib/font-options.js';
 import {normalizeAddressLetters,normalizeAddressDigits,validShortAddress} from './lib/address.js';
 import {binarySTL,meshDimensions} from './lib/mesh.js';
-import {exportThreeMF,printGroups,fitsPrintBed} from './lib/three-mf.js';
+import {exportThreeMF,printGroups} from './lib/three-mf.js';
 import {egyptPlateColors} from './lib/egypt-plate.js';
 import {isRegionalPlate,serialLimit,normalizePlateNumbers,normalizePlateCode,validRegionalPlate} from './lib/regional-plates.js';
 import {dict} from './i18n.js';
@@ -64,6 +64,7 @@ export default function App(){
   const [printer,setPrinter]=useState(()=>readStorage('dahlan-printer','a1')),[customBed,setCustomBed]=useState(()=>{const v=readStorage('dahlan-custom-bed',[220,220,250]);return Array.isArray(v)&&v.length===3&&v.every(n=>Number.isFinite(n)&&n>=20&&n<=2000)?v:[220,220,250]});
   const bed=useMemo(()=>dimensionsFor(printer,customBed),[printer,customBed]);
   const [collapsed,setCollapsed]=useState({}),[mode,setMode]=useState('auto'),[autoRender,setAutoRender]=useState(true),[status,setStatus]=useState('waiting'),[log,setLog]=useState([]),[err,setErr]=useState(''),[progress,setProgress]=useState(''),[exact,setExact]=useState(null),[renderKey,setRenderKey]=useState(''),[busy,setBusy]=useState(false),[toast,setToast]=useState(''),[showLog,setShowLog]=useState(false);
+  const [printMode,setPrintMode]=useState('ams');
   const [wire,setWire]=useState(false),[rotate,setRotate]=useState(false),[reset,setReset]=useState(0),[view,setView]=useState({}),[dims,setDims]=useState(null),[colorsOverride,setColorsOverride]=useState({}),[visibility,setVisibility]=useState({}),[webglFail,setWebglFail]=useState(false);
   const job=useRef(null),timer=useRef(null),exportJob=useRef(null),toastTimer=useRef(null);
   const parsed=useMemo(()=>parseCustomizer(source).map(expandFontParameter),[source]);
@@ -82,15 +83,20 @@ export default function App(){
     ))&&(!isRegionalPlate(model)||(
        (p.name!=='custom_width_mm'||params.size_preset==='Custom')&&
        (p.name!=='keychain_hole_d'||params.keychain_mode!=='None')&&
-       (model!=='qatar_plate'||p.name!=='qatar_series'||params.qatar_style==='Modern')
-    ))).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type,params.size_preset,params.keychain_mode,params.letters_count,params.digits_count,params.qatar_style]);
+       (model!=='qatar_plate'||p.name!=='qatar_series'||params.qatar_style==='Modern')&&
+       (model!=='uae_plate'||((p.name!=='emirate_code'||params.emirate!=='AbuDhabi')&&
+        (!['region_number','plate_format'].includes(p.name)||params.emirate==='AbuDhabi')))
+    ))).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type,params.size_preset,params.keychain_mode,params.letters_count,params.digits_count,params.qatar_style,params.emirate]);
   const colorFields=parsed.filter(p=>p.type==='color').map(p=>p.name);
   const colorMap=useMemo(()=>Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||(part==='part_4'&&model==='uae_plate'?params.secondary_color:null)||(part==='part_3'?(isRegionalPlate(model)?params.accent_color:model==='egypt_plate'?params.strip_color:null):null)||params[i===0?'base_color':['bin','gridfinity'].includes(model)?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
   const currentKey=JSON.stringify([model,source,params,mode]);
   const currentExact=renderKey===currentKey?exact:null;
   const displayDims=useMemo(()=>currentExact?meshDimensions(currentExact):dims,[currentExact,dims]);
-  const onBed=currentExact?fitsPrintBed(model,params,currentExact,bed):displayDims?fitsBed(displayDims,bed):null;
-  const printPlateCount=currentExact?printGroups(model,params,currentExact).length:0;
+  const multiColor=(currentExact?.length??renderParts.length)>1;
+  const effectivePrintMode=multiColor?printMode:'ams';
+  const printPlan=useMemo(()=>currentExact?printGroups(model,params,currentExact,{mode:effectivePrintMode,colors:colorMap,bed}):[],[model,params,currentExact,effectivePrintMode,colorMap,bed]);
+  const onBed=currentExact?printPlan.length>0&&printPlan.every(g=>meshDimensions(g).every((n,i)=>n<=bed[i]+.01)):displayDims?fitsBed(displayDims,bed):null;
+  const printPlateCount=printPlan.length;
   const latest=useRef(currentKey);latest.current=currentKey;
   const addressValid=validShortAddress(params)&&validRegionalPlate(model,params);
   const ready=addressValid&&renderKey===currentKey&&status==='ready'&&!!exact;
@@ -146,13 +152,13 @@ export default function App(){
     if(!ready||busy)return;setBusy(true);setErr('');
     const key=currentKey,base=projectName(model).replace(/[^\p{L}\p{N}_-]/gu,'-');
     try{
-      if(multi){const file=await exportThreeMF({model,params,meshes:exact,colors:colorMap,bed,name:selected.en,partLabel});if(key!==latest.current)throw new Error('cancelled');download(file,base+'.3mf','model/3mf');}
+      if(multi){const file=await exportThreeMF({model,params,meshes:exact,colors:colorMap,bed,name:selected.en,partLabel,printMode:effectivePrintMode});if(key!==latest.current)throw new Error('cancelled');download(file,base+(effectivePrintMode==='separate'?'-by-color':'')+'.3mf','model/3mf');}
       else{const unified=parts.length?await run(exportJob,['unified'],setProgress):exact;if(key!==latest.current)throw new Error('cancelled');download(binarySTL(unified[0].buffer).buffer,base+'.stl','model/stl');}
       toastMessage(t.success);
     }catch(e){if(e.message!=='cancelled'){setErr(e.message);toastMessage(t.failed);setShowLog(true);}}
     finally{setBusy(false);}
   }
-  const change=(name,value)=>{setParams(p=>name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:{...p,[name]:value});if(name==='egypt_category')setColorsOverride({});};
+  const change=(name,value)=>{setParams(p=>name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:name==='emirate'?{...p,[name]:value,accent_color:value==='AbuDhabi'?'#4C4C4E':'#0090D7',secondary_color:value==='AbuDhabi'?'#C32032':'#BA2C87'}:{...p,[name]:value});if(['egypt_category','emirate'].includes(name))setColorsOverride({});};
   const chooseAddressStyle=style=>{
     if(params.address_style===style||!findAddressPreset(style))return;
     setParams(p=>applyAddressPreset(p,style));setColorsOverride({});setVisibility({});setView({type:'iso'});setReset(n=>n+1);
@@ -218,7 +224,8 @@ export default function App(){
         <div className="export-panel">
           <div className="export-heading"><span><Download size={18}/><strong>{t.print}</strong></span><div className={'export-tag '+(ready?'ready':'')}>{ready?<CheckCircle2 size={13}/>:<span className="status-dot"/>}{ready?t.readyExport:t.renderFirst}</div></div>
           <button className="export-button primary" disabled={!ready||busy} onClick={()=>exportModel(false)}><div className="export-icon"><Download size={20}/></div><div><strong>{t.single}</strong><small>{t.singleSub}</small></div>{busy?<LoaderCircle className="spin" size={17}/>:<ChevronRight size={17}/>}</button>
-          <button className="export-button secondary" disabled={!ready||busy} onClick={()=>exportModel(true)} title={t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>{t.multi}</strong><small>{printPlateCount>1?t.multiPlates.replace("{count}",String(printPlateCount)):t.multiSub}</small></div><ChevronRight size={17}/></button>
+          {multiColor&&<div className="print-mode"><label htmlFor="print-mode">{t.printMode}</label><select id="print-mode" value={printMode} disabled={busy} onChange={e=>setPrintMode(e.target.value)}><option value="ams">{t.printModeAms}</option><option value="separate">{t.printModeSeparate}</option></select><small>{printMode==='separate'?t.printModeSeparateHint:t.printModeAmsHint}</small></div>}
+          <button className="export-button secondary" disabled={!ready||busy} onClick={()=>exportModel(true)} title={t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>{t.multi}</strong><small>{printPlateCount>1?t.multiPlates.replace("{count}",String(printPlateCount)):printMode==='separate'&&multiColor?t.singleColorBed:t.multiSub}</small></div><ChevronRight size={17}/></button>
           <p className="export-note"><PackageOpen size={15}/><span>{t.compatHint}</span></p>
         </div>
       </aside>

@@ -130,18 +130,49 @@ else if(export_part=="part_2")color(text_color)translate([0,0,z_start])linear_ex
 `;
 const format = 'plate_format = "Wide"; // [Wide:Wide (مستطيلة طويلة), Compact:Compact (مستطيلة قصيرة)]\n';
 const data=[
- {id:'uae_plate',country:'Dubai, UAE',setup:'',input:'emirate_code = "AA";\n',serial:'100',text:'#202124',accent:'#0090D7',secondary:'#BA2C87',limit:5,ratio:'.218',digitFont:'Bebas Neue',art:`
- // Dubai reference: the supplied two-color SVG uses a shared normalized coordinate
- // system. Both colors are placed with the same transform so they stay aligned.
+ {id:'uae_plate',country:'UAE: Dubai and Abu Dhabi',setup:'emirate = "Dubai"; // [Dubai:Dubai (دبي), AbuDhabi:Abu Dhabi (أبوظبي)]\n'+format,input:'emirate_code = "AA";\nregion_number = "07";\n',serial:'100',text:'#202124',accent:'#0090D7',secondary:'#BA2C87',limit:5,ratio:'emirate=="AbuDhabi"&&plate_format=="Compact"?.50:.218',digitFont:'Bebas Neue',art:`
+ // Dubai and Abu Dhabi: supplied two-color SVGs in a shared normalized system.
  ${asset('dubai-logo.inc')}
+ ${asset('abu-dhabi-logo.inc')}
+ abu=emirate=="AbuDhabi";
+ wide=plate_format=="Wide";
  lx=xlo+cw*.15;
  lw=cw*.29;
  logo_w=min(lw*.94,body_h*.43/(30/78.66));
- module country_accent(){translate([lx,body_y+body_h*.26])scale([logo_w,logo_w])dubai_blue();}
- module country_secondary(){translate([lx,body_y+body_h*.26])scale([logo_w,logo_w])dubai_pink();}
+ // Long plate: the emblem sits beside the two-digit regional code, and
+ // the stylized wordmark sits below. Compact plate uses the original SVG.
+ aw=min(cw*.285/.679688,body_h*.19/.121094);
+ ar=min(cw*.13/.319011,body_h*.66/.389322);
+ ac=min(cw*.43,body_h*.30/.390625);
+ module abu_word(){
+  translate([xlo+cw*.15,body_bottom+body_h*.13])scale([aw,aw])
+   translate([.160156,.064453])abu_dhabi_gray();
+ }
+ module abu_emblem(){
+  translate([xlo+cw*.23,body_bottom+body_h*.65])scale([ar,ar])
+   translate([-.3352865,-.000651])abu_dhabi_red();
+ }
+ module country_accent(){
+  if(!abu)translate([lx,body_y+body_h*.26])scale([logo_w,logo_w])dubai_blue();
+  else if(wide)abu_word();
+  else translate([xlo+cw*.74,top-body_h*.18])scale([ac,ac])abu_dhabi_gray();
+ }
+ module country_secondary(){
+  if(!abu)translate([lx,body_y+body_h*.26])scale([logo_w,logo_w])dubai_pink();
+  else if(wide)abu_emblem();
+  else translate([xlo+cw*.74,top-body_h*.18])scale([ac,ac])abu_dhabi_red();
+ }
  module country_art(){
-  txt(cut_string(emirate_code,2),lx,body_bottom+body_h*.23,lw*.80,body_h*.38,digit_font);
-  serial_text(xlo+cw*.64,body_y,cw*.63,body_h*.92);
+  if(!abu){
+   txt(cut_string(emirate_code,2),lx,body_bottom+body_h*.23,lw*.80,body_h*.38,digit_font);
+   serial_text(xlo+cw*.64,body_y,cw*.63,body_h*.92);
+  }else if(wide){
+   txt(cut_string(digit_string(region_number),2),xlo+cw*.077,body_bottom+body_h*.66,cw*.15,body_h*.58,digit_font);
+   serial_text(xlo+cw*.655,body_y,cw*.66,body_h*.91);
+  }else{
+   txt(cut_string(digit_string(region_number),2),xlo+cw*.14,top-body_h*.19,cw*.27,body_h*.35,digit_font);
+   serial_text(cx,body_bottom+body_h*.30,cw*.94,body_h*.54);
+  }
  }
  `},
  {id:'bahrain_plate',country:'Bahrain',setup:format,input:'',serial:'371296',text:'#163A70',accent:'#CE2038',limit:6,ratio:'plate_format=="Wide"?.24:.48',digitFont:'Barlow Condensed:style=Bold',art:`
@@ -164,32 +195,41 @@ const data=[
   }
  }
  `},
- {id:'qatar_plate',country:'Qatar',setup:'qatar_style = "Classic"; // [Classic:Compact maroon (عنابي قصير), Modern:Long lettered (طويل بحرف)]\n',input:'qatar_series = "Q"; // [Q,T,R]\n',serial:'012345',text:'#202124',accent:'#89153D',limit:6,ratio:'qatar_style=="Classic"?.50:.213',digitFont:'Bebas Neue',art:`
+ {id:'qatar_plate',country:'Qatar',setup:'qatar_style = "Classic"; // [Classic:Old generation (الجيل القديم), Modern:New generation (الجيل الجديد)]\n'+format.replace('= "Wide"','= "Compact"'),input:'qatar_series = "Q"; // [Q,T,R]\n',serial:'012345',text:'#202124',accent:'#89153D',limit:6,ratio:'plate_format=="Wide"?.213:.50',digitFont:'Bebas Neue',art:`
  classic=qatar_style=="Classic";
- sw=cw*.14;
+ wide=plate_format=="Wide";
+ sw=cw*(wide?.10:.14);
  sx=xlo+sw/2;
- // Supplied Qatar emblem: closed printable contours in the original proportions.
+ // Supplied Qatar emblem: closed contours in the original proportions.
  ${asset('qatar-emblem.inc')}
  module sail_mark(){
-  emblem_w=min(cw*.18,body_h*.66/(155.24351/148.94197));
-  translate([xlo+cw*.17,body_bottom+body_h*.64])scale([emblem_w,emblem_w])qatar_emblem();
+  emblem_w=min(cw*(wide?.18:.23),body_h*(wide?.66:.32)/(155.24351/148.94197));
+  translate([xlo+cw*(wide?.17:.30),body_bottom+body_h*(wide?.64:.795)])scale([emblem_w,emblem_w])qatar_emblem();
  }
  module country_accent(){
   if(classic)difference(){
-   // Maroon band on the left with white vertical letters.
+   // Maroon band with white vertical letters and the serrated flag edge.
    polygon(concat([[xlo,body_bottom],[xlo+sw,body_bottom]], [for(i=[1:17]) [xlo+sw-(i%2?sw*.23:0),body_bottom+body_h*i/18]],[[xlo+sw,top],[xlo,top]]));
    vertical_name("QATAR",xlo+sw*.38,body_y,sw*.60,body_h*.94);
   }else sail_mark();
  }
  module country_art(){
-  if(classic){
+  if(classic&&wide){
+   txt("قطر",xlo+cw*.205,body_y,cw*.18,body_h*.60,"Aref Ruqaa:style=Bold","rtl");
+   serial_text(xlo+cw*.66,body_y,cw*.66,body_h*.91);
+  }else if(classic){
    txt("قطر",xlo+cw*.59,top-body_h*.18,cw*.56,body_h*.30,"Aref Ruqaa:style=Bold","rtl");
    serial_text(xlo+cw*.59,body_bottom+body_h*.30,cw*.80,body_h*.55);
-  }else{
+  }else if(wide){
    vertical_name("QATAR",xlo+cw*.037,body_y,cw*.065,body_h*.96);
    txt("قطر",xlo+cw*.17,body_bottom+body_h*.12,cw*.15,body_h*.20,ar_font,"rtl");
    serial_text(xlo+cw*.56,body_y,cw*.62,body_h*.86);
    txt(qatar_series,xlo+cw*.93,body_y,cw*.12,body_h*.78,digit_font);
+  }else{
+   vertical_name("QATAR",xlo+cw*.038,body_y,cw*.068,body_h*.94);
+   txt("قطر",xlo+cw*.30,body_bottom+body_h*.575,cw*.19,body_h*.105,ar_font,"rtl");
+   txt(qatar_series,xlo+cw*.725,body_bottom+body_h*.77,cw*.24,body_h*.40,digit_font);
+   serial_text(xlo+cw*.555,body_bottom+body_h*.26,cw*.84,body_h*.50);
   }
  }
  `},

@@ -134,3 +134,6 @@ html[dir=rtl] .photo-expand{right:auto;left:11px}html[dir=rtl] .photo-index{left
 .address-style-check{position:absolute;inset-inline-end:6px;top:6px;display:grid;place-items:center;border-radius:50%;padding:4px;color:#fff;background:#ea641d}
 .address-style-card strong{padding:8px;font-size:11px;line-height:1.4;font-weight:650}
 .address-style-card:focus-visible{outline:2px solid #ff9f65;outline-offset:2px}
+
+.print-mode{display:grid;grid-template-columns:1fr;gap:5px;margin:0 0 9px;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:#1c222c}.print-mode label{font-size:11px;font-weight:650;color:#e3e9f2}.print-mode select{width:100%;min-width:0;border:1px solid #455165;border-radius:7px;background:#121820;color:#e3e9f2;font:inherit;font-size:11px;padding:7px 8px}.print-mode small{font-size:10px;line-height:1.45;color:#a7b3c2}
+@media(max-width:810px){.export-panel:has(.print-mode){position:relative;bottom:auto}}

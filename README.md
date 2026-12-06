@@ -70,8 +70,11 @@ root of a `gh-pages` branch and select that branch in Pages settings.
 - **Print export:** single-color invokes a fresh OpenSCAD union for export_part
   "all" or "All" and serializes via Three.js STLExporter. The 3MF exporter
   writes indexed meshes, material colors, and Bambu/Orca-compatible project
-  metadata with a separate build plate for each independent print piece.
-  Color volumes for one physical design remain aligned as a single assembly.
+  metadata. The multi-color printing selector offers CFS/AMS (aligned colors
+  with separate beds for independently printable assemblies) or separation by
+  filament (one bed per unique color). Separation preserves coplanar glyph
+  arrangements, lays thin side lettering flat, and packs distinct clusters
+  without scaling. Some parts require adhesive or an assembly fit check.
   Open as a project, verify your printer/filament presets, then slice.
   The exported file is unsliced and contains no G-code.
   Standard 3MF readers also receive the mesh and material resources; multi-plate
@@ -81,8 +84,8 @@ root of a `gh-pages` branch and select that branch in Pages settings.
 
 The library contains 34 customizable gallery models, including one Saudi short-address plaque customizer with five built-in style presets. The original twenty-seven include eleven original and sixteen additional
 storage, electronics, printer accessory, personal and utility designs. All
-gallery images are studio renders of the default exported meshes (three views
-per model). The two intentionally split assemblies (electronics enclosure and
+gallery images are studio renders of the actual exported meshes, with alternate
+formats shown for designs such as the UAE and Qatar plates. The two intentionally split assemblies (electronics enclosure and
 desiccant holder) export the body and lid as separate 3MF plates. The monogram snap-fit mode also splits its independent print pieces.
 
 Text fit uses actual OpenSCAD font bounds and bidirectional runs. Monograms directly embed the name into the initial without a support plate; the cake topper uses a closely fitted text outline with connected spikes. The stencil automatically adds bridges between detached cutout islands.
@@ -93,7 +96,7 @@ Use high-contrast filament and scan a printed sample. Gridfinity-style
 
 The decorative Saudi short-address plaque has five visual presets selected inside one customizer. The palm-and-crossed-swords geometry comes from the owner-supplied SVG (see src/models/assets and scripts/embed-saudi-emblem.py). The map outline uses the public-domain Natural Earth geographic mainland boundary (via [world.geo.json](https://github.com/johan/world.geo.json/blob/master/countries/SAU.geo.json)), projected with north up and scaled uniformly. Each style accepts exactly four Latin letters and four digits (including leading zeroes and Arabic-Indic digit entry). Each style has separate printable base and raised details, optional caption, adjustable dimensions and screw mounting holes. These decorative designs are not official address certificates.
 
-Five additional decorative miniatures follow the supplied reference layouts: long Dubai (UAE) only, Bahrain long/compact, Qatar compact maroon/long lettered, and Kuwait and Jordan long/compact. They use only the reference layouts, with customizable numbers and codes, six hanging modes, and two to four aligned color inlays. These are scaled souvenir interpretations including the owner-supplied Qatar emblem and two-color Dubai SVG, not official registration plates. The supplied logos are stored in `src/models/assets`; `scripts/embed-regional-logos.py` converts them into printable, proportionate 2D contours, and `node scripts/generate-regional-plates.mjs` embeds those contours in the self-contained SCAD models. Snap-fit monograms retain every letter and dot of the name on the same build plate, independent of the initial.
+Five additional decorative miniatures follow the supplied reference layouts: Dubai and Abu Dhabi (UAE, the latter long/compact), Bahrain long/compact, both Qatar generations in long/compact formats, and Kuwait and Jordan long/compact. They use only the reference layouts, with customizable numbers and codes, six hanging modes, and two to four aligned color inlays. These are scaled souvenir interpretations including the owner-supplied Qatar emblem and two-color Dubai and Abu Dhabi SVGs, not official registration plates. The supplied logos are stored in `src/models/assets`; `scripts/embed-regional-logos.py` converts them into printable, proportionate 2D contours, and `node scripts/generate-regional-plates.mjs` embeds those contours in the self-contained SCAD models. Snap-fit monograms retain every letter and dot of the name on the same build plate, independent of the initial.
 
 The Egyptian decorative miniature plate offers six category strip colors from the reference, paired Arabic and Latin character cells (1–3 letters, 1–4 digits, optional English row), keychain/mirror/desk/custom widths, six hanging modes, adjustable hole diameter, flush or raised lettering, and three non-overlapping color inlays. It is for decoration, not road use. Amiri Bold and Barlow Condensed Bold are open-font approximations of the traditional reference.
 
@@ -250,3 +253,5 @@ public/fonts/          local TTF fonts and licenses
 tests/studio.test.js    parser, Arabic and true WASM STL integration tests
 .github/workflows/     GitHub Pages deployment
 ```
+
+Saudi decorative plate hanging loops are printed exclusively in the base filament; the colored frame and strip are confined to the plate face.

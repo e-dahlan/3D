@@ -6,7 +6,7 @@ export const normalizePlateCode=value=>String(value).toUpperCase().replace(/[^A-
 export function validRegionalPlate(model,p){
  if(!isRegionalPlate(model))return true;
  if(!/^[0-9]{1,6}$/.test(p.plate_serial)||p.plate_serial.length>serialLimit(model))return false;
- if(model==='uae_plate')return /^[A-Z]{1,2}$/.test(p.emirate_code);
+ if(model==='uae_plate')return p.emirate==='AbuDhabi'?/^[0-9]{1,2}$/.test(p.region_number):/^[A-Z]{1,2}$/.test(p.emirate_code);
  if(['kuwait_plate','jordan_plate'].includes(model))return /^[0-9]{1,2}$/.test(p.region_number);
  return true;
 }
