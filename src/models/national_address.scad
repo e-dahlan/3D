@@ -65,14 +65,14 @@ module palm_and_swords(sz){
  }
 }
 // END supplied palm-and-swords SVG geometry
-// Simplified, original silhouette used as an ornament, not a navigation map.
+// Saudi outline from owner-supplied SVG path (viewBox 800 x 700).
 module saudi_shape(){
- polygon([[-32,23],[-26,32],[-17,31],[-10,25],[-4,24],[3,21],[10,18],[16,12],[21,7],[25,2],[33,-3],[32,-9],[24,-12],[18,-19],[10,-21],[1,-23],[-9,-25],[-19,-21],[-22,-12],[-25,-4],[-30,3],[-34,12],[-31,17]]);
+ polygon([[-34.07143,26.03571],[-26.35714,29.25],[-15.42857,27.96429],[-3.21429,29.89286],[7.07143,26.67857],[14.78571,20.89286],[20.57143,17.67857],[18.64286,13.82143],[14.78571,11.25],[16.71429,7.39286],[23.78571,3.53571],[30.21429,-2.25],[36.0,-9.32143],[30.21429,-15.75],[22.5,-21.53571],[14.78571,-26.67857],[8.35714,-29.89286],[3.21429,-26.03571],[-2.57143,-22.17857],[-9.64286,-15.75],[-16.07143,-9.32143],[-22.5,-2.25],[-28.28571,4.82143],[-32.78571,12.53571],[-36.0,20.25]]);
 }
 module map_art(sz){
- scale([sz/72,sz/72])union(){
-  difference(){offset(r=1.3)saudi_shape();offset(delta=-1.3)saudi_shape();}
-  translate([-3,2])palm_and_swords(28);
+ scale([sz/76,sz/76])union(){
+  difference(){offset(r=1.2)saudi_shape();offset(delta=-1.2)saudi_shape();}
+  translate([-4,4])palm_and_swords(28);
  }
 }
 module heritage_art(w,h){

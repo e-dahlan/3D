@@ -296,7 +296,7 @@ module build_english_initial_3d() {
     difference(){
         linear_extrude(height=initial_thickness,convexity=10) core_2d();
         if(export_part!="All")
-            name_solid_3d(export_part=="Side_By_Side_SnapFit"?snap_fit_tolerance:0);
+            name_solid_3d((export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Initial")?snap_fit_tolerance:0);
     }
 }
 module build_arabic_name_3d() {
@@ -336,9 +336,9 @@ if (export_part == "All") {
 } else if (export_part == "Arabic_Name") {
     apply_standing_base_cut()
         color("#F8F9FA") build_arabic_name_3d();
-} else if (export_part == "Side_By_Side_SnapFit") {
-    apply_standing_base_cut()
+} else if (export_part == "Side_By_Side_SnapFit" || export_part == "SnapFit_Initial" || export_part == "SnapFit_Name") {
+    if (export_part != "SnapFit_Name") apply_standing_base_cut()
         color("#1B9AAA") build_english_initial_3d();
-    translate([max(initial_size*1.35,frame_outer_d*.9)+15,0, -name_back_z])
+    if (export_part != "SnapFit_Initial") translate([max(initial_size*1.35,frame_outer_d*.9)+15,0, -name_back_z])
         color("#F8F9FA") build_arabic_name_3d();
 }

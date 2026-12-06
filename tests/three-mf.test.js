@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import JSZip from 'jszip';
+import {readFileSync} from 'node:fs';
+import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
+import {defaults,partsOf} from '../src/lib/parser.js';
+import {exportThreeMF,printGroups,fitsPrintBed,indexedMesh} from '../src/lib/three-mf.js';
+import {egyptPlateColors,normalizeEgyptDigits} from '../src/lib/egypt-plate.js';
+const data=Object.fromEntries(fonts.map(f=>[f,readFileSync(new URL('../public/fonts/'+f+'.ttf',import.meta.url))]));
+const source=name=>readFileSync(new URL('../src/models/'+name+'.scad',import.meta.url),'utf8');
+async function readArchive(buf){
+ const zip=await JSZip.loadAsync(buf);
+ for(const p of ['[Content_Types].xml','_rels/.rels','3D/3dmodel.model','Metadata/model_settings.config','Metadata/project_settings.config'])assert.ok(zip.file(p),p);
+ return {
+  model:await zip.file('3D/3dmodel.model').async('string'),
+  conf:await zip.file('Metadata/model_settings.config').async('string'),
+  settings:JSON.parse(await zip.file('Metadata/project_settings.config').async('string'))
+ };
+}
+const renderParts=async(file,params={})=>{
+ const s=source(file),p={...defaults(s),...params},result=[];
+ for(const part of partsOf(s))result.push({part,buffer:await compile(prepareSource(s,{...p,export_part:part}),data)});
+ return result;
+};
+test('three-color Egypt plate is one aligned build item with exact filament slots and dimensions',async()=>{
+ const meshes=await renderParts('egypt_plate');
+ assert.equal(meshes.length,3);
+ const colors={part_1:'#ffffff',part_2:'#202124',part_3:'#439DC7'};
+ const a=await readArchive(await exportThreeMF({model:'egypt_plate',meshes,colors,bed:[220,215,245],name:'Egypt & Arabic'}));
+ assert.equal((a.model.match(/<item /g)||[]).length,1);
+ assert.equal((a.model.match(/<component /g)||[]).length,3);
+ assert.equal((a.conf.match(/<plate>/g)||[]).length,1);
+ assert.deepEqual(a.settings.filament_colour,['#FFFFFF','#202124','#439DC7']);
+ assert.deepEqual(a.settings.printable_area,['0x0','220x0','220x215','0x215']);
+ assert.deepEqual([...a.conf.matchAll(/<part .*?<metadata key="extruder" value="(\d+)"/g)].map(m=>+m[1]),[1,2,3]);
+ assert.match(a.model,/Egypt &amp; Arabic/);
+ assert.match(a.model,/displaycolor="#439DC7FF"/);
+ assert.equal(printGroups('egypt_plate',{},meshes).length,1);
+});
+test('body and lid use distinct plates centered on selected bed without scaling each mesh',async()=>{
+ const meshes=await renderParts('electronics');
+ const a=await readArchive(await exportThreeMF({model:'electronics',meshes,colors:{part_1:'#123456',part_2:'#abcdef'},bed:[220,215,245]}));
+ assert.equal(printGroups('electronics',{},meshes).length,2);
+ assert.equal((a.conf.match(/<plate>/g)||[]).length,2);
+ const transforms=[...a.model.matchAll(/<item objectid="\d+" transform="([^"]+)"/g)].map(m=>m[1].split(' ').map(Number));
+ assert.equal(transforms.length,2);
+ for(const [i,mesh] of meshes.entries()){
+  const m=indexedMesh(mesh.buffer),t=transforms[i];
+  assert.deepEqual(t.slice(0,9),[1,0,0,0,1,0,0,0,1]);
+  assert.ok(Math.abs((m.min[0]+m.max[0])/2+t[9]-(110+i*264))<.00001);
+  assert.ok(Math.abs(m.min[2]+t[11])<.00001);
+ }
+ assert.ok(fitsPrintBed('electronics',{},meshes,[100,100,100]));
+ assert.equal(fitsPrintBed('electronics',{},meshes,[40,40,40]),false);
+});
+test('physically separate unified STL shells are split, color layers are not',async()=>{
+ const buffer=await compile('cube([10,10,10]);translate([20,0,0])cube([5,5,5]);',data);
+ const meshes=[{part:'unified',buffer}];
+ const groups=printGroups('ready-example',{},meshes);
+ assert.equal(groups.length,2);
+ assert.ok(groups.every(g=>g.length===1&&g[0].componentCount===2));
+ const a=await readArchive(await exportThreeMF({model:'ready-example',meshes,colors:{unified:'#ff0000'}}));
+ assert.equal((a.conf.match(/<plate>/g)||[]).length,2);
+ assert.deepEqual(a.settings.filament_colour,['#FF0000']);
+ assert.equal(printGroups('plaque',{},[{part:'part_1',buffer},{part:'part_2',buffer}]).length,1);
+});
+test('snap-fit mode exports independent pieces, preserving source sockets',async()=>{
+ const s=source('FINAL_Monogram_Customizer'),p=defaults(s),meshes=[];
+ for(const part of ['SnapFit_Initial','SnapFit_Name']){
+  const buffer=await compile(prepareSource(s,{...p,export_part:part}),data);meshes.push({part,buffer});
+ }
+ const groups=printGroups('monogram',{export_part:'Side_By_Side_SnapFit'},meshes);
+ assert.ok(groups.length>=2);assert.ok(groups.every(g=>g.length===1));
+ const a=await readArchive(await exportThreeMF({model:'monogram',params:{export_part:'Side_By_Side_SnapFit'},meshes,colors:{SnapFit_Initial:'#1B9AAA',SnapFit_Name:'#F8F9FA'}}));
+ assert.equal((a.conf.match(/<plate>/g)||[]).length,groups.length);
+ assert.deepEqual(a.settings.filament_colour,['#1B9AAA','#F8F9FA']);
+});
+test('owner SVG map path is retained proportionally and Egyptian input preserves Arabic digits and all 7 categories',()=>{
+ const s=source('national_address');
+ const poly=JSON.parse(s.match(/module saudi_shape\(\)\{\s*polygon\((\[.*?\])\);/s)[1]);
+ const svg=readFileSync(new URL('../src/models/assets/saudi-outline.svg',import.meta.url),'utf8');
+ const path=[...svg.matchAll(/[ML] (\d+) (\d+)/g)].map(m=>[+m[1],+m[2]]);
+ assert.equal(poly.length,path.length);
+ for(let i=0;i<poly.length;i++){
+  assert.ok(Math.abs(poly[i][0]-(path[i][0]-430)*72/560)<.00001);
+  assert.ok(Math.abs(poly[i][1]-(342.5-path[i][1])*72/560)<.00001);
+ }
+ assert.equal(normalizeEgyptDigits('٠۰٣٩'),'0039');
+ assert.equal(Object.keys(egyptPlateColors).length,7);
+});

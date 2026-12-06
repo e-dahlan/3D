@@ -68,20 +68,22 @@ root of a `gh-pages` branch and select that branch in Pages settings.
   All other models use their exact mesh. The faster Manifold backend is used for solid operations. Exact mesh replaces approximation. Export is locked until the current
   parameters have compiled; approximate preview is never used for STL files.
 - **Print export:** single-color invokes a fresh OpenSCAD union for export_part
-  "all" or "All" and serializes via Three.js STLExporter; multicolor uses separate exact
-  meshes. ZIP preserves their shared coordinate system and contains STLs,
-  a color manifest and import guidance. STL is unitless by specification;
-  slicers interpret the coordinates as millimeters.
-- Import all STLs at once as a **single multi-part object** in your slicer;
-  assign filament slots. Unzip first; ZIP is not itself a slicer project.
+  "all" or "All" and serializes via Three.js STLExporter. The 3MF exporter
+  writes indexed meshes, material colors, and Bambu/Orca-compatible project
+  metadata with a separate build plate for each independent print piece.
+  Color volumes for one physical design remain aligned as a single assembly.
+  Open as a project, verify your printer/filament presets, then slice.
+  The exported file is unsliced and contains no G-code.
+  Standard 3MF readers also receive the mesh and material resources; multi-plate
+  display depends on support for the slicer's project metadata.
 
 ## DAHLAN Originals: model collection
 
-The library contains 28 customizable gallery models, including one Saudi short-address plaque customizer with five built-in style presets. The original twenty-seven include eleven original and sixteen additional
+The library contains 29 customizable gallery models, including one Saudi short-address plaque customizer with five built-in style presets. The original twenty-seven include eleven original and sixteen additional
 storage, electronics, printer accessory, personal and utility designs. All
 gallery images are studio renders of the default exported meshes (three views
 per model). The two intentionally split assemblies (electronics enclosure and
-desiccant holder) export separate body and lid files in a ZIP.
+desiccant holder) export the body and lid as separate 3MF plates. The monogram snap-fit mode also splits its independent print pieces.
 
 Text fit uses actual OpenSCAD font bounds and bidirectional runs. Monograms directly embed the name into the initial without a support plate; the cake topper uses a closely fitted text outline with connected spikes. The stencil automatically adds bridges between detached cutout islands.
 QR signs generate standards-compatible Model 2 byte-mode matrices locally
@@ -89,7 +91,9 @@ QR signs generate standards-compatible Model 2 byte-mode matrices locally
 Use high-contrast filament and scan a printed sample. Gridfinity-style
 42 mm modular feet and rack dimensions require a real-world fit test.
 
-The decorative Saudi short-address plaque has five visual presets selected inside one customizer. The palm-and-crossed-swords geometry comes from the owner-supplied SVG (see src/models/assets and scripts/embed-saudi-emblem.py). Each style accepts exactly four Latin letters and four digits (including leading zeroes and Arabic-Indic digit entry). Each style has separate printable base and raised details, optional caption, adjustable dimensions and screw mounting holes. These decorative designs are not official address certificates.
+The decorative Saudi short-address plaque has five visual presets selected inside one customizer. The palm-and-crossed-swords geometry comes from the owner-supplied SVG (see src/models/assets and scripts/embed-saudi-emblem.py). The map outline uses the owner-supplied SVG path. Each style accepts exactly four Latin letters and four digits (including leading zeroes and Arabic-Indic digit entry). Each style has separate printable base and raised details, optional caption, adjustable dimensions and screw mounting holes. These decorative designs are not official address certificates.
+
+The Egyptian decorative miniature plate offers the seven category strip colors from the reference, Arabic and Latin text, and an optional keyring hole. It is for decoration, not road use.
 
 ## Owner: publish a new model
 
@@ -238,6 +242,7 @@ src/lib/text-fit.js     native run fitting
 src/lib/parser.js       customizer parsing and literal rewrites
 src/lib/preview.js      procedural fallback
 src/lib/mesh.js         STL loader/exporter
+src/lib/three-mf.js     3MF material, assembly and multi-plate project exporter
 src/models/*.scad      printable sample scripts
 public/fonts/          local TTF fonts and licenses
 tests/studio.test.js    parser, Arabic and true WASM STL integration tests

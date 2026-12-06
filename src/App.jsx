@@ -1,6 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState,useCallback} from 'react';
 import {Box,Boxes,Braces,ChevronDown,ChevronRight,Code2,Download,FileUp,Globe2,Grid2X2,Layers3,Maximize2,RotateCcw,Rotate3D,SlidersHorizontal,Sparkles,Terminal,CheckCircle2,AlertTriangle,LoaderCircle,Square,Type,X,Eye,EyeOff,Lock,PackageOpen,Settings2,PanelTop,Printer,ArrowLeft} from 'lucide-react';
-import JSZip from 'jszip';
 import Viewport from './Viewport.jsx';
 import Gallery from './Gallery.jsx';
 import {printerGroups,printers,dimensionsFor,fitsBed} from './lib/printers.js';
@@ -9,6 +8,8 @@ import {hasArabic} from './lib/arabic.js';
 import {expandFontParameter,englishFamilies} from './lib/font-options.js';
 import {normalizeAddressLetters,normalizeAddressDigits,validShortAddress} from './lib/address.js';
 import {binarySTL,meshDimensions} from './lib/mesh.js';
+import {exportThreeMF,printGroups,fitsPrintBed} from './lib/three-mf.js';
+import {egyptPlateColors,normalizeEgyptDigits} from './lib/egypt-plate.js';
 import {dict} from './i18n.js';
 import {samples,catalog,modelGroups} from './models/catalog.js';
 import {nationalAddressPresets,findAddressPreset,applyAddressPreset} from './models/national-address-presets.js';
@@ -23,7 +24,7 @@ const initialParams=()=>{const route=routeFromHash(),p=defaults(samples[route?.i
 const openModel=id=>{location.hash='/model/'+id;};
 const openGallery=()=>{location.hash='/';};
 const readStorage=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
-const defaultColors={Base_Tag:'#264653',Raised_Text:'#F4A261',Backing_Stick:'#D4AF37',Front_Text:'#FFFFFF',Base_Plate:'#1D3557',Raised_Art:'#E9C46A',Stand_Body:'#1E1E24',English_Initial:'#1B9AAA',Arabic_Name:'#F8F9FA',White_Base:'#F1F1EF',Black_Details:'#202124',Clip_Body:'#2B2D42',Label_Text:'#FFD166'};
+const defaultColors={Base_Tag:'#264653',Raised_Text:'#F4A261',Backing_Stick:'#D4AF37',Front_Text:'#FFFFFF',Base_Plate:'#1D3557',Raised_Art:'#E9C46A',Stand_Body:'#1E1E24',English_Initial:'#1B9AAA',Arabic_Name:'#F8F9FA',White_Base:'#F1F1EF',Black_Details:'#202124',Clip_Body:'#2B2D42',Label_Text:'#FFD166',SnapFit_Initial:'#1B9AAA',SnapFit_Name:'#F8F9FA'};
 
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const download=(data,filename,type)=>{const blob=data instanceof Blob?data:new Blob([data],{type});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);};
@@ -37,13 +38,15 @@ function BedLength({axis,value,change,t}){
 }
 function Control({p,value,change,t,lang}){
   const label=t[p.name]||titleCase(p.name);
+  if(p.name==='egypt_digits')return <input type="text" dir="ltr" autoComplete="off" inputMode="numeric" maxLength={4} aria-label={label} value={value} onChange={e=>change(normalizeEgyptDigits(e.target.value))}/>;
+  if(p.name==='egypt_letters'||p.name==='egypt_latin_letters')return <input type="text" dir={p.name==='egypt_letters'?'rtl':'ltr'} autoComplete="off" maxLength={20} aria-label={label} value={value} onChange={e=>change(e.target.value)}/>;
   if(p.name==='short_letters'||p.name==='short_digits'){
     const letters=p.name==='short_letters',normalize=letters?normalizeAddressLetters:normalizeAddressDigits;
     return <input type="text" dir="ltr" autoComplete="off" autoCapitalize={letters?'characters':'off'} inputMode={letters?'text':'numeric'} aria-label={label} aria-invalid={String(value).length!==4} maxLength={4} value={value} placeholder={letters?'ABCD':'1234'} onChange={e=>change(normalize(e.target.value))}/>;
   }
   if(p.type==='boolean')return <button className={'switch '+(value?'checked':'')} type="button" role="switch" aria-checked={!!value} aria-label={label} onClick={()=>change(!value)}><span/></button>;
   if(p.name==='wifi_password')return <input type="password" autoComplete="off" aria-label={label} value={value} onChange={e=>change(e.target.value)}/>;
-  if(p.type==='select')return <select aria-label={label} value={String(value)} onChange={e=>change(p.options.find(x=>String(x.value)===e.target.value)?.value)}>{p.options.map(o=><option key={String(o.value)} value={String(o.value)}>{t[o.value]||localized(o.label,lang)}</option>)}</select>;
+  if(p.type==='select')return <select aria-label={label} value={String(value)} onChange={e=>change(p.options.find(x=>String(x.value)===e.target.value)?.value)}>{p.options.map(o=><option key={String(o.value)} value={String(o.value)}>{(p.name==='egypt_category'?t['egyptCategory_'+o.value]:t[o.value])||localized(o.label,lang)}</option>)}</select>;
   if(p.type==='color')return <label className="color-field" title={label}><input aria-label={label} type="color" value={value} onChange={e=>change(e.target.value)}/><span dir="ltr">{value.toUpperCase()}</span></label>;
   if(p.type==='range')return <div className="range-line"><input aria-label={label} type="range" min={p.min} max={p.max} step={p.step} value={value} onChange={e=>change(+e.target.value)} style={{'--fill':((value-p.min)/(p.max-p.min)*100)+'%'}}/><input aria-label={label+' '+t.range} className="number" type="number" min={p.min} max={p.max} step={p.step} value={value} onChange={e=>{if(e.target.value!=='')change(clamp(+e.target.value,p.min,p.max));}}/>{(/(?:width|height|depth|diameter|thickness|radius|rise|clearance|length|slot|wall|size|hole)$/.test(p.name)&&!['grid_height','grid_x','grid_y'].includes(p.name))&&<span className="unit">mm</span>}</div>;
   if(p.type==='number')return <input className="number wide" type="number" aria-label={label} value={value} onChange={e=>{if(e.target.value!=='')change(+e.target.value)}}/>;
@@ -63,18 +66,19 @@ export default function App(){
   const parsed=useMemo(()=>parseCustomizer(source).map(expandFontParameter),[source]);
   const parts=useMemo(()=>partsOf(source),[source]);
   const alternate=isAlternateAssembly(params.export_part);
-  const renderParts=parts.length&&!alternate?parts:['unified'];
-  const partLabel=part=>part==='part_2'&&['electronics','silica'].includes(model)?t.lid:t[part]||localized(parsed.find(p=>p.name==='export_part')?.options?.find(o=>o.value===part)?.label||titleCase(part),lang);
+  const renderParts=model==='monogram'&&alternate?['SnapFit_Initial','SnapFit_Name']:parts.length&&!alternate?parts:['unified'];
+  const partLabel=part=>model==='egypt_plate'&&part==='part_3'?t.egyptStripPart:part==='part_2'&&['electronics','silica'].includes(model)?t.lid:t[part]||localized(parsed.find(p=>p.name==='export_part')?.options?.find(o=>o.value===part)?.label||titleCase(part),lang);
   const sections=useMemo(()=>parsed.filter(p=>!p.hidden&&!(model==='national_address'&&p.name==='address_style')&&(
       model!=='qr_sign'||(!['qr_text','wifi_ssid','wifi_password','wifi_security','contact_name','contact_phone'].includes(p.name)
       ||(params.qr_type==='link'&&p.name==='qr_text')||(params.qr_type==='wifi'&&p.name.startsWith('wifi_'))||(params.qr_type==='contact'&&p.name.startsWith('contact_')))
     )&&(model!=='battery'||p.name!=='custom_diameter'||params.battery_type==='custom')).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type]);
   const colorFields=parsed.filter(p=>p.type==='color').map(p=>p.name);
-  const colorMap=useMemo(()=>Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||params[i===0?'base_color':['bin','gridfinity'].includes(model)?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
+  const colorMap=useMemo(()=>Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||(model==='egypt_plate'&&part==='part_3'?params.strip_color:null)||params[i===0?'base_color':['bin','gridfinity'].includes(model)?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
   const currentKey=JSON.stringify([model,source,params,mode]);
   const currentExact=renderKey===currentKey?exact:null;
   const displayDims=useMemo(()=>currentExact?meshDimensions(currentExact):dims,[currentExact,dims]);
-  const onBed=displayDims?fitsBed(displayDims,bed):null;
+  const onBed=currentExact?fitsPrintBed(model,params,currentExact,bed):displayDims?fitsBed(displayDims,bed):null;
+  const printPlateCount=currentExact?printGroups(model,params,currentExact).length:0;
   const latest=useRef(currentKey);latest.current=currentKey;
   const addressValid=validShortAddress(params);
   const ready=addressValid&&renderKey===currentKey&&status==='ready'&&!!exact;
@@ -130,13 +134,13 @@ export default function App(){
     if(!ready||busy)return;setBusy(true);setErr('');
     const key=currentKey,base=projectName(model).replace(/[^\p{L}\p{N}_-]/gu,'-');
     try{
-      if(multi){const zip=new JSZip();for(const m of exact){zip.file(m.part+'.stl',binarySTL(m.buffer).buffer);}zip.file('README.txt',['electronics','silica'].includes(model)?'Import body and lid as separate objects. Arrange them on your printer build plate and test fit. Units: millimeters.\n':'Import all STL files together as one multi-part object. Original coordinates are preserved. Units: millimeters.\n');zip.file('colors.json',JSON.stringify(Object.fromEntries(exact.map(m=>[m.part,colorMap[m.part]])),null,2));download(await zip.generateAsync({type:'blob'}),base+(['electronics','silica'].includes(model)?'-parts.zip':'-multicolor.zip'));}
+      if(multi){const file=await exportThreeMF({model,params,meshes:exact,colors:colorMap,bed,name:selected.en,partLabel});if(key!==latest.current)throw new Error('cancelled');download(file,base+'.3mf','model/3mf');}
       else{const unified=parts.length?await run(exportJob,['unified'],setProgress):exact;if(key!==latest.current)throw new Error('cancelled');download(binarySTL(unified[0].buffer).buffer,base+'.stl','model/stl');}
       toastMessage(t.success);
     }catch(e){if(e.message!=='cancelled'){setErr(e.message);toastMessage(t.failed);setShowLog(true);}}
     finally{setBusy(false);}
   }
-  const change=(name,value)=>setParams(p=>({...p,[name]:value}));
+  const change=(name,value)=>{setParams(p=>name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:{...p,[name]:value});if(name==='egypt_category')setColorsOverride({});};
   const chooseAddressStyle=style=>{
     if(params.address_style===style||!findAddressPreset(style))return;
     setParams(p=>applyAddressPreset(p,style));setColorsOverride({});setVisibility({});setView({type:'iso'});setReset(n=>n+1);
@@ -202,8 +206,8 @@ export default function App(){
         <div className="export-panel">
           <div className="export-heading"><span><Download size={18}/><strong>{t.print}</strong></span><div className={'export-tag '+(ready?'ready':'')}>{ready?<CheckCircle2 size={13}/>:<span className="status-dot"/>}{ready?t.readyExport:t.renderFirst}</div></div>
           <button className="export-button primary" disabled={!ready||busy} onClick={()=>exportModel(false)}><div className="export-icon"><Download size={20}/></div><div><strong>{t.single}</strong><small>{t.singleSub}</small></div>{busy?<LoaderCircle className="spin" size={17}/>:<ChevronRight size={17}/>}</button>
-          <button className="export-button secondary" disabled={!ready||busy||exact?.length<2} onClick={()=>exportModel(true)} title={parts.length<2?t.noExportPart:t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>{["electronics","silica"].includes(model)?t.separateParts:t.multi}</strong><small>{["electronics","silica"].includes(model)?t.separatePartsSub:t.multiSub}</small></div><ChevronRight size={17}/></button>
-          <p className="export-note"><PackageOpen size={15}/><span>{["electronics","silica"].includes(model)?t.lidGuide:t.compatHint}</span></p>
+          <button className="export-button secondary" disabled={!ready||busy} onClick={()=>exportModel(true)} title={t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>{t.multi}</strong><small>{printPlateCount>1?t.multiPlates.replace("{count}",String(printPlateCount)):t.multiSub}</small></div><ChevronRight size={17}/></button>
+          <p className="export-note"><PackageOpen size={15}/><span>{t.compatHint}</span></p>
         </div>
       </aside>
     </main>}

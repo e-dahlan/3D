@@ -15,8 +15,8 @@ function topology(buffer){
  for(let i=0;i<n;i++){const f=[0,12,24].map(j=>get(84+i*50+12+j));for(let j=0;j<3;j++){let a=f[j],b=f[(j+1)%3],k=Math.min(a,b)+','+Math.max(a,b);edges.set(k,(edges.get(k)||0)+1);parent[root(a)]=root(b);}}
  return {components:new Set(parent.map((_,i)=>root(i))).size,nonManifold:[...edges.values()].filter(n=>n!==2).length};
 }
-test('all 28 default SCAD sources produce closed surfaces, no detached solid except intentional body and lid',async()=>{
- const files=readdirSync(new URL('../src/models/',import.meta.url)).filter(f=>f.endsWith('.scad'));assert.equal(files.length,28);
+test('all 29 default SCAD sources produce closed surfaces, no detached solid except intentional body and lid',async()=>{
+ const files=readdirSync(new URL('../src/models/',import.meta.url)).filter(f=>f.endsWith('.scad'));assert.equal(files.length,29);
  for(const f of files){const name=f.slice(0,-5),s=source(name),p=defaults(s),b=await compile(prepareSource(s,{...p,export_part:allPartOf(s)}),data);
   const expected=['electronics','silica'].includes(name)?2:1;
   assert.deepEqual(topology(b),{components:expected,nonManifold:0},name);
@@ -94,4 +94,20 @@ test('cake topper contour stays connected with separated Arabic glyphs',async()=
  const args={...p,top_line:'د د',bottom_line:'ب'};
  const all=await compile(prepareSource(s,{...args,export_part:allPartOf(s)}),data);
  assert.deepEqual(topology(all),{components:1,nonManifold:0});
+});
+
+test('Egyptian plate categories preserve a connected solid and three aligned, nonoverlapping color volumes',async()=>{
+ const {egyptPlateColors}=await import('../src/lib/egypt-plate.js');
+ const s=source('egypt_plate'),p=defaults(s);
+ assert.deepEqual(partsOf(s),['part_1','part_2','part_3']);
+ for(const [category,strip_color] of Object.entries(egyptPlateColors)){
+  const params={...p,egypt_category:category,strip_color,egypt_digits:'0039',egypt_letters:'م ص ر',egypt_latin_letters:'M S R',keyring_hole:true};
+  const render=export_part=>compile(prepareSource(s,{...params,export_part}),data);
+  const all=await render('all');
+  assert.deepEqual(topology(all),{components:1,nonManifold:0},category);
+  const stats=await Promise.all(partsOf(s).map(async part=>solidStats(await render(part))));
+  assert.ok(stats.every(s=>s.volume>0),category);
+  assert.ok(Math.abs(stats[2].minZ-p.thickness)<.001,category);
+  assert.ok(Math.abs(solidStats(all).volume-stats.reduce((a,b)=>a+b.volume,0))<.1,category+' no overlapping volume');
+ }
 });

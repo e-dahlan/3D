@@ -29,9 +29,10 @@ import cookie_tool from './cookie_tool.scad?raw';
 
 import {readyModels} from './ready.js';
 import nationalAddress from './national_address.scad?raw';
+import egyptPlate from './egypt_plate.scad?raw';
 import {nationalAddressModel} from './national-address-presets.js';
 
-export const samples={keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool,national_address:nationalAddress};
+export const samples={keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool,national_address:nationalAddress,egypt_plate:egyptPlate};
 export const catalog=[
   nationalAddressModel,
   {id:'keychain',group:'personal',en:'Nameplate keychain',ar:'ميدالية أسماء مخصصة',descEn:'Two-color printable nameplate',descAr:'ميدالية اسم قابلة للطباعة بلونين'},
@@ -44,6 +45,7 @@ export const catalog=[
   {id:'stencil',group:'utility',en:'Coffee & cocoa stencil',ar:'قالب تزيين القهوة والكاكاو',descEn:'Personalized beverage stencil with bridge and handle options',descAr:'قالب تزيين بعبارة مخصصة وجسور ومقبض'},
   {id:'cable',group:'utility',en:'Snap-on cable label',ar:'مشبك تعريف الأسلاك',descEn:'Clip-on cable organizer with a raised label',descAr:'مشبك للأسلاك بملصق بارز قابل للتخصيص'},
   {id:'parking',group:'vehicle',en:'Parking phone display',ar:'لوحة رقم الجوال للسيارة',descEn:'Dashboard contact display with customizable phone number',descAr:'حامل عرض رقم الجوال على طبلون السيارة'},
+  {id:'egypt_plate',group:'vehicle',original:true,en:'Egyptian plate · decorative miniature',ar:'لوحة سيارة مصرية مصغرة',descEn:'Seven category colors, Arabic and Latin text, and an optional keyring hole. Decorative only.',descAr:'سبعة ألوان لفئات اللوحات، نص عربي وإنجليزي وثقب تعليقة اختياري. للزينة فقط.'},
   {id:'plate',group:'vehicle',en:'Saudi plate · decorative keychain',ar:'ميدالية لوحة سعودية للزينة',descEn:'Novelty keychain and decorative display only · not an official plate',descAr:'ميدالية وعرض للزينة فقط، وليست بديلًا عن اللوحات الرسمية'},
   {"id": "basket", "group": "organization", "en": "Handled storage basket", "ar": "سلة تخزين بمقبض", "descEn": "Exact inside dimensions, reinforced handle, ventilation and dividers", "descAr": "مقاسات داخلية دقيقة، مقبض معزز، فتحات تهوية وفواصل", "original": true},
   {"id": "drawer", "group": "organization", "en": "Drawer organizer", "ar": "منظم أدراج مخصص", "descEn": "Custom compartments, floor and divider height", "descAr": "خانات وفواصل قابلة للتخصيص حسب مقاس الدرج", "original": true},
