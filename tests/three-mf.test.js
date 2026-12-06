@@ -107,13 +107,17 @@ test('regional catalog sources support independent designs, safe input and one a
   assert.equal(validRegionalPlate(id,{...p,plate_serial:'1'.repeat(serialLimit(id)+1)}),false);
   assert.equal(validRegionalPlate(id,{...p,plate_serial:'001'}),true);
   const meshes=await renderParts(id);
-  const colors={part_1:p.base_color,part_2:p.text_color,part_3:p.accent_color};
+  const colors={part_1:p.base_color,part_2:p.text_color,...(p.accent_color?{part_3:p.accent_color}:{}),...(p.secondary_color?{part_4:p.secondary_color}:{})};
   const a=await readArchive(await exportThreeMF({model:id,params:p,meshes,colors,bed:[220,215,245]}));
   assert.equal((a.conf.match(/<plate>/g)||[]).length,1,id);
-  assert.equal((a.model.match(/<component /g)||[]).length,3,id);
+  assert.equal((a.model.match(/<component /g)||[]).length,meshes.length,id);
   assert.deepEqual(a.settings.filament_colour,Object.values(colors).map(x=>x.toUpperCase()),id);
  }
  const uae=defaults(source('uae_plate'));
- assert.equal(validRegionalPlate('uae_plate',{...uae,emirate:'AbuDhabi',region_number:'03'}),true);
- assert.equal(validRegionalPlate('uae_plate',{...uae,emirate:'AbuDhabi',region_number:''}),false);
+ assert.equal(validRegionalPlate('uae_plate',{...uae,emirate_code:'AA'}),true);
+ assert.equal(validRegionalPlate('uae_plate',{...uae,emirate_code:''}),false);
+ assert.equal(Object.hasOwn(uae,'emirate'),false);
+ assert.equal(Object.hasOwn(uae,'plate_format'),false);
+ assert.equal(Object.hasOwn(defaults(source('kuwait_plate')),'accent_color'),false);
+ assert.equal(Object.hasOwn(defaults(source('jordan_plate')),'accent_color'),false);
 });

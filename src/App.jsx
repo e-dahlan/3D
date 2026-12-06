@@ -10,7 +10,7 @@ import {normalizeAddressLetters,normalizeAddressDigits,validShortAddress} from '
 import {binarySTL,meshDimensions} from './lib/mesh.js';
 import {exportThreeMF,printGroups,fitsPrintBed} from './lib/three-mf.js';
 import {egyptPlateColors} from './lib/egypt-plate.js';
-import {isRegionalPlate,serialLimit,normalizePlateNumbers,normalizePlateCode,numericEmirate,emirateAccent,validRegionalPlate} from './lib/regional-plates.js';
+import {isRegionalPlate,serialLimit,normalizePlateNumbers,normalizePlateCode,validRegionalPlate} from './lib/regional-plates.js';
 import {dict} from './i18n.js';
 import {samples,catalog,modelGroups} from './models/catalog.js';
 import {nationalAddressPresets,findAddressPreset,applyAddressPreset} from './models/national-address-presets.js';
@@ -70,7 +70,7 @@ export default function App(){
   const parts=useMemo(()=>partsOf(source),[source]);
   const alternate=isAlternateAssembly(params.export_part);
   const renderParts=model==='monogram'&&alternate?['SnapFit_Initial','SnapFit_Name']:parts.length&&!alternate?parts:['unified'];
-  const partLabel=part=>part==='part_3'&&(model==='egypt_plate'||isRegionalPlate(model))?(isRegionalPlate(model)?t.regionalAccentPart:t.egyptStripPart):part==='part_2'&&['electronics','silica'].includes(model)?t.lid:t[part]||localized(parsed.find(p=>p.name==='export_part')?.options?.find(o=>o.value===part)?.label||titleCase(part),lang);
+  const partLabel=part=>part==='part_4'&&model==='uae_plate'?t.regionalSecondaryPart:part==='part_3'&&(model==='egypt_plate'||isRegionalPlate(model))?(isRegionalPlate(model)?t.regionalAccentPart:t.egyptStripPart):part==='part_2'&&['electronics','silica'].includes(model)?t.lid:t[part]||localized(parsed.find(p=>p.name==='export_part')?.options?.find(o=>o.value===part)?.label||titleCase(part),lang);
   const sections=useMemo(()=>parsed.filter(p=>!p.hidden&&!(model==='national_address'&&p.name==='address_style')&&(
       model!=='qr_sign'||(!['qr_text','wifi_ssid','wifi_password','wifi_security','contact_name','contact_phone'].includes(p.name)
       ||(params.qr_type==='link'&&p.name==='qr_text')||(params.qr_type==='wifi'&&p.name.startsWith('wifi_'))||(params.qr_type==='contact'&&p.name.startsWith('contact_')))
@@ -82,11 +82,10 @@ export default function App(){
     ))&&(!isRegionalPlate(model)||(
        (p.name!=='custom_width_mm'||params.size_preset==='Custom')&&
        (p.name!=='keychain_hole_d'||params.keychain_mode!=='None')&&
-       (model!=='uae_plate'||(p.name!=='emirate_code'||!numericEmirate(params.emirate))&&(p.name!=='region_number'||numericEmirate(params.emirate)))&&
        (model!=='qatar_plate'||p.name!=='qatar_series'||params.qatar_style==='Modern')
-    ))).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type,params.size_preset,params.keychain_mode,params.letters_count,params.digits_count,params.emirate,params.qatar_style]);
+    ))).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type,params.size_preset,params.keychain_mode,params.letters_count,params.digits_count,params.qatar_style]);
   const colorFields=parsed.filter(p=>p.type==='color').map(p=>p.name);
-  const colorMap=useMemo(()=>Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||(part==='part_3'?(isRegionalPlate(model)?params.accent_color:model==='egypt_plate'?params.strip_color:null):null)||params[i===0?'base_color':['bin','gridfinity'].includes(model)?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
+  const colorMap=useMemo(()=>Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||(part==='part_4'&&model==='uae_plate'?params.secondary_color:null)||(part==='part_3'?(isRegionalPlate(model)?params.accent_color:model==='egypt_plate'?params.strip_color:null):null)||params[i===0?'base_color':['bin','gridfinity'].includes(model)?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
   const currentKey=JSON.stringify([model,source,params,mode]);
   const currentExact=renderKey===currentKey?exact:null;
   const displayDims=useMemo(()=>currentExact?meshDimensions(currentExact):dims,[currentExact,dims]);
@@ -153,7 +152,7 @@ export default function App(){
     }catch(e){if(e.message!=='cancelled'){setErr(e.message);toastMessage(t.failed);setShowLog(true);}}
     finally{setBusy(false);}
   }
-  const change=(name,value)=>{setParams(p=>name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:name==='emirate'?{...p,[name]:value,accent_color:emirateAccent[value]||p.accent_color}:{...p,[name]:value});if(name==='egypt_category'||name==='emirate')setColorsOverride({});};
+  const change=(name,value)=>{setParams(p=>name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:{...p,[name]:value});if(name==='egypt_category')setColorsOverride({});};
   const chooseAddressStyle=style=>{
     if(params.address_style===style||!findAddressPreset(style))return;
     setParams(p=>applyAddressPreset(p,style));setColorsOverride({});setVisibility({});setView({type:'iso'});setReset(n=>n+1);

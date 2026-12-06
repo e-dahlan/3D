@@ -134,8 +134,10 @@ test('five regional souvenir models have aligned, sealed color parts, flush and 
  const {regionalPlateIds}=await import('../src/lib/regional-plates.js');
  for(const [i,id] of regionalPlateIds.entries()){
   const s=source(id),p=defaults(s);
-  const parts=partsOf(s);assert.deepEqual(parts,['part_1','part_2','part_3']);
-  const variants=[{}, {plate_format:'Compact',size_preset:'Custom',custom_width_mm:50,keychain_mode:'Corner_Hole',keychain_hole_d:8,detail_height:0,base_thickness:1.6,inlay_embed_depth:1.6,plate_serial:'00123',show_arabic_numbers:true,...(id==='uae_plate'?{emirate:'RasAlKhaimah'}:id==='qatar_plate'?{qatar_style:'Modern',qatar_series:'T'}:{})}];
+  const parts=partsOf(s);assert.equal(parts.length,id==='uae_plate'?4:['kuwait_plate','jordan_plate'].includes(id)?2:3);
+  const alt=id==='qatar_plate'?{qatar_style:'Modern',qatar_series:'T'}:id==='uae_plate'?null:{plate_format:'Compact'};
+  const small={size_preset:'Custom',custom_width_mm:50,keychain_mode:'Corner_Hole',keychain_hole_d:8,detail_height:0,base_thickness:1.6,inlay_embed_depth:1.6,plate_serial:'00123'};
+  const variants=[{},small,...(alt?[alt,{...alt,...small}]:[])];
   for(const change of variants){
    const render=part=>compile(prepareSource(s,{...p,...change,export_part:part}),data);
    const all=await render('all');
