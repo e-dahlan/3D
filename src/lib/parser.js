@@ -14,6 +14,8 @@ function metadata(name,value,comment){
       if(min<max&&step>0){Object.assign(p,{type:'range',min,step,max});return p;}
     }
     const options=splitList(contents).map(s=>{
+      // Fontconfig patterns contain a colon (e.g. Aref Ruqaa:style=Bold).
+      if(/^[^":]+:style=[^,]+$/i.test(s))return {value:s,label:s};
       const m=s.match(/^("(?:\\.|[^"\\])*"|[^:]+?)(?:\s*:\s*(.+))?$/);
       const v=m?.[1]?.trim()??s;
       return {value:literal.test(v)?decode(v):v,label:m?.[2]?.trim()||String(literal.test(v)?decode(v):v)};
@@ -23,10 +25,11 @@ function metadata(name,value,comment){
   return p;
 }
 export function parseCustomizer(source){
-  const token=/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|"(?:\\.|[^"\\])*"|[A-Za-z_$][\w$]*|[{}()[\];=]|\s+|./gy;
+  const token=/\b(?:use|include)\s*<[^>]*>|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|"(?:\\.|[^"\\])*"|[A-Za-z_$][\w$]*|[{}()[\];=]|\s+|./gy;
   const params=[], names=new Set();let depth=0,section='General',note='',end=0,previous=';';
   while(end<source.length){token.lastIndex=end; const t=token.exec(source);if(!t)break; const s=t[0],idx=t.index;end=token.lastIndex;
     if(/^\s+$/.test(s))continue;
+    if(depth===0&&/^(use|include)\s*</.test(s)){previous=';';note='';continue;}
     if(s.startsWith('/*')){if(depth===0){const m=s.match(/^\/\*\s*\[([^\]]+)\]\s*\*\/$/);if(m)section=m[1].trim();}continue;}
     if(s.startsWith('//')){if(depth===0)note=s.slice(2).trim();continue;}
     if(s==='{'||s==='('||s==='[')depth++;
@@ -39,7 +42,7 @@ export function parseCustomizer(source){
           const finish=atom.lastIndex, semicolon=finish+after[0].length;
           const inline=source.slice(semicolon).match(/^[ \t]*\/\/([^\r\n]*)/);
           const p=metadata(s,decode(a[0]),inline?.[1]?.trim()||'');
-          if(!names.has(s)){params.push({...p,section,hidden:section.toLowerCase()==='hidden'||s==='export_part',note:p.note||note,start,end:finish});names.add(s);}
+          if(!names.has(s)){params.push({...p,section,hidden:section.toLowerCase()==='hidden'||(s==='export_part'&&!p.options?.some(o=>isAlternateAssembly(o.value))),note:p.note||note,start,end:finish});names.add(s);}
           end=semicolon+(inline?.[0].length||0);previous=';';note='';continue;
         }}
       }
@@ -49,12 +52,18 @@ export function parseCustomizer(source){
   return params;
 }
 export const defaults=source=>Object.fromEntries(parseCustomizer(source).map(p=>[p.name,p.value]));
+// Names need not follow part_1/part_2: existing SCAD collections often use semantic names.
+export const isAlternateAssembly=v=>/side[_ -]?by[_ -]?side|snap[_ -]?fit/i.test(String(v));
+export const allPartOf=source=>{
+  const p=parseCustomizer(source).find(p=>p.name==='export_part');
+  return p?.options?.find(o=>/^all$/i.test(o.value))?.value ?? (/^all$/i.test(p?.value)?p.value:'all');
+};
 export function partsOf(source){
   const param=parseCustomizer(source).find(p=>p.name==='export_part');
   if(!param)return [];
-  const declared=param.options?.map(o=>o.value).filter(v=>/^part_\d+$/.test(String(v)))||[];
-  const inferred=[...source.matchAll(/(?:\bexport_part\s*==\s*"(part_\d+)"|"(part_\d+)"\s*==\s*export_part\b)/g)].map(m=>m[1]||m[2]);
-  return [...new Set([...declared,...inferred])].sort((a,b)=>Number(a.slice(5))-Number(b.slice(5)));
+  const inferred=[...source.matchAll(/(?:\bexport_part\s*==\s*"([^"]+)"|"([^"]+)"\s*==\s*export_part\b)/g)].map(m=>m[1]||m[2]);
+  const declared=param.options?.map(o=>o.value)||[];
+  return [...new Set([...declared,...inferred])].filter(v=>typeof v==='string'&&/^[A-Za-z0-9_-]+$/.test(v)&&!/^all$/i.test(v)&&!isAlternateAssembly(v)&&(inferred.includes(v)||/^part_\d+$/.test(v)));
 }
 export function rewriteSource(source,values,transform=v=>v){
   for(const p of parseCustomizer(source).reverse()){

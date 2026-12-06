@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parseCustomizer,defaults,partsOf,rewriteSource} from '../src/lib/parser.js';
+import {parseCustomizer,defaults,partsOf,rewriteSource,allPartOf} from '../src/lib/parser.js';
 import {visualArabic,bidiRuns,contextual} from '../src/lib/arabic.js';
 import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
-import {binarySTL} from '../src/lib/mesh.js';
+import {dimensionsFor,fitsBed,printers} from '../src/lib/printers.js';
+import {binarySTL,meshDimensions} from '../src/lib/mesh.js';
 const data=Object.fromEntries(fonts.map(f=>[f,readFileSync(new URL('../public/fonts/'+f+'.ttf',import.meta.url))]));
 const sample=name=>readFileSync(new URL('../src/models/'+name+'.scad',import.meta.url),'utf8');
 function stlCount(b){const n=new DataView(b).getUint32(80,true);assert.ok(n>0);assert.equal(b.byteLength,84+50*n);return n;}
@@ -32,4 +33,28 @@ test('Arabic extrusion with all three Arabic fonts and mixed-script layout',asyn
    const b=await compile('linear_extrude(1) text("السلام عليكم",font="'+font+'",size=10,direction="rtl");',data);stlCount(b);
  }
  const s=sample('keychain'),p=defaults(s);const b=await compile(prepareSource(s,{...p,label:'إدريس 123 ABC',export_part:'part_2'}),data);stlCount(b);
+});
+
+test('named export parts, uppercase All and fontconfig option parsing',()=>{
+ const s=sample('Custom_Name_Generator'); const p=parseCustomizer(s);
+ assert.equal(p.find(p=>p.name==='initial_letter')?.value,'K');
+ assert.equal(p.find(p=>p.name==='arabic_font_preset')?.type,'select');
+ assert.equal(allPartOf(s),'All');assert.deepEqual(partsOf(s),['English_Initial','Arabic_Name']);
+ assert.deepEqual(partsOf(sample('FINAL_Monogram_Customizer')),['English_Initial','Arabic_Name']);
+});
+test('all nine supplied templates generate actual unified and separated STL meshes',async()=>{
+ for(const name of ['Arabic_Cake_Topper_Generator','Arabic_Calligraphy_Bookmark_Generator','Car_Parking_Phone_Plate_Generator','Coffee_Cocoa_Stencil_Generator','Custom_Name_Generator','Dual_Name_Keychain_Generator','FINAL_Monogram_Customizer','Saudi_License_Plate_Generator','Snap_On_Cable_Label_Generator']){
+  const s=sample(name),p=defaults(s),parts=partsOf(s);
+  const b=await compile(prepareSource(s,{...p,export_part:allPartOf(s)}),data);stlCount(b);
+  for(const part of parts){const result=await compile(prepareSource(s,{...p,export_part:part}),data,()=>{},name==='Saudi_License_Plate_Generator');if(result)stlCount(result);else assert.ok(['Strip_Color','Emblem_Color'].includes(part));}
+  if(name==='FINAL_Monogram_Customizer')stlCount(await compile(prepareSource(s,{...p,export_part:'Side_By_Side_SnapFit'}),data));
+ }
+});
+test('printer presets and exact STL geometry dimensions, including non-square bed and oversize detection',async()=>{
+ assert.ok(printers.length>=25);
+ assert.deepEqual(dimensionsFor('k2se',[1,1,1]),[220,215,245]);
+ assert.deepEqual(dimensionsFor('custom',[100,120,140]),[100,120,140]);
+ const b=await compile('translate([10,-20,4])cube([40,50,60]);',data);
+ const dims=meshDimensions([{buffer:b}]);assert.deepEqual(dims,[40,50,60]);
+ assert.ok(fitsBed(dims,[40,50,60]));assert.ok(!fitsBed(dims,[39,50,60]));assert.ok(!fitsBed(dims,[40,50,59]));
 });

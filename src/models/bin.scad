@@ -10,7 +10,7 @@ rim_height = 3; // [1:0.5:6]
 /* [Details] */
 front_label = true;
 label = "TOOLS";
-font_name = "Cairo"; // ["Cairo", "Amiri", "Tajawal", "Liberation Sans"]
+font_name = "Cairo"; // ["Cairo", "Amiri", "Tajawal", "Aref Ruqaa", "Liberation Sans"]
 text_size = 7; // [3:0.5:14]
 
 /* [Colors] */

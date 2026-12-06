@@ -1,0 +1,319 @@
+// ============================================================================
+// Masterpiece English Initial + Arabic Name 3D Monogram Generator
+// مولّد المونوجرام الاحترافي: حرف إنجليزي كبير + اسم عربي صافي + إطارات معمارية
+// Default: Letter "E" + Name "إدريس" (Aref Ruqaa)
+// ============================================================================
+
+/* [1. Text & Calligraphy - إعدادات النص والخطوط] */
+// Giant English Initial Letter (A-Z) | الحرف الإنجليزي الكبير في الخلفية
+initial_letter = "E";
+
+// Full Arabic Name in Foreground | الاسم العربي الكامل في المقدمة
+arabic_name = "إدريس";
+
+// English Initial Font | نوع خط الحرف الإنجليزي الكبير
+initial_font = "Georgia"; // [Georgia:Georgia (Elegant Serif), Times New Roman:Times New Roman (Classic Serif), Liberation Serif:Liberation Serif (Cloud Serif), DejaVu Serif:DejaVu Serif (Cloud Bold Serif), Arial:Arial (Modern Bold), Liberation Sans:Liberation Sans (Cloud Sans)]
+
+// Arabic Name Font (Aref Ruqaa is default) | نوع خط الاسم العربي (خط الرقعة هو الأساسي)
+arabic_font = "Aref Ruqaa"; // [Aref Ruqaa:Aref Ruqaa (خط الرقعة), Amiri:Amiri (خط النسخ الفخم), Cairo:Cairo (خط كايرو العصري), Traditional Arabic:Traditional Arabic (نسخ تقليدي), Noto Naskh Arabic:Noto Naskh Arabic (نسخ سحابي), Noto Kufi Arabic:Noto Kufi Arabic (كوفي سحابي)]
+
+/* [2. Letter & Frame Design - تصميم الحرف والإطار المحيط] */
+// Height of the giant English initial (mm) | ارتفاع الحرف الإنجليزي الكبير (مم)
+initial_size = 85; // [50:1:140]
+
+// Thickness (depth) of the English initial (mm) | سماكة (عمق) الحرف الإنجليزي ليقف بثبات (مم)
+initial_thickness = 16; // [8:1:30]
+
+// Extra boldness on the English initial (mm) | زيادة عرض وسماكة حواف الحرف الإنجليزي (مم)
+initial_boldness = 1.2; // [0.0:0.1:3.0]
+
+// Decorative Frame embracing the entire letter | الإطار الزخرفي المحيط بالحرف بالكامل
+frame_style = "None"; // [None:1. None - Pure Letter (بدون إطار - الحرف فقط), Classic_Circle:2. Classic Monogram Circle (إطار دائري كلاسيكي), Double_Luxury_Ring:3. Double Royal Ring (إطار ملكي مزدوج الحلقات), Hexagon_Crest:4. Architectural Hexagon (إطار سداسي هندسي), Octagon_Royal:5. Royal Octagon (إطار ثماني فاخر), Modern_Squircle:6. Modern Squircle Frame (إطار مربع منحني للحروف العريضة), Heraldic_Shield:7. Royal Crest Shield (درع ملكي كلاسيكي), Islamic_Arch:8. Islamic Arch Frame (قوس إسلامي معماري)]
+
+// Adjust frame fit around the letter (0.94 locks letter corners into inner frame wall) | ضبط احتضان الإطار للحرف (0.94 يلحم زوايا الحرف بجدار الإطار الداخلي)
+frame_fit_scale = 0.94; // [0.80:0.02:1.30]
+
+// Thickness of the frame border wall (mm) | سماكة جدار الإطار المحيط (مم)
+frame_border_width = 6.5; // [3.5:0.5:12.0]
+
+/* [3. Arabic Name Placement - حجم وموقع الاسم العربي] */
+// Automatically scale down long names to stay inside the letter/frame | تصغير الأسماء الطويلة تلقائياً لتبقى مرتكزة داخل الحرف
+auto_fit_name_width = true;
+
+// Size of the foreground Arabic name (mm) | حجم الاسم العربي في المقدمة (مم)
+name_size = 23; // [14:1:55]
+
+// Move Arabic name Left (-) / Right (+) (mm) | تحريك الاسم العربي يساراً (-) أو يميناً (+) (مم)
+name_offset_x = -2.5; // [-50:0.5:50]
+
+// Move Arabic name Up (+) / Down (-) from baseline (mm) | رفع (+) أو خفض (-) الاسم العربي على الحرف (مم)
+name_offset_y = 32.0; // [0:0.5:80]
+
+// Tilt angle of the Arabic name in degrees | زاوية ميلان الاسم العربي ليرتكز أوله وآخره على الحرف الكبير
+name_tilt_angle = 12.0; // [-25:0.5:25]
+
+/* [4. Base & Hanging Options - القاعدة والتعليق] */
+// How the monogram stands or hangs | طريقة وقوف أو تعليق المجسم
+base_style = "Auto_Flat_Bottom"; // [Auto_Flat_Bottom:Auto Flat Standing Bottom (قاعدة سفلية مسطحة للوقوف), Architectural_Pedestal:Architectural Display Pedestal (قاعدة عرض مكتبية هندسية), Hanging_Loop:Top Hanging Loop (حلقة تعليق علوية بدون قص)]
+
+// Bottom flat trim amount when Auto_Flat_Bottom is active (mm) | مقدار التسطيح السفلي للوقوف بثبات (مم)
+bottom_flat_cut = 0.4; // [0.0:0.1:3.0]
+
+/* [5. Foreground Style & Joint Welding - نمط البروز ولحام الحروف] */
+// Foreground Name Style | نمط بروز الاسم العربي
+name_style = "Raised"; // [Raised:3D Raised (بارز للأمام), Flush_Inlay:Flush Face-Down Inlay (مسطح للطباعة الملساء المقلوبة)]
+
+// Front protrusion when "Raised" is selected (mm) | مقدار بروز الاسم للأمام عند اختيار النمط البارز (مم)
+name_protrusion = 2.6; // [1.0:0.2:6.0]
+
+// Embed depth inside the initial for multi-color bonding (mm) | عمق تعشيق الاسم داخل الحرف الكبير لتماسك الألوان (مم)
+name_embed_depth = 2.0; // [0.8:0.2:4.0]
+
+// Weld cursive Arabic letter joints | لحام الوصلات الأفقية بين الحروف العربية المتقاربة
+arabic_cursive_weld = 1.2; // [0.0:0.1:2.5]
+
+// Connect floating Arabic dots/hamza to parent letter | دمج النقاط والهمزات المنفصلة (مثل همزة إدريس) بجسم الحرف
+fuse_arabic_dots = true;
+
+// Stroke thickening on Arabic letters (mm) | تقوية سماكة حروف الاسم العربي لطباعة متينة (مم)
+name_thickening = 0.40; // [0.0:0.05:1.0]
+
+/* [6. Multi-Color Export - تصدير الأجزاء للطباعة الملونة] */
+export_part = "All"; // [All:All Combined (المجسم كامل للـ CFS/AMS), English_Initial:English Initial & Frame Only (الحرف والإطار فقط), Arabic_Name:Arabic Name Only (الاسم العربي فقط), Side_By_Side_SnapFit:Side-by-Side Snap-Fit (مفصولان للطباعة بلون واحد ثم الكبس)]
+
+// Snap-fit clearance when printing Side-by-Side (mm) | خلوص التركيب عند الطباعة المنفصلة (مم)
+snap_fit_tolerance = 0.16; // [0.08:0.02:0.35]
+
+/* [Hidden] */
+$fn = 72;
+full_initial_font = str(initial_font, ":style=Bold");
+full_arabic_font = str(arabic_font, ":style=Bold");
+effective_protrusion = (name_style == "Flush_Inlay") ? 0.0 : name_protrusion;
+socket_clearance = (export_part == "Side_By_Side_SnapFit") ? snap_fit_tolerance : 0.03;
+
+// Smart auto-fit scaling so long Arabic names stay anchored
+max_allowed_span = (frame_style == "None") ? initial_size * 0.62 : initial_size * 0.85 * frame_fit_scale;
+est_name_span = max(1, len(arabic_name)) * name_size * 0.43;
+fit_scale = (auto_fit_name_width && est_name_span > max_allowed_span) ? (max_allowed_span / est_name_span) : 1.0;
+final_name_size = name_size * fit_scale;
+
+// Exact typographic reference metrics (baseline at Y = 0)
+optical_center_y = initial_size * 0.35;
+letter_top_y = initial_size * 0.70 + initial_boldness / 2;
+letter_bot_y = -initial_boldness / 2;
+frame_inner_d = initial_size * 0.96 * frame_fit_scale;
+frame_outer_d = frame_inner_d + frame_border_width * 2;
+
+// ============================================================================
+// 2D GEOMETRY MODULES | وحدات الرسم ثنائية الأبعاد
+// ============================================================================
+
+module raw_initial_2d() {
+    text(
+        text = initial_letter,
+        size = initial_size,
+        font = full_initial_font,
+        halign = "center",
+        valign = "baseline",
+        direction = "ltr",
+        language = "en",
+        script = "Latn"
+    );
+}
+
+module frame_shape_solid(d) {
+    r = d / 2;
+    if (frame_style == "Classic_Circle" || frame_style == "Double_Luxury_Ring") {
+        circle(d = d);
+    } else if (frame_style == "Hexagon_Crest") {
+        rotate([0, 0, 30]) circle(d = d * 1.12, $fn = 6);
+    } else if (frame_style == "Octagon_Royal") {
+        rotate([0, 0, 22.5]) circle(d = d * 1.06, $fn = 8);
+    } else if (frame_style == "Modern_Squircle") {
+        offset(r = r * 0.28) square([d * 0.72, d * 0.72], center = true);
+    } else if (frame_style == "Heraldic_Shield") {
+        hull() {
+            translate([-r * 0.85, r * 0.75]) circle(r = 4);
+            translate([ r * 0.85, r * 0.75]) circle(r = 4);
+            translate([-r * 0.88, -r * 0.10]) circle(r = 4);
+            translate([ r * 0.88, -r * 0.10]) circle(r = 4);
+            translate([0, -r * 1.05]) circle(r = 3);
+        }
+    } else if (frame_style == "Islamic_Arch") {
+        hull() {
+            translate([-r * 0.85, -r * 0.88]) square([r * 1.70, r * 0.95]);
+            translate([0, r * 1.05]) circle(r = 3);
+            translate([-r * 0.72, r * 0.22]) circle(r = r * 0.38);
+            translate([ r * 0.72, r * 0.22]) circle(r = r * 0.38);
+        }
+    }
+}
+
+module decorative_frame_2d() {
+    if (frame_style != "None") {
+        translate([0, optical_center_y]) {
+            if (frame_style == "Double_Luxury_Ring") {
+                union() {
+                    difference() {
+                        circle(d = frame_inner_d + frame_border_width * 0.85);
+                        circle(d = frame_inner_d);
+                    }
+                    difference() {
+                        circle(d = frame_outer_d + 4.0);
+                        circle(d = frame_outer_d + 4.0 - frame_border_width * 0.85);
+                    }
+                    for (a = [0, 90, 180, 270]) {
+                        rotate([0, 0, a])
+                            translate([frame_inner_d / 2 + frame_border_width * 0.5, 0])
+                                square([frame_border_width + 3.0, 3.2], center = true);
+                    }
+                }
+            } else {
+                difference() {
+                    frame_shape_solid(frame_outer_d);
+                    frame_shape_solid(frame_inner_d);
+                }
+            }
+        }
+    }
+}
+
+module pedestal_or_loop_2d() {
+    lowest_y = (frame_style == "None")
+        ? letter_bot_y
+        : (frame_style == "Hexagon_Crest") ? optical_center_y - (frame_outer_d * 1.12 / 2) * cos(30)
+        : (frame_style == "Octagon_Royal") ? optical_center_y - (frame_outer_d * 1.06 / 2) * cos(22.5)
+        : optical_center_y - frame_outer_d / 2;
+
+    highest_y = (frame_style == "None")
+        ? letter_top_y
+        : (frame_style == "Hexagon_Crest") ? optical_center_y + (frame_outer_d * 1.12 / 2) * cos(30)
+        : (frame_style == "Octagon_Royal") ? optical_center_y + (frame_outer_d * 1.06 / 2) * cos(22.5)
+        : optical_center_y + frame_outer_d / 2;
+
+    if (base_style == "Architectural_Pedestal") {
+        ped_w = (frame_style == "None") ? initial_size * 0.78 : frame_outer_d * 0.76;
+        translate([0, lowest_y - 1.2]) {
+            hull() {
+                translate([-ped_w * 0.42, 0]) circle(r = 2.5);
+                translate([ ped_w * 0.42, 0]) circle(r = 2.5);
+            }
+            translate([0, -3.5]) hull() {
+                translate([-ped_w * 0.50, 0]) circle(r = 3.0);
+                translate([ ped_w * 0.50, 0]) circle(r = 3.0);
+            }
+        }
+    } else if (base_style == "Hanging_Loop") {
+        translate([0, highest_y + 3.8]) difference() {
+            circle(d = 11.5);
+            circle(d = 5.0);
+        }
+    }
+}
+
+module big_initial_2d() {
+    union() {
+        if (initial_boldness > 0) offset(r = initial_boldness / 2) raw_initial_2d();
+        else raw_initial_2d();
+        
+        decorative_frame_2d();
+        pedestal_or_loop_2d();
+    }
+}
+
+module raw_arabic_name_2d() {
+    text(
+        text = arabic_name,
+        size = final_name_size,
+        font = full_arabic_font,
+        halign = "center",
+        valign = "center",
+        spacing = 1.0,
+        direction = "rtl",
+        language = "ar",
+        script = "Arab"
+    );
+}
+
+module arabic_name_2d() {
+    translate([name_offset_x, name_offset_y])
+        rotate([0, 0, name_tilt_angle])
+            union() {
+                if (name_thickening > 0) offset(r = name_thickening / 2) raw_arabic_name_2d();
+                else raw_arabic_name_2d();
+                
+                if (arabic_cursive_weld > 0)
+                    minkowski() { raw_arabic_name_2d(); square([arabic_cursive_weld, 0.2], center = true); }
+                
+                if (fuse_arabic_dots)
+                    offset(r = -0.9) offset(r = 1.35) raw_arabic_name_2d();
+            }
+}
+
+// ============================================================================
+// 3D SOLID BUILDERS | وحدات التجسيم ثلاثي الأبعاد والتعشيق
+// ============================================================================
+
+module build_english_initial_3d() {
+    difference() {
+        linear_extrude(height = initial_thickness, convexity = 10)
+            big_initial_2d();
+        
+        if (name_embed_depth > 0 && name_embed_depth < initial_thickness) {
+            z_socket = initial_thickness - name_embed_depth;
+            translate([0, 0, z_socket])
+                linear_extrude(height = name_embed_depth + 0.1, convexity = 10)
+                    offset(delta = socket_clearance)
+                        arabic_name_2d();
+        }
+    }
+}
+
+module build_arabic_name_3d() {
+    z_start = initial_thickness - name_embed_depth;
+    z_height = name_embed_depth + effective_protrusion;
+    
+    translate([0, 0, z_start])
+        linear_extrude(height = z_height, convexity = 10)
+            arabic_name_2d();
+}
+
+module apply_standing_base_cut() {
+    if (base_style == "Auto_Flat_Bottom" && bottom_flat_cut > 0) {
+        lowest_y = (frame_style == "None")
+            ? letter_bot_y
+            : (frame_style == "Hexagon_Crest") ? optical_center_y - (frame_outer_d * 1.12 / 2) * cos(30)
+            : (frame_style == "Octagon_Royal") ? optical_center_y - (frame_outer_d * 1.06 / 2) * cos(22.5)
+            : optical_center_y - frame_outer_d / 2;
+        trim = (frame_style == "None") ? bottom_flat_cut : bottom_flat_cut + 1.2;
+        difference() {
+            children();
+            translate([-500, lowest_y - 40, -1])
+                cube([1000, 40 + trim, initial_thickness + effective_protrusion + 5]);
+        }
+    } else {
+        children();
+    }
+}
+
+// ============================================================================
+// MAIN ROUTER | التجميع والتصدير النهائي
+// ============================================================================
+
+if (export_part == "All") {
+    apply_standing_base_cut() {
+        color("#1B9AAA") build_english_initial_3d();
+        color("#F8F9FA") build_arabic_name_3d();
+    }
+} else if (export_part == "English_Initial") {
+    apply_standing_base_cut()
+        color("#1B9AAA") build_english_initial_3d();
+} else if (export_part == "Arabic_Name") {
+    apply_standing_base_cut()
+        color("#F8F9FA") build_arabic_name_3d();
+} else if (export_part == "Side_By_Side_SnapFit") {
+    apply_standing_base_cut()
+        color("#1B9AAA") build_english_initial_3d();
+    translate([initial_size * 1.05, 0, -(initial_thickness - name_embed_depth)])
+        color("#F8F9FA") build_arabic_name_3d();
+}

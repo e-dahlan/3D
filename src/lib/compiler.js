@@ -2,8 +2,10 @@ import {createOpenSCAD} from 'openscad-wasm-prebuilt';
 import {rewriteSource} from './parser.js';
 import {hasArabic,preprocess,bidiRuns} from './arabic.js';
 import {fittedLabelModule} from './text-fit.js';
-export const fonts=['Cairo','Amiri','Tajawal','LiberationSans'];
-export const config='<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>/fonts</dir><cachedir>/tmp/font-cache</cachedir></fontconfig>';
+export const fonts=['Cairo','Amiri','Tajawal','LiberationSans','ArefRuqaa-Regular','ArefRuqaa-Bold','LiberationSans-Bold','LiberationSerif-Bold','DejaVuSerif-Bold','NotoKufiArabic-Bold','NotoNaskhArabic-Bold','BarlowCondensed-Bold','Amiri-Bold','ReemKufi'];
+// Commercial system fonts are not distributed. Open substitutes are bundled.
+export const fontAliases={'Georgia':'DejaVu Serif','Times New Roman':'Liberation Serif','Arial':'Liberation Sans','Traditional Arabic':'Amiri','Tahoma':'Cairo'};
+export const config='<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>/fonts</dir><cachedir>/tmp/font-cache</cachedir></fontconfig>'.replace('</fontconfig>',Object.entries(fontAliases).map(([name,family])=>'<alias binding="strong"><family>'+name+'</family><prefer><family>'+family+'</family></prefer></alias>').join('')+'</fontconfig>');
 // Native HarfBuzz is preferred for fonts without Unicode presentation-form glyphs.
 // An explicit legacy mode produces visual contextual Unicode for LTR-only scripts.
 export function prepareSource(source,values,mode='auto'){
@@ -11,7 +13,13 @@ export function prepareSource(source,values,mode='auto'){
   const useVisual=mode==='visual';
   const effective={...values};
   if(arabic&&(effective.font_name==='Liberation Sans'||useVisual)&&Object.hasOwn(effective,'font_name'))effective.font_name='Amiri';
-  let result=rewriteSource(source,effective,v=>preprocess(v,useVisual?'visual':'native'));
+  let result=rewriteSource(source,effective,(v,p)=>{
+    if(typeof v==='string'&&/font/i.test(p.name)){
+      const [family,...style]=v.split(':');
+      if(fontAliases[family])v=[fontAliases[family],...style].join(':');
+    }
+    return preprocess(v,useVisual?'visual':'native');
+  });
   // For common text(parameter) / text(text=parameter) forms, set direction unless
   // the author supplied an explicit direction. Samples use this marker.
   result=result.replace(/direction\s*=\s*"(?:ltr|rtl)"\s*\/\* AUTO_DIRECTION \*\//g,'direction="'+(arabic&&!useVisual?'rtl':'ltr')+'"');
@@ -49,7 +57,7 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false){
   for(const [name,bytes] of Object.entries(fontData))F.writeFile('/fonts/'+name+'.ttf',bytes);
   F.writeFile('/fonts/fonts.conf',config);F.writeFile('/etc/fonts/fonts.conf',config);
   F.writeFile('/input.scad',source);
-  const code=m.callMain(['/input.scad','--enable=textmetrics','-o','/out.stl','--export-format','binstl']);
+  const code=m.callMain(['/input.scad','--enable=textmetrics','--backend=Manifold','-o','/out.stl','--export-format','binstl']);
   if(allowEmpty&&messages.some(s=>/top level object is empty/i.test(s))&&!messages.some(s=>/^ERROR:/i.test(s)))return null;
   if(code!==0||messages.some(s=>/^ERROR:/i.test(s)))throw new Error(messages.join('\n')||'OpenSCAD failed');
   let bytes;

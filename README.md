@@ -1,4 +1,4 @@
-# FormForge — bilingual parametric studio
+# DAHLAN 3D — bilingual design & print studio
 استوديو تصميم بارامتري عربي / English for 3D printing
 
 **No backend, login, API key, paid CAD service, or remote model processing.**
@@ -50,25 +50,77 @@ root of a `gh-pages` branch and select that branch in Pages settings.
 
 ## Using the studio
 
-- **Model library:** Nameplate keychain and stackable open-top storage box.
-- **Upload SCAD:** self-contained scripts up to 2 MB. Top-level number,
-  string, boolean, color and annotated list variables become controls.
-- **Source editor:** edit and apply SCAD, or download the parameterized script.
+- **Model library:** 11 built-in customizable designs, grouped by names/gifts,
+  tools/organization, and car accessories. Search, filter and open a dedicated studio.
+- **Ready to print:** the owner can publish fixed STL models alongside SCAD generators.
+  Visitors cannot upload files, see a source editor or download SCAD from the UI.
+- **Printer profiles:** 37 named nominal print volumes from Bambu Lab, Creality,
+  Prusa, ELEGOO, Anycubic, Flashforge and QIDI. Choose Custom to enter X/Y/Z in millimeters.
+  The viewport draws the actual bed, centers the assembled preview without
+  modifying exported coordinates, and compares bounding dimensions to the volume.
+  This is a dimensional check, not a guarantee of clearance or printability.
 - **Language:** Arabic or English, persisted locally; direction and layout flip.
 - **Viewport:** orbit, zoom, pan, wireframe, auto rotation, isometric/top/front,
   fit to view, real mesh dimensions (mm), part colors and visibility.
-- **Rendering:** instant approximate procedural preview for built-in models
+- **Rendering:** instant approximate procedural preview for the original keychain and bin
   with actual hole/box wall geometry and a text overlay. A debounced, cancelable
   worker compiles real SCAD geometry into binary STL for each declared part.
-  Exact mesh replaces approximation. Export is locked until the current
+  All other models use their exact mesh. The faster Manifold backend is used for solid operations. Exact mesh replaces approximation. Export is locked until the current
   parameters have compiled; approximate preview is never used for STL files.
 - **Print export:** single-color invokes a fresh OpenSCAD union for export_part
-  "all" and serializes via Three.js STLExporter; multicolor uses separate exact
+  "all" or "All" and serializes via Three.js STLExporter; multicolor uses separate exact
   meshes. ZIP preserves their shared coordinate system and contains STLs,
   a color manifest and import guidance. STL is unitless by specification;
   slicers interpret the coordinates as millimeters.
 - Import all STLs at once as a **single multi-part object** in your slicer;
   assign filament slots. Unzip first; ZIP is not itself a slicer project.
+
+## Owner: publish a new model
+
+### Customizable SCAD generator
+
+1. Place the SCAD file in `src/models/` and import it with `?raw` in `src/models/catalog.js`.
+2. Add its id/source to `samples`, and its localized title, category, and description
+   to the catalog array. Place a matching WebP preview in `public/thumbnails/<id>.webp`.
+3. Run tests/build and push to GitHub. Cloudflare Pages rebuilds from main.
+
+### Fixed, ready-to-print STL
+
+1. Place the STL and optional thumbnail in `public/models/`, e.g.
+   `public/models/pen-holder.stl`. The format may be binary or ASCII STL, in millimeters.
+2. Add an entry to `src/models/ready.js`:
+
+```js
+export const readyModels = [{
+  id: 'pen-holder', group: 'utility',
+  en: 'Pen holder', ar: 'حامل أقلام',
+  descEn: 'Ready to print', descAr: 'جاهز للطباعة',
+  stl: 'models/pen-holder.stl', thumbnail: 'models/pen-holder.webp'
+}];
+```
+
+Use an existing group (`personal`, `utility`, `vehicle`). The model appears under
+Ready to print and opens a fixed-geometry view with printer select, filament preview,
+bounding dimensions and STL export. No SCAD file is necessary.
+
+### Source visibility and deployment
+
+The public UI has no SCAD upload, editor or SCAD download. **This is not code
+protection.** Because the WASM compiler runs in the browser, a client can recover
+embedded SCAD data from downloaded JavaScript assets; a public GitHub repository
+also exposes source files directly. Private-repository deployment can restrict the
+repository itself, but real SCAD confidentiality requires server-side compilation.
+No paid server is introduced in this version.
+
+### Printer dimensions
+
+Presets represent nominal manufacturer's build volumes, not guaranteed printable
+area. Models are checked in their current orientation; slicer-specific excluded
+zones, multi-nozzle constraints, brim, purge tower, support and tolerances must be
+verified in the slicer. H2D total dual-head volume is not the same as single/dual
+nozzle individual usable areas. Sources: Bambu Lab official specs/quick start
+guides, Creality product specs (including [K2 SE](https://www.creality.com/products/k2-se)),
+Prusa product specs, ELEGOO product specs and Anycubic [official print volume guide](https://wiki.anycubic.com/en/software-and-app/new-page-anycubic-slicer-beta%28orca-version%29/print-size-range-restrictions).
 
 ## SCAD parameter conventions
 
@@ -96,15 +148,14 @@ if (export_part=="all" || export_part=="part_2")
 ```
 
 Use non-overlapping printable solids with matching coordinates and shared
-contact surfaces. Include more `part_N` options for additional materials.
+contact surfaces. Include more `part_N` options for additional materials, or use semantic names such as `Base_Tag` and `Raised_Text` in equality checks. The matching All value is preserved.
 Name preview colors `part_1_color`, `part_2_color`, etc. or use the
 built-in base/text/rim color pattern. A script with no part convention
 exports a single mesh; the multiple-part export control is disabled.
 
 ## Arabic shaping
 
-Cairo, Amiri, Tajawal and Liberation Sans TTFs are included along with OFL/
-license notices. Inter is bundled for Latin UI. The compiler installs fonts
+Cairo, Amiri, Tajawal, Aref Ruqaa (Regular and Bold), Noto Kufi Arabic, Noto Naskh Arabic, Reem Kufi, Barlow Condensed, DejaVu Serif, Liberation Sans and Liberation Serif are bundled with their licenses. Georgia, Times New Roman, Arial, Traditional Arabic and Tahoma are mapped to open-source substitutes. Inter is bundled for Latin UI. The compiler installs fonts
 in /fonts and writes fonts.conf both in /fonts and /etc/fonts in its virtual
 filesystem. It uses the prebuilt OpenSCAD release with HarfBuzz.
 
@@ -123,7 +174,7 @@ filesystem. It uses the prebuilt OpenSCAD release with HarfBuzz.
   font cmap. Auto/native is recommended for diacritics and calligraphy.
 - Liberation Sans does not include Arabic glyphs; Arabic input with that
   selection falls back to Amiri when the font_name convention is used.
-- For uploaded scripts native mode detects direct `text(parameter)` and
+- For SCAD scripts native mode detects direct `text(parameter)` and
   `text(text=parameter)` calls without an explicit direction. Authored
   direction takes precedence. Complex expressions/indirect text modules
   should use explicit direction and font parameters. Mixed-script per-run
@@ -133,14 +184,14 @@ filesystem. It uses the prebuilt OpenSCAD release with HarfBuzz.
 
 - The parser handles top-level literal scalar assignments, basic slider
   metadata, string/numeric enums, and section markers, not all of OpenSCAD's
-  expression grammar, vectors, or arbitrary metadata. Uploaded/user-authored
-  labels and comments remain as entered, while built-in UI is translated.
+  expression grammar, vectors, or arbitrary metadata. Owner-authored
+  labels and comments remain as entered when no translation exists.
 - External SCAD include/use libraries, imported meshes, and arbitrary
   asset files are not automatically fetched or uploaded.
 - The storage model is a general configurable storage bin, not a
   dimensional guarantee of official Gridfinity baseplate compatibility.
 - Complex models can take time or hit browser memory limits. Jobs time
-  out after 180 seconds; render status and compiler log show failures.
+  out after 180 seconds; render status reports failures without exposing SCAD source.
   WebGL is required for the 3D view. No support generation or physical
   print validation is performed; review the mesh in your slicer.
 - Legacy presentation-form shaping does not cover all extended Arabic
@@ -152,7 +203,12 @@ filesystem. It uses the prebuilt OpenSCAD release with HarfBuzz.
 ## Structure
 
 ```
-src/App.jsx             bilingual workspace and render/export orchestration
+src/App.jsx             bilingual routing, workspace and render/export orchestration
+src/Gallery.jsx         searchable categorized model library
+src/models/catalog.js  model registry
+src/models/ready.js    owner registry for fixed STL models
+src/lib/printers.js     nominal build volumes and dimension checks
+public/thumbnails/     generated model previews
 src/Viewport.jsx        Three.js renderer and orbit controls
 src/compile.worker.js   dedicated compiler worker
 src/lib/compiler.js     OpenSCAD adapter and font filesystem
