@@ -25,7 +25,7 @@ export const catalog=[
   {id:'cable',group:'utility',en:'Snap-on cable label',ar:'مشبك تعريف الأسلاك',descEn:'Clip-on cable organizer with a raised label',descAr:'مشبك للأسلاك بملصق بارز قابل للتخصيص'},
   {id:'parking',group:'vehicle',en:'Parking phone display',ar:'لوحة رقم الجوال للسيارة',descEn:'Dashboard contact display with customizable phone number',descAr:'حامل عرض رقم الجوال على طبلون السيارة'},
   {id:'plate',group:'vehicle',en:'Saudi plate · decorative keychain',ar:'ميدالية لوحة سعودية للزينة',descEn:'Novelty keychain and decorative display only · not an official plate',descAr:'ميدالية وعرض للزينة فقط، وليست بديلًا عن اللوحات الرسمية'},
-].map(m=>({...m,type:'parametric',thumbnail:'thumbnails/'+m.id+'.webp'})).concat(readyModels.map(m=>({...m,type:'ready'})));
+].map(m=>({...m,type:'parametric',thumbnail:'thumbnails/'+m.id+'.webp',photos:['thumbnails/'+m.id+'.webp','thumbnails/'+m.id+'-2.webp','thumbnails/'+m.id+'-3.webp']})).concat(readyModels.map(m=>({...m,type:'ready'})));
 export const modelGroups=[
   {id:'personal',en:'Names & gifts',ar:'الأسماء والهدايا'},
   {id:'utility',en:'Everyday tools',ar:'أدوات وتنظيم'},

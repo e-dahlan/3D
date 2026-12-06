@@ -43,3 +43,9 @@ Object.assign(dict.ar,{
 
 dict.en.decorativeTerms='Decorative and personal use only; never a replacement for official plates.';
 dict.ar.decorativeTerms='للزينة والاستخدام الشخصي فقط؛ وليست بديلًا للوحات المركبات الرسمية.';
+Object.assign(dict.en,{
+ photo:'Photo',photoAngles:'Model views',anglePerspective:'Isometric',angleFront:'Straight view',angleAlternate:'Alternate angle',previewPhotos:'View images',modelPreview:'MODEL PREVIEW',closePhotos:'Close preview',previousPhoto:'Previous image',nextPhoto:'Next image',modelRenderNote:'Images are renders of the default model. Customize the size, text and colors in the studio.',galleryHint:'Explore each design from three angles, then personalize it in the studio.'
+});
+Object.assign(dict.ar,{
+ photo:'صورة',photoAngles:'زوايا عرض التصميم',anglePerspective:'منظور ثلاثي الأبعاد',angleFront:'عرض مستقيم',angleAlternate:'زاوية أخرى',previewPhotos:'معاينة الصور',modelPreview:'معاينة التصميم',closePhotos:'إغلاق المعاينة',previousPhoto:'الصورة السابقة',nextPhoto:'الصورة التالية',modelRenderNote:'الصور مأخوذة من المجسم بإعداداته الافتراضية. خصّص المقاس والنص والألوان داخل الاستوديو.',galleryHint:'استعرض كل تصميم من ثلاث زوايا، ثم خصّصه على ذوقك داخل الاستوديو.'
+});

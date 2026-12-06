@@ -81,7 +81,10 @@ root of a `gh-pages` branch and select that branch in Pages settings.
 
 1. Place the SCAD file in `src/models/` and import it with `?raw` in `src/models/catalog.js`.
 2. Add its id/source to `samples`, and its localized title, category, and description
-   to the catalog array. Place a matching WebP preview in `public/thumbnails/<id>.webp`.
+   to the catalog array. Add three 4:3 studio renders (recommended 960 × 720 WebP)
+   in `public/thumbnails/` named `<id>.webp`, `<id>-2.webp`, and `<id>-3.webp`.
+   The gallery uses these as perspective, detail and alternate-angle images.
+   Each card has a full-size preview and a direct link into the customizer.
 3. Run tests/build and push to GitHub. Cloudflare Pages rebuilds from main.
 
 ### Fixed, ready-to-print STL
@@ -95,13 +98,15 @@ export const readyModels = [{
   id: 'pen-holder', group: 'utility',
   en: 'Pen holder', ar: 'حامل أقلام',
   descEn: 'Ready to print', descAr: 'جاهز للطباعة',
-  stl: 'models/pen-holder.stl', thumbnail: 'models/pen-holder.webp'
+  stl: 'models/pen-holder.stl', thumbnail: 'models/pen-holder.webp',
+  // Optional: photos: ['models/pen-holder.webp', 'models/pen-holder-2.webp']
 }];
 ```
 
 Use an existing group (`personal`, `utility`, `vehicle`). The model appears under
 Ready to print and opens a fixed-geometry view with printer select, filament preview,
 bounding dimensions and STL export. No SCAD file is necessary.
+Omit `photos` for a single-image card, or provide multiple actual model renders.
 
 ### Source visibility and deployment
 
