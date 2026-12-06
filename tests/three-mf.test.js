@@ -103,6 +103,7 @@ test('regional catalog sources support independent designs, safe input and one a
  assert.equal(normalizePlateCode('a-b!'),'AB');
  for(const id of regionalPlateIds){
   const p=defaults(source(id));
+  assert.doesNotMatch(source(id),/DAHL(?:AN)?[\s·.]+DECOR/i,id+' no branded footer');
   assert.equal(validRegionalPlate(id,p),true);
   assert.equal(validRegionalPlate(id,{...p,plate_serial:'1'.repeat(serialLimit(id)+1)}),false);
   assert.equal(validRegionalPlate(id,{...p,plate_serial:'001'}),true);

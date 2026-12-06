@@ -72,11 +72,10 @@ cx=(xlo+xhi)/2;
 top=h/2-edge-rim*.4;
 bottom=-h/2+edge+rim*.4;
 face_h=top-bottom;
-footer_h=face_h*.13;
-body_bottom=bottom+footer_h;
+bottom_margin=face_h*.13;
+body_bottom=bottom+bottom_margin;
 body_h=top-body_bottom;
 body_y=(top+body_bottom)/2;
-footer_y=bottom+footer_h*.46;
 module txt(value,x,y,span,height,font=en_font,dir="ltr"){
  translate([x,y])cell_text(value,font,height*1.5,span,height,dir);
 }
@@ -100,16 +99,13 @@ module frame(){
   rr(w-.44-2*rim,h-.44-2*rim,max(.35,r-.22-rim));
  }
 }
-module footer(){
- txt("DAHLAN · DECOR",cx,footer_y,cw*.80,footer_h*.72);
-}
 module accent(){difference(){intersection(){face_mask();country_accent();}secondary();}}
 module secondary(){intersection(){face_mask();country_secondary();}}
 module details(){
  difference(){
   union(){
    intersection(){outline();frame();}
-   intersection(){face_mask();union(){country_art();footer();}}
+   intersection(){face_mask();country_art();}
   }
   accent();secondary();
   for(pt=hole_positions)translate(pt)circle(d=keychain_hole_d+1.5);
