@@ -5,6 +5,7 @@ import {fittedTextModule} from './text-fit.js';
 import {allFontFiles} from './font-options.js';
 import {encodeQR,qrPayload} from './qr.js';
 import {stencilBridges} from './stencil-bridges.js';
+import {lithophaneCode,imageMaskCode} from './image-models.js';
 import {directNameLayout,removeCollapsedFaces} from './direct-name.js';
 export const fonts=allFontFiles;
 // Commercial system fonts are not distributed. Open substitutes are bundled.
@@ -55,9 +56,11 @@ export function prepareSource(source,values,mode='auto'){
     for(const i of [...new Set(insertions)].sort((a,b)=>b-a))result=result.slice(0,i)+', direction="rtl"'+result.slice(i);
   }
   if(result.includes('/* D3_QR_BEGIN */'))result=result.replace(/\/\* D3_QR_BEGIN \*\/[\s\S]*?\/\* D3_QR_END \*\//,()=> 'qr_matrix='+JSON.stringify(encodeQR(qrPayload(effective)))+';');
+  if(result.includes('/* D3_LITHOPHANE_BEGIN */'))result=result.replace(/\/\* D3_LITHOPHANE_BEGIN \*\/[\s\S]*?\/\* D3_LITHOPHANE_END \*\//,()=>lithophaneCode(effective));
+  if(result.includes('/* D3_MASK_BEGIN */'))result=result.replace(/\/\* D3_MASK_BEGIN \*\/[\s\S]*?\/\* D3_MASK_END \*\//,()=>imageMaskCode(effective));
   return result;
 }
-export async function compile(source,fontData,log=()=>{},allowEmpty=false){
+export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFiles={}){
   const directScene='// D3_DIRECT_NAME_SCENE';
   const directName=source.includes(directScene);
   if(directName){
@@ -88,6 +91,7 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false){
   for(const p of ['/fonts','/etc','/etc/fonts'])try{F.mkdir(p)}catch{}
   for(const [name,bytes] of Object.entries(fontData))F.writeFile('/fonts/'+name+'.ttf',bytes);
   F.writeFile('/fonts/fonts.conf',config);F.writeFile('/etc/fonts/fonts.conf',config);
+  for(const [name,bytes] of Object.entries(meshFiles))F.writeFile('/'+name,new Uint8Array(bytes));
   F.writeFile('/input.scad',source);
   const code=m.callMain(['/input.scad','--enable=textmetrics','--backend=Manifold','-o','/out.stl','--export-format','binstl']);
   if(allowEmpty&&messages.some(s=>/top level object is empty/i.test(s))&&!messages.some(s=>/^ERROR:/i.test(s)))return null;

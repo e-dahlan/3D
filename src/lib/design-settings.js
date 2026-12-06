@@ -1,0 +1,31 @@
+import {parseCustomizer} from './parser.js';
+import {decodeGrid} from './image-models.js';
+export function cleanParams(source,incoming={}){
+ const result={};
+ for(const p of parseCustomizer(source)){
+  if(!Object.hasOwn(incoming,p.name))continue;
+  const v=incoming[p.name];
+  if(p.hidden&&p.name!=='image_data'&&p.name!=='export_part')continue;
+  if(p.name==='image_data'){if(decodeGrid(v))result[p.name]=v;continue;}
+  if(p.type==='select'){if(p.options.some(o=>Object.is(o.value,v))||(/font/i.test(p.name)&&typeof v==='string'&&v.length<100))result[p.name]=v;}
+  else if(p.type==='range'&&Number.isFinite(v))result[p.name]=Math.min(p.max,Math.max(p.min,v));
+  else if(p.type==='number'&&Number.isFinite(v))result[p.name]=Math.max(-2000,Math.min(2000,v));
+  else if(p.type==='boolean'&&typeof v==='boolean')result[p.name]=v;
+  else if(p.type==='color'&&/^#[0-9a-f]{6}$/i.test(v))result[p.name]=v;
+  else if(p.type==='text'&&typeof v==='string')result[p.name]=v.slice(0,1000);
+ }
+ return result;
+}
+export function cleanSettings(source,settings={}){
+ const colors=Object.fromEntries(Object.entries(settings.colors||{}).filter(([k,v])=>/^[\w-]{1,60}$/.test(k)&&/^#[0-9a-f]{6}$/i.test(v)));
+ const names=Array.isArray(settings.names)?settings.names.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,100)).slice(0,8):[];
+ const copies=Math.min(12,Math.max(1,Math.floor(Number(settings.copies)||1)));
+ return {params:cleanParams(source,settings.params||{}),colors,names,copies,printMode:settings.printMode==='separate'?'separate':'ams'};
+}
+export function settingsHash(id,settings){
+ const p={...settings.params};delete p.image_data;delete p.wifi_password;
+ return '#/model/'+id+'?settings='+encodeURIComponent(JSON.stringify({...settings,params:p}));
+}
+export function readHashSettings(hash){
+ try{const v=new URLSearchParams(hash.split('?')[1]||'').get('settings');return v&&v.length<=80000?JSON.parse(v):null;}catch{return null;}
+}

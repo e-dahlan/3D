@@ -1,0 +1,5 @@
+import {splitOversizedPlan} from './lib/split-print.js';
+self.onmessage=async({data})=>{try{
+ const result=await splitOversizedPlan(data.plan,data.bed,data.clearance);
+ self.postMessage({type:'result',...result},[...new Set(result.groups.flat().map(m=>m.buffer))]);
+}catch(e){self.postMessage({type:'error',message:String(e?.message||e)});}};

@@ -8,16 +8,16 @@ const loadFonts=(base,params)=>Promise.all(fontFilesForParams(params).map(async 
   const bytes=new Uint8Array(await r.arrayBuffer());cachedFonts.set(n,bytes);return [n,bytes];
 })).then(Object.fromEntries);
 self.onmessage=async({data})=>{
-  const {source,params,parts,base,mode}=data;
+  const {source,params,parts,base,mode,variants}=data;
   try{
     const fontData=await loadFonts(base,params);
     const out=[];
-    for(const part of parts){
+    for(const [copyIndex,settings] of (variants?.length?variants:[params]).entries())for(const part of parts){
       self.postMessage({type:'progress',part});
-      const actual=part==='unified'?{...params,...(Object.hasOwn(params,'export_part')?{export_part:isAlternateAssembly(params.export_part)?params.export_part:allPartOf(source)}:{})}:{...params,export_part:part};
+      const actual=part==='unified'?{...settings,...(Object.hasOwn(params,'export_part')?{export_part:isAlternateAssembly(params.export_part)?params.export_part:allPartOf(source)}:{})}:{...settings,export_part:part};
       const code=prepareSource(source,actual,mode);
       const buffer=await compile(code,fontData,message=>self.postMessage({type:'log',message}),part!=='unified');
-      if(buffer)out.push({part,buffer});
+      if(buffer)out.push({part,buffer,...(variants?.length?{copyIndex}:{})});
     }
     if(!out.length)throw new Error('Empty model');
     self.postMessage({type:'result',meshes:out},out.map(m=>m.buffer));

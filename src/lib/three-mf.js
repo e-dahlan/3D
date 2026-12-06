@@ -35,7 +35,7 @@ function splitIndependentMesh(mesh){
 }
 // A rigid transform preserves dimensions, normals and winding. Move planar
 // lettering onto its back, without scaling or breaking the glyph geometry.
-function moved(mesh,axis=2,offset=[0,0,0],turn=false){
+export function moved(mesh,axis=2,offset=[0,0,0],turn=false){
  const buffer=mesh.buffer.slice(0),v=new DataView(buffer),count=v.getUint32(80,true);
  const orient=([x,y,z])=>{const p=axis===0?[z,y,-x]:axis===1?[x,z,-y]:[x,y,z];return turn?[-p[1],p[0],p[2]]:p;};
  for(let i=0;i<count;i++)for(let j=0;j<4;j++){
@@ -44,7 +44,7 @@ function moved(mesh,axis=2,offset=[0,0,0],turn=false){
  }
  return {...mesh,buffer};
 }
-function bounds(meshes){
+export function bounds(meshes){
  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
  for(const {buffer} of meshes){
   const v=new DataView(buffer),count=v.getUint32(80,true);
@@ -117,9 +117,52 @@ export function printGroups(model,params,meshes,{mode='ams',colors={},bed=[256,2
  // A snap-fit name can consist of disconnected Arabic letters and dots.
  // Keep the entire name as one object on one plate, preserving its arrangement.
  if(model==='monogram'&&isAlternateAssembly(params.export_part))return meshes.map(mesh=>[mesh]);
+ if(['lightbox','flip_parking'].includes(model))return [meshes.filter(m=>m.part==='part_1'),meshes.filter(m=>m.part!=='part_1')].filter(g=>g.length);
+ if(['modular_drawer','wax_stamp','ramadan_lantern'].includes(model))return meshes.map(m=>[m]);
  const separate=['electronics','silica'].includes(model);
  if(separate||(meshes.length===1&&meshes[0].part==='unified'))return meshes.flatMap(splitIndependentMesh).map(mesh=>[mesh]);
  return meshes.length?[meshes]:[];
+}
+// Pack whole physical assemblies as rigid clusters (colors stay aligned).
+// Distinct designs or copies may spill onto additional beds rather than overlap.
+export function packAssemblies(groups,bed){
+ const beds=[],gap=3;
+ for(const group of groups){
+  const b=bounds(group);let target=null,turn=false;
+  for(const plate of beds){
+   for(const rt of [false,true]){
+    const w=b.size[rt?1:0],h=b.size[rt?0:1];
+    const x=plate.x+w<=bed[0]+.001?plate.x:0,y=x===0&&plate.x>0?plate.y+plate.rowH+gap:plate.y;
+    if(x+w<=bed[0]+.001&&y+h<=bed[1]+.001){target={plate,x,y,w,h};turn=rt;break;}
+   }if(target)break;
+  }
+  if(!target){
+   const plate={x:0,y:0,rowH:0,meshes:[]};beds.push(plate);
+   turn=b.size[0]>bed[0]&&b.size[1]<=bed[0]&&b.size[0]<=bed[1];
+   target={plate,x:0,y:0,w:b.size[turn?1:0],h:b.size[turn?0:1]};
+  }
+  const {plate,x,y,w,h}=target;
+  if(y!==plate.y)plate.rowH=0;
+  const offset=turn?[x+b.max[1],y-b.min[0],-b.min[2]]:[x-b.min[0],y-b.min[1],-b.min[2]];
+  plate.meshes.push(...group.map(m=>moved(m,2,offset,turn)));
+  plate.x=x+w+gap;plate.y=y;plate.rowH=Math.max(plate.rowH,h);
+ }
+ return beds.map(b=>b.meshes);
+}
+export function makePrintPlan(model,params,meshes,{mode='ams',colors={},bed=[256,256,256],copies=1}={}){
+ const variants=new Map();
+ for(const m of meshes){const i=m.copyIndex??0;if(!variants.has(i))variants.set(i,[]);variants.get(i).push(m);}
+ if(variants.size===1&&copies===1)return printGroups(model,params,meshes,{mode,colors,bed});
+ const sets=[...variants.values()],all=Array.from({length:copies>0?copies:1},()=>sets).flat();
+ if(mode==='separate'){
+  const grouped=new Map();
+  for(const set of all)for(const m of set){
+   const color=rgba(colors[m.part]);if(!grouped.has(color))grouped.set(color,[]);
+   grouped.get(color).push(...colorClusters(m).map(c=>c.meshes));
+  }
+  return [...grouped.values()].flatMap(groups=>packAssemblies(groups,bed));
+ }
+ return packAssemblies(all.flatMap(set=>printGroups(model,params,set,{mode,colors,bed})),bed);
 }
 export function fitsPrintBed(model,params,meshes,bed,options={}){
  const groups=printGroups(model,params,meshes,{...options,bed});
@@ -166,12 +209,12 @@ const contentTypes=xml+'<Types xmlns="http://schemas.openxmlformats.org/package/
 // multi-bed concept, so both the build-item placement and explicit per-plate
 // model_instance records follow the slicers' project layout (20% bed gap).
 // No G-code, temperatures, supports or other machine-specific settings.
-export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,256,256],name=model,partLabel=p=>p,printMode='ams'}){
- const groups=printGroups(model,params,meshes,{mode:printMode,colors,bed});
+export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,256,256],name=model,partLabel=p=>p,printMode='ams',groups:plannedGroups}){
+ const groups=plannedGroups||printGroups(model,params,meshes,{mode:printMode,colors,bed});
  if(!groups.length)throw Error('No model to export');
  if(groups.length>36)throw Error('More than 36 physical pieces; split the project before exporting.');
  if(!bed.every(n=>Number.isFinite(n)&&n>0))throw Error('Invalid build plate');
- const palette=[...new Set(meshes.map(m=>rgba(colors[m.part])))];
+ const palette=[...new Set(groups.flat().map(m=>rgba(colors[m.part])))];
  const resources=['<basematerials id="1">'+palette.map((c,i)=>'<base name="Filament '+(i+1)+'" displaycolor="'+c+'FF"/>').join('')+'</basematerials>'];
  const builds=[],objects=[],plates=[],assemblies=[];
  let id=2;

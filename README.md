@@ -82,7 +82,7 @@ root of a `gh-pages` branch and select that branch in Pages settings.
 
 ## DAHLAN Originals: model collection
 
-The library contains 34 customizable gallery models, including one Saudi short-address plaque customizer with five built-in style presets. The original twenty-seven include eleven original and sixteen additional
+The library contains 48 customizable gallery models, including one Saudi short-address plaque customizer with five built-in style presets. The original twenty-seven include eleven original and sixteen additional
 storage, electronics, printer accessory, personal and utility designs. All
 gallery images are studio renders of the actual exported meshes, with alternate
 formats shown for designs such as the UAE and Qatar plates. The two intentionally split assemblies (electronics enclosure and
@@ -99,6 +99,25 @@ The decorative Saudi short-address plaque has five visual presets selected insid
 Five additional decorative miniatures follow the supplied reference layouts: Dubai and Abu Dhabi (UAE, the latter long/compact), Bahrain long/compact, both Qatar generations in long/compact formats, and Kuwait and Jordan long/compact. They use only the reference layouts, with customizable numbers and codes, six hanging modes, and two to four aligned color inlays. These are scaled souvenir interpretations including the owner-supplied Qatar emblem and two-color Dubai and Abu Dhabi SVGs, not official registration plates. The supplied logos are stored in `src/models/assets`; `scripts/embed-regional-logos.py` converts them into printable, proportionate 2D contours, and `node scripts/generate-regional-plates.mjs` embeds those contours in the self-contained SCAD models. Snap-fit monograms retain every letter and dot of the name on the same build plate, independent of the initial.
 
 The Egyptian decorative miniature plate offers six category strip colors from the reference, paired Arabic and Latin character cells (1–3 letters, 1–4 digits, optional English row), keychain/mirror/desk/custom widths, six hanging modes, adjustable hole diameter, flush or raised lettering, and three non-overlapping color inlays. It is for decoration, not road use. Amiri Bold and Barlow Condensed Bold are open-font approximations of the traditional reference.
+
+## Name Studio and print preparation
+
+The Name Studio (`#/names`) applies a shared name, font and colors to eight
+parametric products. The additional models include a three-color LED lightbox,
+office plaque, wall grid, drawer divider, flip parking number, photo lithophane,
+personal stamp, spool holder, router mount, battery rail, Ramadan lantern,
+logo cookie cutter, name magnet, and freestanding lettering. Image uploads
+are processed locally on a bounded 64×64 raster and converted to geometry.
+Saved designs remain in browser storage; shared links intentionally exclude
+uploaded images and Wi-Fi passwords.
+
+Print tools provide assembled/exploded and dimension views, repeated copies
+or individual names, color-separated or multicolor bed plans, and export the
+same planned bed placements to 3MF. Oversized parts may be split with dowels
+where the geometry permits; otherwise the tool reports plain seams. Clearance
+is adjustable on supported models and generated connectors. Material/cost
+and printability checks are geometric estimates, not a slicer or physical fit
+test. Verify the exported job with a slicer before printing.
 
 ## Owner: publish a new model
 

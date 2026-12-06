@@ -1,28 +1,35 @@
 import React,{useEffect,useMemo,useRef,useState,useCallback} from 'react';
-import {Box,Boxes,Braces,ChevronDown,ChevronRight,Code2,Download,FileUp,Globe2,Grid2X2,Layers3,Maximize2,RotateCcw,Rotate3D,SlidersHorizontal,Sparkles,Terminal,CheckCircle2,AlertTriangle,LoaderCircle,Square,Type,X,Eye,EyeOff,Lock,PackageOpen,Settings2,PanelTop,Printer,ArrowLeft} from 'lucide-react';
+import {Box,Boxes,Braces,ChevronDown,ChevronRight,Code2,Download,FileUp,Globe2,Grid2X2,Layers3,Maximize2,RotateCcw,Rotate3D,SlidersHorizontal,Sparkles,Terminal,CheckCircle2,AlertTriangle,LoaderCircle,Square,Type,X,Eye,EyeOff,Lock,PackageOpen,Settings2,PanelTop,Printer,ArrowLeft,Ruler} from 'lucide-react';
 import Viewport from './Viewport.jsx';
 import Gallery from './Gallery.jsx';
+import NameStudio from './NameStudio.jsx';
+import PrintTools from './PrintTools.jsx';
+import {imageModels,imageGrid,decodeGrid} from './lib/image-models.js';
+import {batchField} from './models/name-studio.js';
+import {cleanSettings,settingsHash,readHashSettings} from './lib/design-settings.js';
 import {printerGroups,printers,dimensionsFor,fitsBed} from './lib/printers.js';
 import {parseCustomizer,defaults,partsOf,isAlternateAssembly} from './lib/parser.js';
 import {hasArabic} from './lib/arabic.js';
 import {expandFontParameter,englishFamilies} from './lib/font-options.js';
 import {normalizeAddressLetters,normalizeAddressDigits,validShortAddress} from './lib/address.js';
 import {binarySTL,meshDimensions} from './lib/mesh.js';
-import {exportThreeMF,printGroups} from './lib/three-mf.js';
+import {exportThreeMF,makePrintPlan} from './lib/three-mf.js';
 import {egyptPlateColors} from './lib/egypt-plate.js';
 import {isRegionalPlate,serialLimit,normalizePlateNumbers,normalizePlateCode,validRegionalPlate} from './lib/regional-plates.js';
 import {dict} from './i18n.js';
 import {samples,catalog,modelGroups} from './models/catalog.js';
 import {nationalAddressPresets,findAddressPreset,applyAddressPreset} from './models/national-address-presets.js';
 const routeFromHash=()=>{
- const requested=location.hash.match(/^#\/model\/([a-zA-Z0-9_-]+)$/)?.[1];
+ const requested=location.hash.match(/^#\/model\/([a-zA-Z0-9_-]+)(?:\?|$)/)?.[1];
  // Keep old direct links working, but show only one model in the gallery and navbar.
  const preset=nationalAddressPresets.find(p=>p.id===requested),id=preset?'national_address':requested;
- return catalog.some(m=>m.id===id)?{id,preset}:null;
+ return catalog.some(m=>m.id===id)?{id,preset,settings:readHashSettings(location.hash)}:null;
 };
 const modelFromHash=()=>routeFromHash()?.id||null;
-const initialParams=()=>{const route=routeFromHash(),p=defaults(samples[route?.id||'keychain']||'');return route?.preset?applyAddressPreset(p,route.preset.style):p;};
-const openModel=id=>{location.hash='/model/'+id;};
+const initialParams=()=>{const route=routeFromHash(),p=defaults(samples[route?.id||'keychain']||'');return {...(route?.preset?applyAddressPreset(p,route.preset.style):p),...cleanSettings(samples[route?.id||'keychain']||'',route?.settings||{}).params};};
+const openModel=(id,params)=>{const colors=params&&id==='monogram'?{English_Initial:params.base_color,Arabic_Name:params.text_color,SnapFit_Initial:params.base_color,SnapFit_Name:params.text_color}:params&&id==='topper'?{Backing_Stick:params.base_color,Front_Text:params.text_color}:{};location.hash=params?settingsHash(id,{params,colors,names:[],copies:1,printMode:'ams'}):'/model/'+id;};
+const openNameStudio=()=>{location.hash='/names';};
+const initialSettings=()=>cleanSettings(samples[modelFromHash()||'keychain']||'',routeFromHash()?.settings||{});
 const openGallery=()=>{location.hash='/';};
 const readStorage=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
 const defaultColors={Base_Tag:'#264653',Raised_Text:'#F4A261',Backing_Stick:'#D4AF37',Front_Text:'#FFFFFF',Base_Plate:'#1D3557',Raised_Art:'#E9C46A',Stand_Body:'#1E1E24',English_Initial:'#1B9AAA',Arabic_Name:'#F8F9FA',White_Base:'#F1F1EF',Black_Details:'#202124',Clip_Body:'#2B2D42',Label_Text:'#FFD166',SnapFit_Initial:'#1B9AAA',SnapFit_Name:'#F8F9FA'};
@@ -58,14 +65,18 @@ function Control({p,value,change,t,lang,model}){
 export default function App(){
   const [lang,setLang]=useState(()=>localStorage.getItem('formforge-lang')==='ar'?'ar':'en');
   const t=dict[lang];
-  const [page,setPage]=useState(()=>modelFromHash()?'studio':'gallery');
+  const [page,setPage]=useState(()=>modelFromHash()?'studio':location.hash==='#/names'?'names':'gallery');
   const [model,setModel]=useState(()=>modelFromHash()||'keychain'),[source,setSource]=useState(()=>samples[modelFromHash()||'keychain']||''),[params,setParams]=useState(initialParams);
   const selected=catalog.find(m=>m.id===model),isReadyModel=selected?.type==='ready';
   const [printer,setPrinter]=useState(()=>readStorage('dahlan-printer','a1')),[customBed,setCustomBed]=useState(()=>{const v=readStorage('dahlan-custom-bed',[220,220,250]);return Array.isArray(v)&&v.length===3&&v.every(n=>Number.isFinite(n)&&n>=20&&n<=2000)?v:[220,220,250]});
   const bed=useMemo(()=>dimensionsFor(printer,customBed),[printer,customBed]);
   const [collapsed,setCollapsed]=useState({}),[mode,setMode]=useState('auto'),[autoRender,setAutoRender]=useState(true),[status,setStatus]=useState('waiting'),[log,setLog]=useState([]),[err,setErr]=useState(''),[progress,setProgress]=useState(''),[exact,setExact]=useState(null),[renderKey,setRenderKey]=useState(''),[busy,setBusy]=useState(false),[toast,setToast]=useState(''),[showLog,setShowLog]=useState(false);
-  const [printMode,setPrintMode]=useState('ams');
-  const [wire,setWire]=useState(false),[rotate,setRotate]=useState(false),[reset,setReset]=useState(0),[view,setView]=useState({}),[dims,setDims]=useState(null),[colorsOverride,setColorsOverride]=useState({}),[visibility,setVisibility]=useState({}),[webglFail,setWebglFail]=useState(false);
+  const [printMode,setPrintMode]=useState(()=>initialSettings().printMode);
+  const [copies,setCopies]=useState(()=>initialSettings().copies),[batchNames,setBatchNames]=useState(()=>initialSettings().names);
+  const [previewMode,setPreviewMode]=useState('assembled'),[bedIndex,setBedIndex]=useState(0),[measure,setMeasure]=useState(false);
+  const [splitResult,setSplitResult]=useState(null),[splitBusy,setSplitBusy]=useState(false),[splitError,setSplitError]=useState(''),[joinClearance,setJoinClearance]=useState(.25),[imageBusy,setImageBusy]=useState(false);
+  const splitWorker=useRef(null),splitTimer=useRef(null);
+  const [wire,setWire]=useState(false),[rotate,setRotate]=useState(false),[reset,setReset]=useState(0),[view,setView]=useState({}),[dims,setDims]=useState(null),[colorsOverride,setColorsOverride]=useState(()=>initialSettings().colors),[visibility,setVisibility]=useState({}),[webglFail,setWebglFail]=useState(false);
   const job=useRef(null),timer=useRef(null),exportJob=useRef(null),toastTimer=useRef(null);
   const parsed=useMemo(()=>parseCustomizer(source).map(expandFontParameter),[source]);
   const parts=useMemo(()=>partsOf(source),[source]);
@@ -89,23 +100,29 @@ export default function App(){
     ))).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type,params.size_preset,params.keychain_mode,params.letters_count,params.digits_count,params.qatar_style,params.emirate]);
   const colorFields=parsed.filter(p=>p.type==='color').map(p=>p.name);
   const colorMap=useMemo(()=>Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||(part==='part_4'&&model==='uae_plate'?params.secondary_color:null)||(part==='part_3'?(isRegionalPlate(model)?params.accent_color:model==='egypt_plate'?params.strip_color:null):null)||params[i===0?'base_color':['bin','gridfinity'].includes(model)?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
-  const currentKey=JSON.stringify([model,source,params,mode]);
+  const nameField=batchField(model);
+  const currentKey=JSON.stringify([model,source,params,mode,batchNames]);
   const currentExact=renderKey===currentKey?exact:null;
-  const displayDims=useMemo(()=>currentExact?meshDimensions(currentExact):dims,[currentExact,dims]);
-  const multiColor=(currentExact?.length??renderParts.length)>1;
+  const originalDims=useMemo(()=>currentExact?meshDimensions(currentExact):dims,[currentExact,dims]);
+  const multiColor=(currentExact?new Set(currentExact.map(m=>m.part)).size:renderParts.length)>1;
   const effectivePrintMode=multiColor?printMode:'ams';
-  const printPlan=useMemo(()=>currentExact?printGroups(model,params,currentExact,{mode:effectivePrintMode,colors:colorMap,bed}):[],[model,params,currentExact,effectivePrintMode,colorMap,bed]);
+  const basePlan=useMemo(()=>currentExact?makePrintPlan(model,params,currentExact,{mode:effectivePrintMode,colors:colorMap,bed,copies:batchNames.length?1:copies}):[],[model,params,currentExact,effectivePrintMode,colorMap,bed,copies,batchNames]);
+  const printPlan=splitResult?.base===basePlan?splitResult.groups:basePlan;
+  const effectivePreview=(batchNames.length||copies>1||splitResult?.base===basePlan)?'beds':previewMode;
+  const previewExact=effectivePreview==='beds'?printPlan[Math.min(bedIndex,Math.max(0,printPlan.length-1))]||null:currentExact;
+  const batchProject=batchNames.length>0||copies>1||splitResult?.base===basePlan;
+  const displayDims=effectivePreview==='beds'&&previewExact?meshDimensions(previewExact):originalDims;
   const onBed=currentExact?printPlan.length>0&&printPlan.every(g=>meshDimensions(g).every((n,i)=>n<=bed[i]+.01)):displayDims?fitsBed(displayDims,bed):null;
   const printPlateCount=printPlan.length;
   const latest=useRef(currentKey);latest.current=currentKey;
   const addressValid=validShortAddress(params)&&validRegionalPlate(model,params);
   const ready=addressValid&&renderKey===currentKey&&status==='ready'&&!!exact;
   const previewKind=['keychain','bin'].includes(model)&&source===samples[model]?model:'custom';
-  const totalTriangles=currentExact?.reduce((n,m)=>n+new DataView(m.buffer).getUint32(80,true),0)||0;
+  const totalTriangles=previewExact?.reduce((n,m)=>n+new DataView(m.buffer).getUint32(80,true),0)||0;
   const toastMessage=(msg)=>{setToast(msg);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToast(''),4200);};
   useEffect(()=>{document.title='DAHLAN 3D | '+(lang==='ar'?'مكتبة التصاميم':'Model Studio');document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';localStorage.setItem('formforge-lang',lang);},[lang]);
   useEffect(()=>{localStorage.setItem('dahlan-printer',JSON.stringify(printer));localStorage.setItem('dahlan-custom-bed',JSON.stringify(customBed));},[printer,customBed]);
-  useEffect(()=>{const route=()=>{const next=routeFromHash();if(next){changeModel(next.id,next.preset);setPage('studio');}else setPage('gallery');window.scrollTo(0,0);};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
+  useEffect(()=>{const route=()=>{const next=routeFromHash();if(next){changeModel(next.id,next.preset,next.settings);setPage('studio');}else setPage(location.hash==='#/names'?'names':'gallery');window.scrollTo(0,0);};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
   function stopJob(ref){const old=ref.current;if(old){ref.current=null;old.worker.terminate();clearTimeout(old.timeout);old.reject?.(new Error('cancelled'));}}
   function run(ref,list,onProgress){
     stopJob(ref);
@@ -115,7 +132,7 @@ export default function App(){
       id.timeout=setTimeout(()=>finish(reject,new Error('Compilation timed out (180 seconds).')),180000);
       worker.onmessage=e=>{if(ref.current!==id)return;const data=e.data;if(data.type==='progress')onProgress?.(data.part);else if(data.type==='log')setLog(l=>[...l.slice(-399),data.message]);else if(data.type==='error')finish(reject,new Error(data.message));else if(data.type==='result')finish(resolve,data.meshes);};
       worker.onerror=e=>finish(reject,new Error(e.message||'Worker failed'));
-      worker.postMessage({source,params,parts:list,mode,base:new URL(import.meta.env.BASE_URL,location.href).href});
+      worker.postMessage({source,params,parts:list,mode,variants:ref===job&&nameField&&batchNames.length?batchNames.map(name=>({...params,[nameField]:name})):null,base:new URL(import.meta.env.BASE_URL,location.href).href});
     });
   }
   function render(){
@@ -143,41 +160,58 @@ export default function App(){
     return()=>{stopJob(job);clearTimeout(timer.current);};
   },[currentKey,autoRender,page]);
   useEffect(()=>()=>{stopJob(job);stopJob(exportJob);clearTimeout(toastTimer.current);},[]);
-  function changeModel(next,preset){
+  function changeModel(next,preset,settings){
     if(!catalog.some(m=>m.id===next))return;
     const nextSource=samples[next]||'';
-    setModel(next);setSource(nextSource);setParams(preset?applyAddressPreset(defaults(nextSource),preset.style):defaults(nextSource));setColorsOverride({});setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
+    const clean=cleanSettings(nextSource,settings||{});
+    setModel(next);setSource(nextSource);setParams({... (preset?applyAddressPreset(defaults(nextSource),preset.style):defaults(nextSource)),...clean.params});setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setPreviewMode('assembled');setBedIndex(0);setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
   }
   async function exportModel(multi){
-    if(!ready||busy)return;setBusy(true);setErr('');
+    if(!ready||busy||splitBusy||(!multi&&batchProject))return;setBusy(true);setErr('');
     const key=currentKey,base=projectName(model).replace(/[^\p{L}\p{N}_-]/gu,'-');
     try{
-      if(multi){const file=await exportThreeMF({model,params,meshes:exact,colors:colorMap,bed,name:selected.en,partLabel,printMode:effectivePrintMode});if(key!==latest.current)throw new Error('cancelled');download(file,base+(effectivePrintMode==='separate'?'-by-color':'')+'.3mf','model/3mf');}
+      if(multi){const file=await exportThreeMF({model,params,meshes:exact,colors:colorMap,bed,name:selected.en,partLabel,printMode:effectivePrintMode,groups:printPlan});if(key!==latest.current)throw new Error('cancelled');download(file,base+(effectivePrintMode==='separate'?'-by-color':'')+'.3mf','model/3mf');}
       else{const unified=parts.length?await run(exportJob,['unified'],setProgress):exact;if(key!==latest.current)throw new Error('cancelled');download(binarySTL(unified[0].buffer).buffer,base+'.stl','model/stl');}
       toastMessage(t.success);
     }catch(e){if(e.message!=='cancelled'){setErr(e.message);toastMessage(t.failed);setShowLog(true);}}
     finally{setBusy(false);}
   }
-  const change=(name,value)=>{setParams(p=>name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:name==='emirate'?{...p,[name]:value,accent_color:value==='AbuDhabi'?'#4C4C4E':'#0090D7',secondary_color:value==='AbuDhabi'?'#C32032':'#BA2C87'}:{...p,[name]:value});if(['egypt_category','emirate'].includes(name))setColorsOverride({});};
+  const change=(name,value)=>{setParams(p=>name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:name==='battery_brand'?{...p,[name]:value,...({Makita:{rail_width:66,rail_length:70},DeWalt:{rail_width:62,rail_length:64},Milwaukee:{rail_width:68,rail_length:72}}[value]||{})}:name==='emirate'?{...p,[name]:value,accent_color:value==='AbuDhabi'?'#4C4C4E':'#0090D7',secondary_color:value==='AbuDhabi'?'#C32032':'#BA2C87'}:{...p,[name]:value});if(['egypt_category','emirate'].includes(name))setColorsOverride({});};
   const chooseAddressStyle=style=>{
     if(params.address_style===style||!findAddressPreset(style))return;
     setParams(p=>applyAddressPreset(p,style));setColorsOverride({});setVisibility({});setView({type:'iso'});setReset(n=>n+1);
+  };
+  useEffect(()=>{if(splitWorker.current){splitWorker.current.terminate();splitWorker.current=null;}clearTimeout(splitTimer.current);setSplitBusy(false);setSplitResult(null);setSplitError('');setBedIndex(0);},[basePlan,joinClearance]);
+  const currentSettings=()=>({params,colors:colorsOverride,names:batchNames,copies,printMode});
+  const saveDesign=()=>{try{localStorage.setItem('dahlan-design:'+model,JSON.stringify(currentSettings()));toastMessage(t.saved);}catch{toastMessage(t.failed);}};
+  const restoreDesign=()=>{const saved=readStorage('dahlan-design:'+model,null);if(!saved){toastMessage(t.noSaved);return;}changeModel(model,null,saved);toastMessage(t.restored);};
+  const shareDesign=async()=>{const link=location.origin+location.pathname+settingsHash(model,currentSettings());try{await navigator.clipboard.writeText(link);toastMessage(t.linkCopied);}catch{window.prompt(t.shareDesign,link);}};
+  const uploadImage=async file=>{if(!file)return;setImageBusy(true);try{const data=await imageGrid(file);setParams(p=>({...p,image_data:data}));toastMessage(t.imageReady);}catch{toastMessage(t.imageError);}finally{setImageBusy(false);}};
+  const startSplit=()=>{
+    if(!ready||onBed||splitBusy)return;setSplitBusy(true);setSplitError('');
+    const worker=new Worker(new URL('./split.worker.js',import.meta.url),{type:'module'});splitWorker.current=worker;
+    const finish=()=>{clearTimeout(splitTimer.current);worker.terminate();if(splitWorker.current===worker)splitWorker.current=null;setSplitBusy(false);};
+    worker.onmessage=e=>{if(splitWorker.current!==worker)return;const d=e.data;finish();if(d.type==='result'){setSplitResult({...d,base:basePlan});setPreviewMode('beds');setBedIndex(0);}else setSplitError(d.message);};
+    worker.onerror=e=>{if(splitWorker.current!==worker)return;finish();setSplitError(e.message||t.splitError);};
+    splitTimer.current=setTimeout(()=>{if(splitWorker.current!==worker)return;finish();setSplitError(t.splitError);},180000);
+    worker.postMessage({plan:basePlan,bed,clearance:joinClearance});
   };
   const currentTitle=selected?.[lang]||t.model,desc=selected?.[lang==='ar'?'descAr':'descEn']||'';
   const displayStatus=status==='ready'&&!currentExact?'waiting':status;
   const statusLabel=t[displayStatus]||t.idle;
   const statusIcon=displayStatus==='loading'?<LoaderCircle className="spin" size={14}/>:displayStatus==='ready'?<CheckCircle2 size={14}/>:['error','invalid'].includes(displayStatus)?<AlertTriangle size={14}/>:<span className="status-dot"/>;
-  return <div className={'app-shell '+(page==='gallery'?'gallery-shell':'')}>
+  return <div className={'app-shell '+(page!=='studio'?'gallery-shell':'')}>
     <header className="navbar">
       <button className="brand brand-home" onClick={openGallery} aria-label={t.model}><div className="logo"><Box size={25} strokeWidth={2.1}/><span/></div><div><div className="brand-name">{t.brand}<span>.</span></div><div className="brand-sub">{t.studio}</div></div></button>
       <span className="nav-divider"/>
       <button className={'nav-button library-nav '+(page==='gallery'?'active':'')} onClick={openGallery}><Boxes size={18}/><span>{t.model}</span></button>
+      <button className={'nav-button name-nav '+(page==='names'?'active':'')} onClick={openNameStudio}><Type size={17}/><span>{t.nameStudioNav}</span></button>
       {page==='studio'&&<div className="model-picker"><Box size={18}/><select aria-label={t.model} value={model} onChange={e=>openModel(e.target.value)}>{modelGroups.map(g=><optgroup key={g.id} label={g[lang]}>{catalog.filter(m=>m.group===g.id).map(m=><option key={m.id} value={m.id}>{m[lang]}</option>)}</optgroup>)}</select><ChevronDown size={14}/></div>}
       <div className="grow"/>
       {page==='studio'&&<div className={'status '+displayStatus}>{statusIcon}<span>{statusLabel}</span></div>}
       <button className="language" onClick={()=>{setLang(l=>l==='en'?'ar':'en');setToast('');}}><Globe2 size={18}/><span>{t.lang}</span></button>
     </header>
-    {page==='gallery'?<Gallery lang={lang} t={t} onOpen={openModel}/>:<main className="workspace">
+    {page==='gallery'?<Gallery lang={lang} t={t} onOpen={openModel} onNames={openNameStudio}/>:page==='names'?<NameStudio lang={lang} t={t} onOpen={openModel}/>:<main className="workspace">
       <section className="left-panel">
         <div className="workspace-intro"><div><div className="breadcrumb"><button className="breadcrumb-link" onClick={openGallery}>{t.model}</button><ChevronRight size={12}/><span>{isReadyModel?t.readyModels:t.customize}</span></div><h1>{currentTitle}</h1><p>{desc}</p></div><div className="local-tag"><Lock size={13}/>{t.offline}</div></div>
         <div className="printer-bar"><div className="printer-title"><Printer size={18}/><span>{t.printer}</span></div><select aria-label={t.printer} value={printer} onChange={e=>setPrinter(e.target.value)}><option value="custom">{t.customPrinter}</option>{printerGroups.map(g=><optgroup key={g.brand} label={g.brand}>{g.models.map(([id,name,x,y,z])=><option value={id} key={id}>{name} · {x} × {y} × {z}</option>)}</optgroup>)}</select><div className="bed-size" dir="ltr">{bed.join(' × ')} mm</div><button className="nav-button bed-fit" title={t.fitBed} onClick={()=>setView({type:'bed'})}><Maximize2 size={15}/><span>{t.fitBed}</span></button>{printer==='custom'&&<div className="custom-bed"> {['X','Y','Z'].map((axis,i)=><BedLength key={axis} axis={axis} value={customBed[i]} change={v=>setCustomBed(old=>old.map((n,j)=>j===i?v:n))} t={t}/>)}</div> }</div>
@@ -185,8 +219,9 @@ export default function App(){
           <div className="viewport-header"><div className="viewport-title"><div className="icon-square"><Box size={17}/></div><div><strong>{t.viewport}</strong><small>{t.units} · {currentExact?t.exact:previewKind==='custom'?t.waiting:t.approx}</small></div></div>
             <div className="view-tools"><button aria-label={t.wire} title={t.wire} aria-pressed={wire} className={'tool '+(wire?'active':'')} onClick={()=>setWire(v=>!v)}><Grid2X2 size={17}/></button><button aria-label={t.rotate} title={t.rotate} aria-pressed={rotate} className={'tool '+(rotate?'active':'')} onClick={()=>setRotate(v=>!v)}><Rotate3D size={17}/></button><button aria-label={t.resetCamera} title={t.resetCamera} onClick={()=>{setView({type:"iso"});setReset(n=>n+1)}} className="tool"><Maximize2 size={17}/></button><span className="divider"/><select aria-label={t.cameraView} title={t.cameraView} value={view.type==='bed'?'iso':view.type||'iso'} onChange={e=>setView({type:e.target.value})}><option value="iso">{t.iso}</option><option value="top">{t.top}</option><option value="bottom">{t.bottom}</option><option value="front">{t.front}</option></select></div>
           </div>
+          <div className="preview-toolbar"><div className="preview-tabs">{[['assembled',t.assembled],['exploded',t.exploded],['beds',t.bedPreview]].map(([id,label])=><button key={id} disabled={!currentExact||(batchProject&&id!=='beds')} className={effectivePreview===id?'active':''} aria-pressed={effectivePreview===id} onClick={()=>{setPreviewMode(id);setBedIndex(0);setReset(n=>n+1);}}>{label}</button>)}</div>{effectivePreview==='beds'&&printPlan.length>0&&<select aria-label={t.bedPreview} value={Math.min(bedIndex,printPlan.length-1)} onChange={e=>{setBedIndex(+e.target.value);setReset(n=>n+1);}}>{printPlan.map((g,i)=><option key={i} value={i}>{t.bedNumber} {i+1} / {printPlan.length}</option>)}</select>}<button className={'tool '+(measure?'active':'')} aria-pressed={measure} title={t.measure} aria-label={t.measure} onClick={()=>setMeasure(v=>!v)}><Ruler size={16}/></button></div>
           <div className="viewport-body">
-            <Viewport model={previewKind} modelId={model} params={params} exact={currentExact} visibility={visibility} bed={bed} colors={colorMap} wire={wire} rotate={rotate} reset={reset} view={view} onDimensions={setDims} onError={()=>setWebglFail(true)}/>
+            <Viewport model={previewKind} modelId={model} params={params} exact={previewExact} visibility={visibility} exploded={effectivePreview==='exploded'} measures={measure&&effectivePreview!=='exploded'} bed={bed} colors={colorMap} wire={wire} rotate={rotate} reset={reset} view={view} onDimensions={setDims} onError={()=>setWebglFail(true)}/>
             <div className="viewport-overlay">
               <div className={'render-tag '+(status==='ready'?'ready':'')}><span className="live-dot"/>{currentExact?t.exact:previewKind==='custom'?t.waiting:t.approx}</div>
               <div className="axis-cube" aria-hidden="true"><svg viewBox="0 0 70 70"><path d="M35 9 59 23 35 37 11 23Z" fill="#495564" stroke="#748290"/><path d="M11 23 35 37 35 64 11 50Z" fill="#2b3440" stroke="#748290"/><path d="M35 37 59 23 59 50 35 64Z" fill="#3b4754" stroke="#748290"/><text x="35" y="25" fill="#fff" fontSize="10" textAnchor="middle">Z</text><text x="22" y="45" fill="#77d2a3" fontSize="10" textAnchor="middle">Y</text><text x="48" y="45" fill="#ff805c" fontSize="10" textAnchor="middle">X</text></svg></div>
@@ -195,7 +230,7 @@ export default function App(){
             {!currentExact&&previewKind==='custom'&&<div className="center-notice"><Box size={34}/>{!addressValid?(isRegionalPlate(model)?t.regionalInvalid:t.invalid):status==='loading'?t.loading:isReadyModel?t.loading:t.modelPending}</div>}
             {status==='error'&&<div className="render-error"><AlertTriangle size={16}/>{t.error} · {t.renderRetry}</div>}
             <div className="viewport-hints"><span>{t.orbit}</span><span>·</span><span>{t.zoom}</span><span>·</span><span>{t.pan}</span></div>
-            <div className="part-picker"><span>{t.filament}</span><div className="part-list">{(currentExact?.map(m=>m.part)||renderParts).map((part,i)=><div className="part-chip" key={part}><label title={t.partColor}><input type="color" aria-label={t.partColor+' '+partLabel(part)} value={colorMap[part]} onChange={e=>setColorsOverride(c=>({...c,[part]:e.target.value}))}/></label><span>{partLabel(part)}</span>{currentExact&&<button aria-label={visibility[part]===false?t.on:t.off} title={t.viewParts} onClick={()=>setVisibility(v=>({...v,[part]:v[part]===false}))}>{visibility[part]===false?<EyeOff size={13}/>:<Eye size={13}/>}</button>}</div>)}</div></div>
+            <div className="part-picker"><span>{t.filament}</span><div className="part-list">{(currentExact?[...new Set(currentExact.map(m=>m.part))]:renderParts).map((part,i)=><div className="part-chip" key={part}><label title={t.partColor}><input type="color" aria-label={t.partColor+' '+partLabel(part)} value={colorMap[part]} onChange={e=>setColorsOverride(c=>({...c,[part]:e.target.value}))}/></label><span>{partLabel(part)}</span>{currentExact&&<button aria-label={visibility[part]===false?t.on:t.off} title={t.viewParts} onClick={()=>setVisibility(v=>({...v,[part]:v[part]===false}))}>{visibility[part]===false?<EyeOff size={13}/>:<Eye size={13}/>}</button>}</div>)}</div></div>
           </div>
           <div className="viewport-footer"><div className="measurement"><Box size={15}/><span>{t.dimensions}</span><strong dir="ltr">{displayDims?displayDims.map(x=>x.toFixed(1)).join(' × ')+' mm':'—'}</strong></div><div className="footer-end"><span>{currentExact?totalTriangles.toLocaleString(lang):'—'} {t.triangles}</span>{onBed!==null&&<span className={'fit-status '+(onBed?'fits':'oversize')}>{onBed?<CheckCircle2 size={14}/>:<AlertTriangle size={14}/>} {onBed?t.fitsBed:t.exceedsBed}</span>}</div></div>
         </div>
@@ -210,6 +245,9 @@ export default function App(){
               <div className="address-style-art"><img src={new URL(import.meta.env.BASE_URL+'thumbnails/'+p.id+'-2.webp',location.href).href} alt="" loading="lazy" decoding="async"/>{params.address_style===p.style&&<span className="address-style-check"><CheckCircle2 size={18}/></span>}</div><strong>{p[lang]}</strong>
             </button>)}</div>
           </section>}
+          {imageModels.includes(model)&&<div className="image-upload-panel"><strong>{t.imageUpload}</strong><p>{t.imageLocal}</p><input type="file" accept="image/png,image/jpeg,image/webp" disabled={imageBusy} aria-label={t.imageUpload} onChange={e=>{uploadImage(e.target.files?.[0]);e.target.value='';}}/>{decodeGrid(params.image_data)&&<button className="nav-button" onClick={()=>change('image_data','')}>{t.removeImage}</button>}</div>}
+          {({lightbox:t.lightboxGuide,tool_battery_mount:t.toolMountGuide,ramadan_lantern:t.lanternGuide,logo_cookie:t.imageGuide,wax_stamp:t.imageGuide})[model]&&<p className="notice">{({lightbox:t.lightboxGuide,tool_battery_mount:t.toolMountGuide,ramadan_lantern:t.lanternGuide,logo_cookie:t.imageGuide,wax_stamp:t.imageGuide})[model]}</p>}
+          <PrintTools t={t} lang={lang} plan={printPlan} ready={ready} onBed={onBed} copies={copies} setCopies={v=>{setBatchNames([]);setCopies(v);}} names={batchNames} setNames={v=>{setCopies(1);setBatchNames(v);}} nameField={nameField} onSave={saveDesign} onRestore={restoreDesign} onShare={shareDesign} split={splitResult?.base===basePlan?splitResult:null} onSplit={startSplit} onUndo={()=>setSplitResult(null)} splitBusy={splitBusy} splitError={splitError} clearance={joinClearance} setClearance={setJoinClearance}/>
           <div className="render-settings"><div><span className="setting-label">{t.auto}</span><button className={'switch '+(autoRender?'checked':'')} role="switch" aria-label={t.auto} aria-checked={autoRender} onClick={()=>setAutoRender(x=>!x)}><span/></button></div><div><label htmlFor="shaping">{t.arabicMode}</label><select id="shaping" value={mode} onChange={e=>setMode(e.target.value)}><option value="auto">{t.modeAuto}</option><option value="native">{t.modeNative}</option><option value="visual">{t.modeVisual}</option></select></div></div>
           {Object.entries(sections).map(([sec,ps])=><section className="parameter-group" key={sec}>
             <button className="group-head" aria-expanded={!collapsed[sec]} onClick={()=>setCollapsed(c=>({...c,[sec]:!c[sec]}))}><span className="section-icon">{sec==='Text'?<Type size={15}/>:sec==='Colors'?<Layers3 size={15}/>:sec==='Dimensions'?<Box size={15}/>:<Settings2 size={15}/>}</span><strong>{t['section'+sec]||t[sec]||localized(sec,lang)}</strong><small>{ps.length}</small>{collapsed[sec]?<ChevronRight size={15}/>:<ChevronDown size={15}/>}</button>
@@ -223,10 +261,10 @@ export default function App(){
         </div>
         <div className="export-panel">
           <div className="export-heading"><span><Download size={18}/><strong>{t.print}</strong></span><div className={'export-tag '+(ready?'ready':'')}>{ready?<CheckCircle2 size={13}/>:<span className="status-dot"/>}{ready?t.readyExport:t.renderFirst}</div></div>
-          <button className="export-button primary" disabled={!ready||busy} onClick={()=>exportModel(false)}><div className="export-icon"><Download size={20}/></div><div><strong>{t.single}</strong><small>{t.singleSub}</small></div>{busy?<LoaderCircle className="spin" size={17}/>:<ChevronRight size={17}/>}</button>
+          <button className="export-button primary" disabled={!ready||busy||splitBusy||batchProject} onClick={()=>exportModel(false)}><div className="export-icon"><Download size={20}/></div><div><strong>{t.single}</strong><small>{t.singleSub}</small></div>{busy?<LoaderCircle className="spin" size={17}/>:<ChevronRight size={17}/>}</button>
           {multiColor&&<div className="print-mode"><label htmlFor="print-mode">{t.printMode}</label><select id="print-mode" value={printMode} disabled={busy} onChange={e=>setPrintMode(e.target.value)}><option value="ams">{t.printModeAms}</option><option value="separate">{t.printModeSeparate}</option></select><small>{printMode==='separate'?t.printModeSeparateHint:t.printModeAmsHint}</small></div>}
-          <button className="export-button secondary" disabled={!ready||busy} onClick={()=>exportModel(true)} title={t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>{t.multi}</strong><small>{printPlateCount>1?t.multiPlates.replace("{count}",String(printPlateCount)):printMode==='separate'&&multiColor?t.singleColorBed:t.multiSub}</small></div><ChevronRight size={17}/></button>
-          <p className="export-note"><PackageOpen size={15}/><span>{t.compatHint}</span></p>
+          <button className="export-button secondary" disabled={!ready||busy||splitBusy} onClick={()=>exportModel(true)} title={t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>{t.multi}</strong><small>{printPlateCount>1?t.multiPlates.replace("{count}",String(printPlateCount)):printMode==='separate'&&multiColor?t.singleColorBed:t.multiSub}</small></div><ChevronRight size={17}/></button>
+          {batchProject&&<p className="notice">{t.batchOnly3MF}</p>}<p className="export-note"><PackageOpen size={15}/><span>{t.compatHint}</span></p>
         </div>
       </aside>
     </main>}

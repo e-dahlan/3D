@@ -27,6 +27,7 @@ import wire_guide from './wire_guide.scad?raw';
 import screw_organizer from './screw_organizer.scad?raw';
 import cookie_tool from './cookie_tool.scad?raw';
 
+import {studioSamples,studioModels} from './studio-additions.js';
 import {readyModels} from './ready.js';
 import nationalAddress from './national_address.scad?raw';
 import uaePlate from './uae_plate.scad?raw';
@@ -37,8 +38,9 @@ import jordanPlate from './jordan_plate.scad?raw';
 import egyptPlate from './egypt_plate.scad?raw';
 import {nationalAddressModel} from './national-address-presets.js';
 
-export const samples={keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool,national_address:nationalAddress,egypt_plate:egyptPlate,uae_plate:uaePlate,bahrain_plate:bahrainPlate,qatar_plate:qatarPlate,kuwait_plate:kuwaitPlate,jordan_plate:jordanPlate};
+export const samples={...studioSamples,keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool,national_address:nationalAddress,egypt_plate:egyptPlate,uae_plate:uaePlate,bahrain_plate:bahrainPlate,qatar_plate:qatarPlate,kuwait_plate:kuwaitPlate,jordan_plate:jordanPlate};
 export const catalog=[
+  ...studioModels,
   nationalAddressModel,
   {id:'keychain',group:'personal',en:'Nameplate keychain',ar:'ميدالية أسماء مخصصة',descEn:'Two-color printable nameplate',descAr:'ميدالية اسم قابلة للطباعة بلونين'},
   {id:'dual',group:'personal',en:'Dual-name keychain',ar:'ميدالية اسم مزدوجة',descEn:'Two lines of text with customizable contour and loop',descAr:'اسمان أو سطران مع قاعدة وحلقة قابلة للتخصيص'},

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {meshFrom,dispose} from './lib/mesh.js';
 import {procedural} from './lib/preview.js';
-export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={}}){
+export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false}){
   const host=useRef(),state=useRef(),callback=useRef(onDimensions);callback.current=onDimensions;
   const cameraDirection=useRef([1,-1,1.18]);cameraDirection.current=modelId==='parking'?[.30,1,.75]:[1,-1,1.18];
   const activeView=useRef(view);activeView.current=view;
@@ -24,7 +24,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     const undersideLight=new THREE.DirectionalLight(0xdbe8ff,1.25);undersideLight.position.set(0,-40,-120);scene.add(undersideLight);
     const platform=new THREE.Group();scene.add(platform);
     const axes=new THREE.AxesHelper(15);scene.add(axes);
-    const group=new THREE.Group();scene.add(group);
+    const group=new THREE.Group();scene.add(group);const dimensionGroup=new THREE.Group();scene.add(dimensionGroup);
     const fit=(direction=cameraDirection.current,wholeBed=false)=>{
       const box=new THREE.Box3().setFromObject(group);
       if(wholeBed||box.isEmpty())box.union(new THREE.Box3().setFromObject(platform));
@@ -33,7 +33,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       const d=Math.max(size.length(),24)*1.45/Math.min(1,camera.aspect||1);
       controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(...direction).normalize().multiplyScalar(d));camera.near=Math.max(.03,d/3000);camera.updateProjectionMatrix();controls.update();
     };
-    state.current={renderer,camera,controls,group,platform,axes,fit,model:null};
+    state.current={renderer,camera,controls,group,platform,axes,dimensionGroup,fit,model:null};
     const resize=()=>{const w=node.clientWidth,h=node.clientHeight;if(!w||!h)return;renderer.setSize(w,h);const old=camera.aspect;camera.aspect=w/h;camera.updateProjectionMatrix();if(group.children.length&&Math.abs(old-camera.aspect)>.25){const v=camera.position.clone().sub(controls.target).normalize();fit(v.toArray());}};
     const ro=new ResizeObserver(resize);ro.observe(node);resize();fit();
     let frame;const draw=()=>{frame=requestAnimationFrame(draw);controls.update();
@@ -42,7 +42,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       const above=camera.position.z>=-.18;
       platform.visible=above;axes.visible=above;
       renderer.render(scene,camera);};draw();
-    return()=>{cancelAnimationFrame(frame);ro.disconnect();controls.dispose();group.children.forEach(dispose);platform.children.forEach(dispose);axes.geometry.dispose();axes.material.dispose();renderer.dispose();renderer.domElement.remove();state.current=null;};
+    return()=>{cancelAnimationFrame(frame);ro.disconnect();controls.dispose();group.children.forEach(dispose);platform.children.forEach(dispose);dimensionGroup.children.forEach(dispose);axes.geometry.dispose();axes.material.dispose();renderer.dispose();renderer.domElement.remove();state.current=null;};
   },[]);
   useEffect(()=>{
     const s=state.current;if(!s)return;
@@ -63,13 +63,35 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     s.group.position.set(0,0,0);s.group.children.slice().forEach(m=>{s.group.remove(m);dispose(m);});
     const meshes=exact?exact.map(({part,buffer})=>meshFrom(buffer,part,colors[part]||'#a3adbf')):procedural(model,params);
     meshes.forEach(m=>{m.material.wireframe=wire;m.visible=visibility[m.name]!==false;s.group.add(m);});
+    if(exploded&&meshes.length>1){
+      const b0=new THREE.Box3().setFromObject(s.group),c0=b0.getCenter(new THREE.Vector3()),size0=b0.getSize(new THREE.Vector3()),gap=Math.max(8,Math.min(28,size0.length()*.16));
+      meshes.forEach((m,i)=>{const b=new THREE.Box3().setFromObject(m),c=b.getCenter(new THREE.Vector3()),d=c.sub(c0);if(Math.hypot(d.x,d.y)<gap*.6)m.position.z+=i*gap;else{d.normalize();m.position.addScaledVector(d,gap*(1+i*.12));}});
+    }
     const b=new THREE.Box3().setFromObject(s.group);
     callback.current(b.isEmpty()?null:b.getSize(new THREE.Vector3()).toArray());
     if(!b.isEmpty()){const center=b.getCenter(new THREE.Vector3());s.group.position.set(-center.x,-center.y,-b.min.z);}
     const size=b.isEmpty()?0:b.getSize(new THREE.Vector3()).length();
     if(s.model!==model||!s.hadMesh&&meshes.length||(s.lastSize>0&&size/s.lastSize>1.45)){s.fit(activeDirection.current(activeView.current?.type),!s.hadMesh&&activeView.current?.type!=='bottom');s.model=model;}s.hadMesh=!!meshes.length;s.lastSize=size;
-  },[model,params,exact]); // material changes use the lightweight effect below
+  },[model,params,exact,exploded]); // material changes use the lightweight effect below
   useEffect(()=>{const s=state.current;if(!s)return;s.group.children.forEach(m=>{m.visible=visibility[m.name]!==false;m.material.wireframe=wire;if(!m.material.map&&colors[m.name])m.material.color.set(colors[m.name]);});s.controls.autoRotate=rotate;},[colors,wire,rotate,model,params,exact,visibility]);
+  useEffect(()=>{
+    const s=state.current;if(!s)return;const g=s.dimensionGroup;
+    g.children.slice().forEach(m=>{g.remove(m);dispose(m);});
+    if(!measures||!exact)return;
+    const b=new THREE.Box3().setFromObject(s.group);if(b.isEmpty())return;const {min,max}=b,sz=b.getSize(new THREE.Vector3()),pad=Math.max(3,sz.length()*.035);
+    const line=(points,color)=>{const m=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3)),new THREE.LineBasicMaterial({color,depthTest:false}));m.renderOrder=8;g.add(m);};
+    const labels=[
+      {from:[min.x,min.y-pad,min.z+1],to:[max.x,min.y-pad,min.z+1],color:0xff9870,axis:'X'},
+      {from:[max.x+pad,min.y,min.z+1],to:[max.x+pad,max.y,min.z+1],color:0x79e0c5,axis:'Y'},
+      {from:[min.x-pad,min.y-pad,min.z],to:[min.x-pad,min.y-pad,max.z],color:0x81b9ff,axis:'Z'},
+    ];
+    labels.forEach(({from,to,color,axis},i)=>{
+      const a=new THREE.Vector3(...from),z=new THREE.Vector3(...to);line([...from,...to],color);
+      const tick=pad*.4,k=(i+1)%3;for(const p of [a,z]){const u=p.toArray(),v=p.toArray();u[k]-=tick;v[k]+=tick;line([...u,...v],color);}
+      const canvas=document.createElement('canvas');canvas.width=256;canvas.height=72;const ctx=canvas.getContext('2d');ctx.fillStyle='#101820e8';ctx.fillRect(0,0,256,72);ctx.font='bold 29px sans-serif';ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(axis+' '+sz.getComponent(i).toFixed(1)+' mm',128,36);
+      const texture=new THREE.CanvasTexture(canvas),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:false}));sprite.position.copy(a.add(z).multiplyScalar(.5));const w=Math.max(26,sz.length()*.26);sprite.scale.set(w,w*72/256,1);sprite.renderOrder=10;g.add(sprite);
+    });
+  },[measures,exact,exploded,params]);
   useEffect(()=>{state.current?.fit();},[reset]);
   useEffect(()=>{if(view?.type){state.current?.fit(activeDirection.current(view.type),view.type==='bed');}},[view]);
   return <div className="canvas-host" ref={host}>{error&&<div className="webgl-error">WebGL unavailable</div>}</div>;

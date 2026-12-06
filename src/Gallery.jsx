@@ -26,7 +26,7 @@ function ModelCard({model:m,lang,t,onOpen,onPreview}){
    </div>
    <div className="card-content">
      <AngleStrip model={m} angle={angle} setAngle={setAngle} t={t} lang={lang}/>
-     <div className="card-copy"><div className="card-category">{modelGroups.find(g=>g.id===m.group)?.[lang]||t.other}{m.original&&<span className="original-badge">{t.originalBadge}</span>}</div><button type="button" className="card-title" onClick={()=>onOpen(m.id)}><h3>{m[lang]}</h3></button><p>{m[lang==='ar'?'descAr':'descEn']}</p><button type="button" className="card-action" onClick={()=>onOpen(m.id)}><span>{m.type==='ready'?t.viewModel:t.customize}</span><ChevronRight size={17}/></button></div>
+     <div className="card-copy"><div className="card-category">{modelGroups.find(g=>g.id===m.group)?.[lang]||t.other}{m.original&&<span className="original-badge">{t.originalBadge}</span>}{m.isNew&&<span className="new-badge">{t.newModel}</span>}</div><button type="button" className="card-title" onClick={()=>onOpen(m.id)}><h3>{m[lang]}</h3></button><p>{m[lang==='ar'?'descAr':'descEn']}</p><button type="button" className="card-action" onClick={()=>onOpen(m.id)}><span>{m.type==='ready'?t.viewModel:t.customize}</span><ChevronRight size={17}/></button></div>
    </div>
  </article>;
 }
@@ -45,14 +45,14 @@ function PhotoDialog({preview,onClose,onAngle,onOpen,t,lang}){
     </div>
  </dialog>;
 }
-export default function Gallery({lang,t,onOpen}){
+export default function Gallery({lang,t,onOpen,onNames}){
   const [query,setQuery]=useState(''),[type,setType]=useState('all'),[category,setCategory]=useState('all'),[preview,setPreview]=useState(null);
   const cards=useMemo(()=>catalog.filter(m=>(type==='all'||(type==='original'?m.original:m.type===type))&&(category==='all'||m.group===category)&&[m.en,m.ar,m.descEn,m.descAr,m.id].join(' ').toLowerCase().includes(query.trim().toLowerCase())),[type,category,query]);
   const featured=catalog.find(m=>m.id==='basket'),showPreview=(model,angle=0)=>setPreview({model,angle});
   return <main className="gallery-page">
     <div className="gallery-wrap">
       <section className="gallery-hero">
-        <div className="hero-copy"><div className="eyebrow"><span className="live-dot"/>{t.designPrint}</div><h1>{t.heroTitle}<span> {t.heroAccent}</span></h1><p>{t.heroDesc}</p><div className="hero-stats"><div><strong>{catalog.length}</strong><span>{t.designs}</span></div><div><strong>100%</strong><span>{t.localProcessing}</span></div><div><strong>STL</strong><span>{t.printReady}</span></div></div><button className="hero-button" onClick={()=>document.getElementById('catalog').scrollIntoView({behavior:'smooth'})}>{t.browseModels}<ChevronRight size={18}/></button></div>
+        <div className="hero-copy"><div className="eyebrow"><span className="live-dot"/>{t.designPrint}</div><h1>{t.heroTitle}<span> {t.heroAccent}</span></h1><p>{t.heroDesc}</p><div className="hero-stats"><div><strong>{catalog.length}</strong><span>{t.designs}</span></div><div><strong>100%</strong><span>{t.localProcessing}</span></div><div><strong>STL</strong><span>{t.printReady}</span></div></div><button className="hero-button" onClick={()=>document.getElementById('catalog').scrollIntoView({behavior:'smooth'})}>{t.browseModels}<ChevronRight size={18}/></button><button className="nav-button names-hero" onClick={onNames}>{t.nameStudio}<ArrowUpRight size={17}/></button></div>
         <button className="hero-feature" onClick={()=>showPreview(featured)} aria-label={t.previewPhotos+' · '+featured[lang]}><Photo path={featured.thumbnail} alt={featured[lang]} lazy={false}/><div className="hero-feature-label"><div><span>{t.featured}</span><strong>{featured[lang]}</strong></div><Expand size={21}/></div></button>
       </section>
       <section id="catalog" className="catalog-section">
