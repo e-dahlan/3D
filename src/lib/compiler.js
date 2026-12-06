@@ -1,0 +1,60 @@
+import {createOpenSCAD} from 'openscad-wasm-prebuilt';
+import {rewriteSource} from './parser.js';
+import {hasArabic,preprocess,bidiRuns} from './arabic.js';
+import {fittedLabelModule} from './text-fit.js';
+export const fonts=['Cairo','Amiri','Tajawal','LiberationSans'];
+export const config='<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>/fonts</dir><cachedir>/tmp/font-cache</cachedir></fontconfig>';
+// Native HarfBuzz is preferred for fonts without Unicode presentation-form glyphs.
+// An explicit legacy mode produces visual contextual Unicode for LTR-only scripts.
+export function prepareSource(source,values,mode='auto'){
+  const arabic=Object.values(values).some(hasArabic);
+  const useVisual=mode==='visual';
+  const effective={...values};
+  if(arabic&&(effective.font_name==='Liberation Sans'||useVisual)&&Object.hasOwn(effective,'font_name'))effective.font_name='Amiri';
+  let result=rewriteSource(source,effective,v=>preprocess(v,useVisual?'visual':'native'));
+  // For common text(parameter) / text(text=parameter) forms, set direction unless
+  // the author supplied an explicit direction. Samples use this marker.
+  result=result.replace(/direction\s*=\s*"(?:ltr|rtl)"\s*\/\* AUTO_DIRECTION \*\//g,'direction="'+(arabic&&!useVisual?'rtl':'ltr')+'"');
+  if(result.includes('/* FF_TEXT_BEGIN */')){
+    const label=String(effective.label??'');
+    const runs=useVisual?[[preprocess(label,'visual'),'ltr']]:bidiRuns(label);
+    result=result.replace(/\/\* FF_TEXT_BEGIN \*\/[\s\S]*?\/\* FF_TEXT_END \*\//,()=>fittedLabelModule(label.trim()?runs:[]));
+  }
+  if(arabic&&!useVisual){
+    const params=Object.keys(effective).filter(k=>hasArabic(effective[k]));
+    // Mask comments and quoted strings, keeping character offsets intact.
+    const mask=result.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"/g,m=>m.replace(/[^\n]/g,' '));
+    const insertions=[];
+    for(const key of params){
+      const pattern=new RegExp('\\btext\\s*\\(\\s*(?:text\\s*=\\s*)?'+key+'\\b(?=\\s*[,\\)])','g');
+      for(const match of mask.matchAll(pattern)){
+        let depth=1,i=match.index+match[0].length;
+        for(;i<mask.length&&depth;i++){
+          if(mask[i]==='(')depth++;
+          else if(mask[i]===')')depth--;
+        }
+        if(depth===0&&!/\bdirection\s*=/.test(mask.slice(match.index,i)))insertions.push(i-1);
+      }
+    }
+    for(const i of [...new Set(insertions)].sort((a,b)=>b-a))result=result.slice(0,i)+', direction="rtl"'+result.slice(i);
+  }
+  return result;
+}
+export async function compile(source,fontData,log=()=>{},allowEmpty=false){
+  const messages=[];
+  const report=s=>{messages.push(s);log(s);};
+  const api=await createOpenSCAD({print:report,printErr:report});
+  const m=api.getInstance(),F=m.FS;
+  for(const p of ['/fonts','/etc','/etc/fonts'])try{F.mkdir(p)}catch{}
+  for(const [name,bytes] of Object.entries(fontData))F.writeFile('/fonts/'+name+'.ttf',bytes);
+  F.writeFile('/fonts/fonts.conf',config);F.writeFile('/etc/fonts/fonts.conf',config);
+  F.writeFile('/input.scad',source);
+  const code=m.callMain(['/input.scad','--enable=textmetrics','-o','/out.stl','--export-format','binstl']);
+  if(allowEmpty&&messages.some(s=>/top level object is empty/i.test(s))&&!messages.some(s=>/^ERROR:/i.test(s)))return null;
+  if(code!==0||messages.some(s=>/^ERROR:/i.test(s)))throw new Error(messages.join('\n')||'OpenSCAD failed');
+  let bytes;
+  try{bytes=F.readFile('/out.stl',{encoding:'binary'});}catch{throw new Error(messages.join('\n')||'No mesh generated');}
+  const result=bytes.slice().buffer;
+  if(result.byteLength<84||new DataView(result).getUint32(80,true)===0)throw new Error('Empty model');
+  return result;
+}

@@ -1,0 +1,9 @@
+FormForge uses React, Vite, Tailwind CSS, Three.js, JSZip, Lucide and bidi-js.
+The OpenSCAD engine is openscad-wasm-prebuilt 1.2.0, GPL-2.0-or-later.
+Package: https://www.npmjs.com/package/openscad-wasm-prebuilt/v/1.2.0
+Corresponding implementation/build scripts: https://github.com/lorenzowritescode/openscad-wasm
+Upstream OpenSCAD: https://github.com/openscad/openscad
+The complete app source, dependency lockfile, and build workflow accompany the source archive.
+Fonts are bundled with their individual licenses in /fonts. Cairo, Amiri,
+Tajawal and Inter are SIL Open Font License fonts; Liberation Sans license
+is also bundled. No font CDN is required.
