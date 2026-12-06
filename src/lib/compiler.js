@@ -4,6 +4,7 @@ import {hasArabic,preprocess,bidiRuns} from './arabic.js';
 import {fittedLabelModule} from './text-fit.js';
 import {encodeQR,qrPayload} from './qr.js';
 import {stencilBridges} from './stencil-bridges.js';
+import {directNameLayout,removeCollapsedFaces} from './direct-name.js';
 export const fonts=['Cairo','Amiri','Tajawal','LiberationSans','ArefRuqaa-Regular','ArefRuqaa-Bold','LiberationSans-Bold','LiberationSerif-Bold','DejaVuSerif-Bold','NotoKufiArabic-Bold','NotoNaskhArabic-Bold','BarlowCondensed-Bold','Amiri-Bold','ReemKufi'];
 // Commercial system fonts are not distributed. Open substitutes are bundled.
 export const fontAliases={'Georgia':'DejaVu Serif','Times New Roman':'Liberation Serif','Arial':'Liberation Sans','Traditional Arabic':'Amiri','Tahoma':'Cairo'};
@@ -52,6 +53,17 @@ export function prepareSource(source,values,mode='auto'){
   return result;
 }
 export async function compile(source,fontData,log=()=>{},allowEmpty=false){
+  const directScene='// D3_DIRECT_NAME_SCENE';
+  const directName=source.includes(directScene);
+  if(directName){
+    const probe=source.slice(0,source.indexOf(directScene))+
+      '\nlinear_extrude(1) core_2d();\ntranslate([0,0,3])linear_extrude(1)arabic_name_2d();';
+    const layout=directNameLayout(await compile(probe,fontData,log));
+    source=source.replace(/name_shift\s*=\s*\[0,0\];\s*\/\/ D3_DIRECT_NAME_SHIFT/,'name_shift='+JSON.stringify(layout.shift)+';')
+      .replace('// D3_DIRECT_NAME_LINKS',()=>layout.links)
+      .replace(directScene,'');
+  }
+
   const messages=[];
   const report=s=>{messages.push(s);log(s);};
   const api=await createOpenSCAD({print:report,printErr:report});
@@ -65,7 +77,7 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false){
   if(code!==0||messages.some(s=>/^ERROR:/i.test(s)))throw new Error(messages.join('\n')||'OpenSCAD failed');
   let bytes;
   try{bytes=F.readFile('/out.stl',{encoding:'binary'});}catch{throw new Error(messages.join('\n')||'No mesh generated');}
-  const result=bytes.slice().buffer;
+  const result=directName?removeCollapsedFaces(bytes.slice().buffer):bytes.slice().buffer;
   if(result.byteLength<84||new DataView(result).getUint32(80,true)===0)throw new Error('Empty model');
   if(source.includes('// D3_STENCIL_BRIDGES')){
     const number=(key,fallback)=>Number(source.match(new RegExp('\\b'+key+'\\s*=\\s*([\\d.]+)'))?.[1]??fallback);

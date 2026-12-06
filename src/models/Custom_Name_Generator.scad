@@ -162,19 +162,14 @@ module arabic_name_2d() {
 // ============================================================================
 
 
-// A raised name cannot float across the open spaces in an initial. The
-// contoured solid name ribbon is bonded to the face and spans the glyphs.
-module name_ribbon_2d() {
- if(len(arabic_name)>0) union(){
-   offset(r=1.6) hull() arabic_name_2d();
-   // A narrow rounded central bridge touches the initial even for I, O, C, or W.
-   hull() {
-      offset(r=1.3) hull() arabic_name_2d();
-      translate([0,initial_size*.36]) circle(r=2);
-      // Tie into a guaranteed point on the core letter rather than a floating dot.
-      intersection() { raw_initial_2d(); translate([0,initial_size*.36]) square([initial_size*2,initial_size*.22],center=true); }
-   }
- }
+// The name is embedded directly into the English letter. No backing plate.
+// The compiler fills in only the minimum local links needed for detached glyphs.
+name_shift = [0,0]; // D3_DIRECT_NAME_SHIFT
+module direct_name_links_2d() {
+    // D3_DIRECT_NAME_LINKS
+}
+module placed_name_2d() {
+    translate(name_shift) arabic_name_2d();
 }
 module core_2d() {
  union() {
@@ -185,22 +180,33 @@ module core_2d() {
    
  }
 }
-module name_support_3d() {
- translate([0,0,initial_thickness- max(.8,name_embed_depth)])
- linear_extrude(height=max(.8,name_embed_depth)+.35,convexity=10) name_ribbon_2d();
-}
-module name_solid_3d() {
- translate([0,0,initial_thickness+.35-(export_part=="All"?.06:0)])
- linear_extrude(height=max(.35,name_protrusion),convexity=10) arabic_name_2d();
+
+embed_depth=min(initial_thickness-.8,max(.8,name_embed_depth));
+
+name_front_z=initial_thickness+name_protrusion;
+
+name_back_z=initial_thickness-embed_depth;
+link_height=min(name_front_z-name_back_z,max(1.2,embed_depth+.12));
+
+module name_solid_3d(clearance=0) {
+    union(){
+        translate([0,0,name_back_z])
+            linear_extrude(height=name_front_z-name_back_z,convexity=10)
+                offset(delta=clearance) placed_name_2d();
+        translate([0,0,name_back_z])
+            linear_extrude(height=link_height,convexity=10)
+                offset(delta=clearance) direct_name_links_2d();
+    }
 }
 module build_english_initial_3d() {
- union(){
-   linear_extrude(height=initial_thickness,convexity=10) core_2d();
-   name_support_3d();
- }
+    difference(){
+        linear_extrude(height=initial_thickness,convexity=10) core_2d();
+        if(export_part!="All")
+            name_solid_3d();
+    }
 }
 module build_arabic_name_3d() {
- name_solid_3d();
+    name_solid_3d();
 }
 module apply_standing_base_cut() {
     if (flat_standing_bottom && bottom_flat_cut > 0) {
@@ -218,6 +224,7 @@ module apply_standing_base_cut() {
 // MAIN SCENE & EXPORT ROUTER
 // ============================================================================
 
+// D3_DIRECT_NAME_SCENE
 module main() {
     apply_standing_base_cut() {
         if (export_part == "All") {

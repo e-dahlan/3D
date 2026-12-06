@@ -89,7 +89,6 @@ $fn = 72;
 full_initial_font = str(initial_font, ":style=Bold");
 full_arabic_font = str(arabic_font, ":style=Bold");
 effective_protrusion = (name_style == "Flush_Inlay") ? 0.0 : name_protrusion;
-socket_clearance = (export_part == "Side_By_Side_SnapFit") ? snap_fit_tolerance : 0.03;
 
 // Smart auto-fit scaling so long Arabic names stay anchored
 max_allowed_span = (frame_style == "None") ? initial_size * 0.62 : initial_size * 0.85 * frame_fit_scale;
@@ -257,19 +256,14 @@ module arabic_name_2d() {
 // ============================================================================
 
 
-// A raised name cannot float across the open spaces in an initial. The
-// contoured solid name ribbon is bonded to the face and spans the glyphs.
-module name_ribbon_2d() {
- if(len(arabic_name)>0) union(){
-   offset(r=1.6) hull() arabic_name_2d();
-   // A narrow rounded central bridge touches the initial even for I, O, C, or W.
-   hull() {
-      offset(r=1.3) hull() arabic_name_2d();
-      translate([0,initial_size*.36]) circle(r=2);
-      // Tie into a guaranteed point on the core letter rather than a floating dot.
-      intersection() { raw_initial_2d(); translate([0,initial_size*.36]) square([initial_size*2,initial_size*.22],center=true); }
-   }
- }
+// The name is embedded directly into the English letter. No backing plate.
+// The compiler fills in only the minimum local links needed for detached glyphs.
+name_shift = [0,0]; // D3_DIRECT_NAME_SHIFT
+module direct_name_links_2d() {
+    // D3_DIRECT_NAME_LINKS
+}
+module placed_name_2d() {
+    translate(name_shift) arabic_name_2d();
 }
 module core_2d() {
  union() {
@@ -280,24 +274,33 @@ module core_2d() {
    if(base_style=="Hanging_Loop") hull(){ translate([0,letter_top_y+3]) circle(r=2); intersection(){raw_initial_2d();translate([0,letter_top_y-initial_size*.09])square([initial_size*2,initial_size*.18],center=true);}}
  }
 }
-module name_support_3d() {
- translate([0,0,initial_thickness- max(.8,name_embed_depth)])
- linear_extrude(height=max(.8,name_embed_depth)+.35,convexity=10) name_ribbon_2d();
-}
-module name_solid_3d() {
- translate([0,0,initial_thickness+((name_style=="Flush_Inlay" || export_part=="Side_By_Side_SnapFit") ? -.6 : .35-(export_part=="All"?.06:0))])
- linear_extrude(height=(name_style=="Flush_Inlay" || export_part=="Side_By_Side_SnapFit") ? .95 : effective_protrusion,convexity=10) arabic_name_2d();
+
+embed_depth=min(initial_thickness-.8,max(.8,name_embed_depth));
+
+name_front_z=initial_thickness+effective_protrusion;
+
+name_back_z=initial_thickness-embed_depth;
+link_height=min(name_front_z-name_back_z,max(1.2,embed_depth+.12));
+
+module name_solid_3d(clearance=0) {
+    union(){
+        translate([0,0,name_back_z])
+            linear_extrude(height=name_front_z-name_back_z,convexity=10)
+                offset(delta=clearance) placed_name_2d();
+        translate([0,0,name_back_z])
+            linear_extrude(height=link_height,convexity=10)
+                offset(delta=clearance) direct_name_links_2d();
+    }
 }
 module build_english_initial_3d() {
- difference(){ union(){
-   linear_extrude(height=initial_thickness,convexity=10) core_2d();
-   name_support_3d();
- } if(name_style=="Flush_Inlay" || export_part=="Side_By_Side_SnapFit")
- translate([0,0,initial_thickness-.6])linear_extrude(1.1)offset(delta=export_part=="Side_By_Side_SnapFit"?snap_fit_tolerance:export_part=="All"?-.02:0)arabic_name_2d();
- }
+    difference(){
+        linear_extrude(height=initial_thickness,convexity=10) core_2d();
+        if(export_part!="All")
+            name_solid_3d(export_part=="Side_By_Side_SnapFit"?snap_fit_tolerance:0);
+    }
 }
 module build_arabic_name_3d() {
- name_solid_3d();
+    name_solid_3d();
 }
 module apply_standing_base_cut() {
     if (base_style == "Auto_Flat_Bottom" && bottom_flat_cut > 0) {
@@ -321,6 +324,7 @@ module apply_standing_base_cut() {
 // MAIN ROUTER | التجميع والتصدير النهائي
 // ============================================================================
 
+// D3_DIRECT_NAME_SCENE
 if (export_part == "All") {
     apply_standing_base_cut() {
         color("#1B9AAA") build_english_initial_3d();
@@ -335,6 +339,6 @@ if (export_part == "All") {
 } else if (export_part == "Side_By_Side_SnapFit") {
     apply_standing_base_cut()
         color("#1B9AAA") build_english_initial_3d();
-    translate([max(initial_size*1.35,frame_outer_d*.9)+15,0, -(initial_thickness-.6)])
+    translate([max(initial_size*1.35,frame_outer_d*.9)+15,0, -name_back_z])
         color("#F8F9FA") build_arabic_name_3d();
 }

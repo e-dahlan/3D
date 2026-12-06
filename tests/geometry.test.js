@@ -42,3 +42,35 @@ test('QR matrices match independent Model 2 reference and reject overlong payloa
  assert.equal(qrPayload({qr_type:'wifi',wifi_security:'WPA',wifi_ssid:'A;B',wifi_password:'x'}),'WIFI:T:WPA;S:A\\;B;P:x;;');
  assert.ok(encodeQR('دحلان الدحلان').length>=21);assert.throws(()=>encodeQR('x'.repeat(107)),/too long/);
 });
+
+function solidStats(buffer){
+ const d=new DataView(buffer),n=d.getUint32(80,true);let volume=0,minZ=Infinity,maxZ=-Infinity;
+ for(let i=0;i<n;i++){
+  const vs=Array.from({length:3},(_,j)=>Array.from({length:3},(_,k)=>d.getFloat32(84+i*50+12+j*12+k*4,true)));
+  const [a,b,c]=vs;
+  volume+=(a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;
+  for(const v of vs){minZ=Math.min(minZ,v[2]);maxZ=Math.max(maxZ,v[2]);}
+ }
+ return {volume:Math.abs(volume),minZ,maxZ};
+}
+test('monograms embed Arabic name directly into the unextended English letter and export nonoverlapping color parts',async()=>{
+ for(const file of ['Custom_Name_Generator','FINAL_Monogram_Customizer']){
+  const s=source(file),p=defaults(s);
+  const render=changes=>compile(prepareSource(s,{...p,...changes}),data);
+  const blank=solidStats(await render({arabic_name:'',export_part:'English_Initial'}));
+  const initial=solidStats(await render({export_part:'English_Initial'}));
+  const arabic=solidStats(await render({export_part:'Arabic_Name'}));
+  const full=await render({export_part:'All'}),total=solidStats(full);
+  // There must be no added English-colored shape (plate, ribbon or backing).
+  assert.ok(initial.volume<blank.volume,file+' embedded sockets');
+  assert.ok(initial.maxZ<=p.initial_thickness+.001,file+' no backing above face');
+  assert.ok(Math.abs(arabic.minZ-(p.initial_thickness-p.name_embed_depth))<.001,file+' embed depth');
+  assert.ok(Math.abs(arabic.maxZ-(p.initial_thickness+p.name_protrusion))<.001,file+' protrusion');
+  assert.ok(Math.abs(initial.volume+arabic.volume-total.volume)<.1,file+' no overlapping color volumes');
+  assert.deepEqual(topology(full),{components:1,nonManifold:0},file);
+  for(const [letter,name] of [['I','عبدالرحمن'],['O','دحلان'],['A','نورة'],['T','محمد']]){
+   const b=await render({initial_letter:letter,arabic_name:name,export_part:'All'});
+   assert.deepEqual(topology(b),{components:1,nonManifold:0},file+' '+letter+' '+name);
+  }
+ }
+});
