@@ -1,5 +1,5 @@
 // DAHLAN Originals · Kuwait miniature based on supplied reference layout.
-// Decorative miniature, not a registration plate. No official insignia or security features.
+// Decorative miniature, not a registration plate. No security features.
 // D3_CLEAN_COLLAPSED_FACES
 /* [0. Terms of Use - شروط الاستخدام وإخلاء المسؤولية] */
 terms_agreement = "Agree"; // [Agree:I Agree (أنا أوافق), Disagree:I Disagree (أنا أرفض)]
@@ -86,8 +86,8 @@ cx=(xlo+xhi)/2;
 top=h/2-edge-rim*.4;
 bottom=-h/2+edge+rim*.4;
 face_h=top-bottom;
-bottom_margin=face_h*.13;
-body_bottom=bottom+bottom_margin;
+// Equal top and bottom margins, with no obsolete footer reservation.
+body_bottom=bottom;
 body_h=top-body_bottom;
 body_y=(top+body_bottom)/2;
 module txt(value,x,y,span,height,font=en_font,dir="ltr"){

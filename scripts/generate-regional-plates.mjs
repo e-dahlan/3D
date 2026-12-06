@@ -1,6 +1,7 @@
 // Rebuild the independent, self-contained SCAD sources. The layouts are
 // deliberately decorative interpretations, not official registration plates.
-import {writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
+const asset=name=>readFileSync(new URL('../src/models/assets/'+name,import.meta.url),'utf8');
 const sharedControls=`/* [3. Size and Hanging - المقاس والتعليقة] */
 size_preset = "Keychain"; // [Keychain:Keychain 8 cm (ميدالية مفاتيح - 8 سم), Hanger:Mirror hanger 12.5 cm (تعليقة مرآة - 12.5 سم), Desk_Plate:Desk display 18 cm (لوحة عرض - 18 سم), Custom:Custom width (مقاس مخصص للزينة)]
 custom_width_mm = 125; // [50:5:210]
@@ -72,8 +73,8 @@ cx=(xlo+xhi)/2;
 top=h/2-edge-rim*.4;
 bottom=-h/2+edge+rim*.4;
 face_h=top-bottom;
-bottom_margin=face_h*.13;
-body_bottom=bottom+bottom_margin;
+// Equal top and bottom margins, with no obsolete footer reservation.
+body_bottom=bottom;
 body_h=top-body_bottom;
 body_y=(top+body_bottom)/2;
 module txt(value,x,y,span,height,font=en_font,dir="ltr"){
@@ -129,15 +130,17 @@ else if(export_part=="part_2")color(text_color)translate([0,0,z_start])linear_ex
 `;
 const format = 'plate_format = "Wide"; // [Wide:Wide (مستطيلة طويلة), Compact:Compact (مستطيلة قصيرة)]\n';
 const data=[
- {id:'uae_plate',country:'Dubai, UAE',setup:'',input:'emirate_code = "AA";\n',serial:'100',text:'#202124',accent:'#0089B5',secondary:'#C42368',limit:5,ratio:'.218',digitFont:'Bebas Neue',art:`
- // Dubai reference: two-tone city lettering upper-left, code beneath, large serial on the right.
- // Original plain-text lettering, not an official logo.
+ {id:'uae_plate',country:'Dubai, UAE',setup:'',input:'emirate_code = "AA";\n',serial:'100',text:'#202124',accent:'#0090D7',secondary:'#BA2C87',limit:5,ratio:'.218',digitFont:'Bebas Neue',art:`
+ // Dubai reference: the supplied two-color SVG uses a shared normalized coordinate
+ // system. Both colors are placed with the same transform so they stay aligned.
+ ${asset('dubai-logo.inc')}
  lx=xlo+cw*.15;
  lw=cw*.29;
- module country_accent(){txt("DUBAI",lx-lw*.15,body_y+body_h*.27,lw*.66,body_h*.35,"Barlow Condensed:style=Bold");}
- module country_secondary(){txt("دبي",lx+lw*.34,body_y+body_h*.27,lw*.28,body_h*.33,"Cairo:style=Bold","rtl");}
+ logo_w=min(lw*.94,body_h*.43/(30/78.66));
+ module country_accent(){translate([lx,body_y+body_h*.26])scale([logo_w,logo_w])dubai_blue();}
+ module country_secondary(){translate([lx,body_y+body_h*.26])scale([logo_w,logo_w])dubai_pink();}
  module country_art(){
-  txt(cut_string(emirate_code,2),lx,body_bottom+body_h*.20,lw*.80,body_h*.34,digit_font);
+  txt(cut_string(emirate_code,2),lx,body_bottom+body_h*.23,lw*.80,body_h*.38,digit_font);
   serial_text(xlo+cw*.64,body_y,cw*.63,body_h*.92);
  }
  `},
@@ -161,21 +164,15 @@ const data=[
   }
  }
  `},
- {id:'qatar_plate',country:'Qatar',setup:'qatar_style = "Classic"; // [Classic:Compact maroon (عنابي قصير), Modern:Long lettered (طويل بحرف)]\n',input:'qatar_series = "Q"; // [Q,T,R]\n',serial:'012345',text:'#202124',accent:'#8A1538',limit:6,ratio:'qatar_style=="Classic"?.50:.213',digitFont:'Bebas Neue',art:`
+ {id:'qatar_plate',country:'Qatar',setup:'qatar_style = "Classic"; // [Classic:Compact maroon (عنابي قصير), Modern:Long lettered (طويل بحرف)]\n',input:'qatar_series = "Q"; // [Q,T,R]\n',serial:'012345',text:'#202124',accent:'#89153D',limit:6,ratio:'qatar_style=="Classic"?.50:.213',digitFont:'Bebas Neue',art:`
  classic=qatar_style=="Classic";
  sw=cw*.14;
  sx=xlo+sw/2;
- // Decorative sailboat and palm motif, deliberately distinct from official state arms.
+ // Supplied Qatar emblem: closed printable contours in the original proportions.
+ ${asset('qatar-emblem.inc')}
  module sail_mark(){
-  translate([xlo+cw*.135,body_y+body_h*.08])scale([body_h*.46,body_h*.46]){
-   polygon([[-.47,-.24],[.48,-.24],[.31,-.43],[-.28,-.43]]);
-   polygon([[-.12,-.16],[-.12,.55],[-.44,-.16]]);
-   polygon([[-.02,-.16],[-.02,.43],[.38,-.16]]);
-  }
-  translate([xlo+cw*.195,body_y+body_h*.11])scale([body_h*.44,body_h*.44]){
-   polygon([[-.045,-.49],[.105,-.49],[.035,.21],[-.01,.21]]);
-   for(a=[-75,-42,-15,20,55])translate([0,.14])rotate(a)polygon([[0,0],[-.11,.21],[0,.58],[.13,.20]]);
-  }
+  emblem_w=min(cw*.18,body_h*.66/(155.24351/148.94197));
+  translate([xlo+cw*.17,body_bottom+body_h*.64])scale([emblem_w,emblem_w])qatar_emblem();
  }
  module country_accent(){
   if(classic)difference(){
@@ -235,7 +232,7 @@ for(const p of data){
  const partIds=['part_1','part_2',...accents.map((_,i)=>'part_'+(i+3))];
  const partExports=accents.map((c,i)=>`else if(export_part=="part_${i+3}")color(${i===0?'accent_color':'secondary_color'})translate([0,0,z_start])linear_extrude(z_embed+detail_height)${i===0?'accent':'secondary'}();`).join('\n');
  writeFileSync(new URL('../src/models/'+p.id+'.scad',import.meta.url),`// DAHLAN Originals · ${p.country} miniature based on supplied reference layout.
-// Decorative miniature, not a registration plate. No official insignia or security features.
+// Decorative miniature, not a registration plate. No security features.
 // D3_CLEAN_COLLAPSED_FACES
 /* [0. Terms of Use - شروط الاستخدام وإخلاء المسؤولية] */
 terms_agreement = "Agree"; // [Agree:I Agree (أنا أوافق), Disagree:I Disagree (أنا أرفض)]

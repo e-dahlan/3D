@@ -121,4 +121,15 @@ test('regional catalog sources support independent designs, safe input and one a
  assert.equal(Object.hasOwn(uae,'plate_format'),false);
  assert.equal(Object.hasOwn(defaults(source('kuwait_plate')),'accent_color'),false);
  assert.equal(Object.hasOwn(defaults(source('jordan_plate')),'accent_color'),false);
+ for(const id of regionalPlateIds){
+  assert.match(source(id),/body_bottom=bottom;/,id+' equal upper and lower margins');
+  assert.doesNotMatch(source(id),/bottom_margin|footer_h/);
+ }
+ assert.match(source('uae_plate'),/module dubai_blue\(\)/);
+ assert.match(source('uae_plate'),/module dubai_pink\(\)/);
+ assert.equal(uae.accent_color,'#0090D7');
+ assert.equal(uae.secondary_color,'#BA2C87');
+ assert.match(source('qatar_plate'),/module qatar_emblem\(\)/);
+ assert.equal(defaults(source('qatar_plate')).accent_color,'#89153D');
+
 });
