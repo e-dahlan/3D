@@ -75,7 +75,7 @@ test('snap-fit mode exports independent pieces, preserving source sockets',async
  assert.equal((a.conf.match(/<plate>/g)||[]).length,groups.length);
  assert.deepEqual(a.settings.filament_colour,['#1B9AAA','#F8F9FA']);
 });
-test('owner SVG map path is retained proportionally and Egyptian input preserves Arabic digits and all 7 categories',()=>{
+test('owner SVG map path is retained proportionally and Egyptian input preserves Arabic digits and all 6 categories',()=>{
  const s=source('national_address');
  const poly=JSON.parse(s.match(/module saudi_shape\(\)\{\s*polygon\((\[.*?\])\);/s)[1]);
  const svg=readFileSync(new URL('../src/models/assets/saudi-outline.svg',import.meta.url),'utf8');
@@ -86,5 +86,7 @@ test('owner SVG map path is retained proportionally and Egyptian input preserves
   assert.ok(Math.abs(poly[i][1]-(342.5-path[i][1])*72/560)<.00001);
  }
  assert.equal(normalizeEgyptDigits('٠۰٣٩'),'0039');
- assert.equal(Object.keys(egyptPlateColors).length,7);
+ assert.equal(Object.keys(egyptPlateColors).length,6);
+ assert.equal(Object.hasOwn(egyptPlateColors,"police"),false);
+ assert.doesNotMatch(source("egypt_plate"),/police|الشرطة/i);
 });

@@ -93,7 +93,7 @@ Use high-contrast filament and scan a printed sample. Gridfinity-style
 
 The decorative Saudi short-address plaque has five visual presets selected inside one customizer. The palm-and-crossed-swords geometry comes from the owner-supplied SVG (see src/models/assets and scripts/embed-saudi-emblem.py). The map outline uses the owner-supplied SVG path. Each style accepts exactly four Latin letters and four digits (including leading zeroes and Arabic-Indic digit entry). Each style has separate printable base and raised details, optional caption, adjustable dimensions and screw mounting holes. These decorative designs are not official address certificates.
 
-The Egyptian decorative miniature plate offers the seven category strip colors from the reference, Arabic and Latin text, and an optional keyring hole. It is for decoration, not road use.
+The Egyptian decorative miniature plate offers six category strip colors from the reference, Arabic and Latin text, and an optional keyring hole. It is for decoration, not road use.
 
 ## Owner: publish a new model
 

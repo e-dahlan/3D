@@ -6,7 +6,7 @@ egypt_latin_letters = "A B G";
 font_name="Cairo"; // [Cairo,Amiri,Tajawal]
 english_font="Liberation Sans"; // [Liberation Sans,Barlow Condensed,DejaVu Serif]
 /* [Design] */
-egypt_category="private"; // [private:Private, taxi:Taxi, transport:Transport and tractors, customs:Customs, commercial:Commercial, diplomatic:Diplomatic, police:Police]
+egypt_category="private"; // [private:Private, taxi:Taxi, transport:Transport and tractors, customs:Customs, commercial:Commercial, diplomatic:Diplomatic]
 width=105; // [60:1:150]
 thickness=2.6; // [1.6:0.2:5]
 text_height=.8; // [0.4:0.2:2]
@@ -30,8 +30,7 @@ head_y=(ih-header_h)/2;
 body_h=ih-header_h;
 body_y=-header_h/2;
 field_w=iw*.5-2.6;
-is_police=egypt_category=="police";
-top_title=is_police?"الشرطة":"مصر";
+top_title="مصر";
 hole_r=hole_diameter/2+2;
 eps=export_part=="all"?.04:0;
 module rr(w,d,rad){q=max(.01,min(rad,min(w,d)/2-.01));hull()for(x=[-w/2+q,w/2-q],y=[-d/2+q,d/2-q])translate([x,y])circle(r=q);}
@@ -62,7 +61,6 @@ module body_text(){
 module raised(){translate([0,0,thickness-eps])linear_extrude(text_height+eps)children();}
 if(export_part=="all"||export_part=="part_1")color(base_color){
  linear_extrude(thickness)outline();
- if(is_police)raised()header_text();
 }
-if(export_part=="all"||export_part=="part_2")color(text_color)raised()union(){frame();body_text();if(!is_police)header_text();}
+if(export_part=="all"||export_part=="part_2")color(text_color)raised()union(){frame();body_text();header_text();}
 if(export_part=="all"||export_part=="part_3")color(strip_color)raised()difference(){stripe_shape();header_text();}
