@@ -6,6 +6,9 @@ import {procedural} from './lib/preview.js';
 export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={}}){
   const host=useRef(),state=useRef(),callback=useRef(onDimensions);callback.current=onDimensions;
   const cameraDirection=useRef([1,-1,1.18]);cameraDirection.current=modelId==='parking'?[.30,1,.75]:[1,-1,1.18];
+  const activeView=useRef(view);activeView.current=view;
+  const directionFor=type=>type==='top'?[0,-.0001,1]:type==='bottom'?[0,-.0001,-1]:type==='front'?[0,modelId==='parking'?1:-1,.001]:cameraDirection.current;
+  const activeDirection=useRef(directionFor);activeDirection.current=directionFor;
   const [error,setError]=useState(false);
   useEffect(()=>{
     const node=host.current;let renderer;
@@ -14,9 +17,11 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
     node.appendChild(renderer.domElement);
     const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(39,1,.1,15000);camera.up.set(0,0,1);
-    const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=10;controls.maxDistance=12000;controls.maxPolarAngle=Math.PI*.94;controls.autoRotateSpeed=1.1;
+    const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=10;controls.maxDistance=12000;controls.maxPolarAngle=Math.PI-.0001;controls.autoRotateSpeed=1.1;
     scene.add(new THREE.HemisphereLight(0xeaf1ff,0x4c4b43,2.3));
     for(const [pos,intensity,color] of [[[90,-80,130],3.5,0xffedd7],[[-60,80,100],1.8,0x92b8ff],[[0,110,120],1.4,0xffffff]]){const l=new THREE.DirectionalLight(color,intensity);l.position.set(...pos);scene.add(l);}
+    // A little fill from below keeps bottom faces readable when inspecting a print.
+    const undersideLight=new THREE.DirectionalLight(0xdbe8ff,1.25);undersideLight.position.set(0,-40,-120);scene.add(undersideLight);
     const platform=new THREE.Group();scene.add(platform);
     const axes=new THREE.AxesHelper(15);scene.add(axes);
     const group=new THREE.Group();scene.add(group);
@@ -31,14 +36,19 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     state.current={renderer,camera,controls,group,platform,axes,fit,model:null};
     const resize=()=>{const w=node.clientWidth,h=node.clientHeight;if(!w||!h)return;renderer.setSize(w,h);const old=camera.aspect;camera.aspect=w/h;camera.updateProjectionMatrix();if(group.children.length&&Math.abs(old-camera.aspect)>.25){const v=camera.position.clone().sub(controls.target).normalize();fit(v.toArray());}};
     const ro=new ResizeObserver(resize);ro.observe(node);resize();fit();
-    let frame;const draw=()=>{frame=requestAnimationFrame(draw);controls.update();renderer.render(scene,camera);};draw();
+    let frame;const draw=()=>{frame=requestAnimationFrame(draw);controls.update();
+      // The build plate is a guide, not an occluding object. Keep it visible
+      // from above; hide both its surface and grid when the camera is underneath.
+      const above=camera.position.z>=-.18;
+      platform.visible=above;axes.visible=above;
+      renderer.render(scene,camera);};draw();
     return()=>{cancelAnimationFrame(frame);ro.disconnect();controls.dispose();group.children.forEach(dispose);platform.children.forEach(dispose);axes.geometry.dispose();axes.material.dispose();renderer.dispose();renderer.domElement.remove();state.current=null;};
   },[]);
   useEffect(()=>{
     const s=state.current;if(!s)return;
     const [w,d]=bed,step=Math.max(10,Math.ceil(Math.max(w,d)/500)*10);
     s.platform.children.slice().forEach(m=>{s.platform.remove(m);dispose(m);});
-    const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0x1d242e,side:THREE.DoubleSide}));floor.position.z=-.18;s.platform.add(floor);
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0x1d242e,side:THREE.FrontSide}));floor.position.z=-.18;s.platform.add(floor);
     const grid=[],border=[];
     for(let x=-w/2;x<=w/2;x+=step)grid.push(x,-d/2,-.10,x,d/2,-.10);
     for(let y=-d/2;y<=d/2;y+=step)grid.push(-w/2,y,-.10,w/2,y,-.10);
@@ -57,10 +67,10 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     callback.current(b.isEmpty()?null:b.getSize(new THREE.Vector3()).toArray());
     if(!b.isEmpty()){const center=b.getCenter(new THREE.Vector3());s.group.position.set(-center.x,-center.y,-b.min.z);}
     const size=b.isEmpty()?0:b.getSize(new THREE.Vector3()).length();
-    if(s.model!==model||!s.hadMesh&&meshes.length||(s.lastSize>0&&size/s.lastSize>1.45)){s.fit(undefined,!s.hadMesh);s.model=model;}s.hadMesh=!!meshes.length;s.lastSize=size;
+    if(s.model!==model||!s.hadMesh&&meshes.length||(s.lastSize>0&&size/s.lastSize>1.45)){s.fit(activeDirection.current(activeView.current?.type),!s.hadMesh&&activeView.current?.type!=='bottom');s.model=model;}s.hadMesh=!!meshes.length;s.lastSize=size;
   },[model,params,exact]); // material changes use the lightweight effect below
   useEffect(()=>{const s=state.current;if(!s)return;s.group.children.forEach(m=>{m.visible=visibility[m.name]!==false;m.material.wireframe=wire;if(!m.material.map&&colors[m.name])m.material.color.set(colors[m.name]);});s.controls.autoRotate=rotate;},[colors,wire,rotate,model,params,exact,visibility]);
   useEffect(()=>{state.current?.fit();},[reset]);
-  useEffect(()=>{if(view?.type){state.current?.fit(view.type==='top'?[0,-.0001,1]:view.type==='front'?[0,modelId==='parking'?1:-1,.001]:cameraDirection.current,view.type==='bed');}},[view]);
+  useEffect(()=>{if(view?.type){state.current?.fit(activeDirection.current(view.type),view.type==='bed');}},[view]);
   return <div className="canvas-host" ref={host}>{error&&<div className="webgl-error">WebGL unavailable</div>}</div>;
 }
