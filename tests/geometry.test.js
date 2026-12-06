@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
+import {defaults,partsOf,allPartOf} from '../src/lib/parser.js';
+import {encodeQR,qrPayload} from '../src/lib/qr.js';
+const data=Object.fromEntries(fonts.map(f=>[f,readFileSync(new URL('../public/fonts/'+f+'.ttf',import.meta.url))]));
+const source=name=>readFileSync(new URL('../src/models/'+name+'.scad',import.meta.url),'utf8');
+function topology(buffer){
+ const v=new DataView(buffer),n=v.getUint32(80,true);assert.equal(buffer.byteLength,84+n*50);assert.ok(n>0);
+ const nodes=new Map(),edges=new Map(),parent=[];
+ const get=(offset)=>{const xyz=[0,4,8].map(i=>v.getFloat32(offset+i,true));assert.ok(xyz.every(Number.isFinite));const k=xyz.join(',');if(!nodes.has(k)){nodes.set(k,parent.length);parent.push(parent.length);}return nodes.get(k)};
+ const root=i=>{while(i!==parent[i]){parent[i]=parent[parent[i]];i=parent[i];}return i};
+ for(let i=0;i<n;i++){const f=[0,12,24].map(j=>get(84+i*50+12+j));for(let j=0;j<3;j++){let a=f[j],b=f[(j+1)%3],k=Math.min(a,b)+','+Math.max(a,b);edges.set(k,(edges.get(k)||0)+1);parent[root(a)]=root(b);}}
+ return {components:new Set(parent.map((_,i)=>root(i))).size,nonManifold:[...edges.values()].filter(n=>n!==2).length};
+}
+test('all 27 default models produce closed surfaces, no detached solid except intentional body and lid',async()=>{
+ const files=readdirSync(new URL('../src/models/',import.meta.url)).filter(f=>f.endsWith('.scad'));assert.equal(files.length,27);
+ for(const f of files){const name=f.slice(0,-5),s=source(name),p=defaults(s),b=await compile(prepareSource(s,{...p,export_part:allPartOf(s)}),data);
+  const expected=['electronics','silica'].includes(name)?2:1;
+  assert.deepEqual(topology(b),{components:expected,nonManifold:0},name);
+  if(['gridfinity','electronics','qr_sign','desk_sign','silica','nozzle_organizer','house_sign','luggage','screw_organizer'].includes(name))for(const part of partsOf(s)){const b=await compile(prepareSource(s,{...p,export_part:part}),data);assert.ok(b.byteLength>84,name+' '+part);}
+ }
+});
+test('long Arabic names and isolated stencil regions remain attached',async()=>{
+ for(const [name,changes] of [
+  ['FINAL_Monogram_Customizer',{initial_letter:'W',arabic_name:'عبدالرحمن الدهلان',name_size:55,frame_style:'Classic_Circle',frame_fit_scale:1.3,name_offset_y:70,name_tilt_angle:25}],
+  ['Custom_Name_Generator',{initial_letter:'I',arabic_name:'عبدالرحمن بن محمد',name_size:60,name_offset_x:60,name_offset_y:80}],
+  ['Dual_Name_Keychain_Generator',{tag_shape:'Contour_Hug',main_name:'محمد',sub_text:'1234567890',tag_width:130,ring_adjust:25}],
+  ['Arabic_Calligraphy_Bookmark_Generator',{head_shape:'Crescent_Moon',head_size:26,blade_width:16,blade_length:85,bookmark_text:'اقرأ باسم ربك الذي خلق',head_short_text:'إدريس',tassel_offset_y:12}],
+  ['Coffee_Cocoa_Stencil_Generator',{language:'English',text_line_1:'GOOD',text_line_2:'MORNING',disc_diameter:65,line_1_size:30,line_2_size:30,decoration_count:4}],
+  ['basket',{inner_width:50,inner_depth:40,inner_height:35,columns:1,rows:1,handle_width:32,handle_rise:20,wall:4}],
+  ['gridfinity',{grid_x:1,grid_y:1,grid_height:2,wall:3.2,magnet_holes:true,columns:1,rows:1}],
+ ]){const s=source(name),b=await compile(prepareSource(s,{...defaults(s),...changes,export_part:allPartOf(s)}),data);assert.equal(topology(b).components,1,name);}
+});
+test('QR matrices match independent Model 2 reference and reject overlong payloads',()=>{
+ const fingerprint=m=>createHash('sha256').update(m.map(r=>r.join('')).join('\n')).digest('hex');
+ const fixtures=[
+ ['HELLO','d51e6b3d78d8b096ca2040e60a6b738e6d61f498c4cb0c3b63f035650114d050'],['https://3d.dahlan.dev','e96550a9e55186c1293ecbf949f355d809ce8558d0b9c6f9ec71955b28abb61a'],['1234567890'.repeat(9),'6b1ec2d7a852eb30e64f2293bae21b8be782a1f7d1b9b76f4af87e25976033ca']];
+ for(const [value,expected] of fixtures)assert.equal(fingerprint(encodeQR(value,0)),expected);
+ assert.equal(qrPayload({qr_type:'wifi',wifi_security:'WPA',wifi_ssid:'A;B',wifi_password:'x'}),'WIFI:T:WPA;S:A\\;B;P:x;;');
+ assert.ok(encodeQR('إدريس الدهلان').length>=21);assert.throws(()=>encodeQR('x'.repeat(107)),/too long/);
+});

@@ -42,13 +42,26 @@ module heart_cutout() {
     }
 }
 
+
+// Fit glyph bounds uniformly; no clipping, no distortion. The bundled WASM
+// supports textmetrics, with a conservative fallback for older OpenSCAD.
+module d3_fit(value,family,sz,w,h,dir="ltr",lang="en",script="Latn"){
+ if(len(value)>0){
+  m=textmetrics(value,font=family,size=sz,direction=dir,language=lang,script=script);
+  if(!is_undef(m)) {
+   s=min(1,w/max(0.01,m.size.x),h/max(0.01,m.size.y));
+   scale([s,s]) translate([-m.position.x-m.size.x/2,-m.position.y-m.size.y/2])
+   text(value,font=family,size=sz,direction=dir,language=lang,script=script);
+  } else text(value,font=family,size=min(sz,w/max(1,len(value))*1.4,h*.8),halign="center",valign="center",direction=dir,language=lang,script=script);
+ }
+}
 module raw_lines() {
     union() {
-        translate([0, (text_line_2 != "") ? line_spacing / 2 : 0])
-            text(text_line_1, size = line_1_size, font = active_font, halign = "center", valign = "center", direction = txt_dir, language = txt_lang, script = txt_script);
+        translate([0, (text_line_2 != "") ? min(line_spacing,disc_diameter*.25) / 2 : 0])
+            d3_fit(text_line_1,active_font,line_1_size,disc_diameter*.58,disc_diameter*.20,txt_dir,txt_lang,txt_script);
         if (text_line_2 != "")
-            translate([0, -line_spacing / 2])
-                text(text_line_2, size = line_2_size, font = active_font, halign = "center", valign = "center", direction = txt_dir, language = txt_lang, script = txt_script);
+            translate([0, -min(line_spacing,disc_diameter*.25) / 2])
+                d3_fit(text_line_2,active_font,line_2_size,disc_diameter*.58,disc_diameter*.20,txt_dir,txt_lang,txt_script);
     }
 }
 
@@ -61,10 +74,10 @@ module cutout_art_2d() {
                     minkowski() { raw_lines(); square([arabic_cursive_weld, 0.2], center = true); }
             }
             if (bridge_width > 0) {
-                translate([0, (text_line_2 != "") ? line_spacing / 2 : 0])
+                translate([0, (text_line_2 != "") ? min(line_spacing,disc_diameter*.25) / 2 : 0])
                     square([disc_diameter * 0.78, bridge_width], center = true);
                 if (text_line_2 != "")
-                    translate([0, -line_spacing / 2])
+                    translate([0, -min(line_spacing,disc_diameter*.25) / 2])
                         square([disc_diameter * 0.78, bridge_width], center = true);
             }
         }
@@ -95,17 +108,21 @@ module base_disc_2d() {
     }
 }
 
+module d3_bridge_art(){
+// D3_STENCIL_BRIDGES
+}
+
 union() {
     linear_extrude(height = disc_thickness)
         difference() {
             base_disc_2d();
-            cutout_art_2d();
+            difference(){intersection(){cutout_art_2d();circle(d=disc_diameter-7);}d3_bridge_art();}
             if (include_handle)
                 translate([disc_diameter / 2 + handle_length - 1, 0]) circle(d = 4.5);
         }
     if (cup_lip_height > 0) {
-        translate([0, 0, disc_thickness])
-            linear_extrude(height = cup_lip_height)
-                difference() { circle(d = disc_diameter); circle(d = disc_diameter - 4.0); }
+        translate([0,0,disc_thickness-.06])
+            linear_extrude(height=cup_lip_height+.06)
+                difference(){circle(d=disc_diameter-.12);circle(d=disc_diameter-4.0);}
     }
 }

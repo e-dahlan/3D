@@ -49,6 +49,19 @@ module front_face_2d() {
     }
 }
 
+
+// Fit glyph bounds uniformly; no clipping, no distortion. The bundled WASM
+// supports textmetrics, with a conservative fallback for older OpenSCAD.
+module d3_fit(value,family,sz,w,h,dir="ltr",lang="en",script="Latn"){
+ if(len(value)>0){
+  m=textmetrics(value,font=family,size=sz,direction=dir,language=lang,script=script);
+  if(!is_undef(m)) {
+   s=min(1,w/max(0.01,m.size.x),h/max(0.01,m.size.y));
+   scale([s,s]) translate([-m.position.x-m.size.x/2,-m.position.y-m.size.y/2])
+   text(value,font=family,size=sz,direction=dir,language=lang,script=script);
+  } else text(value,font=family,size=min(sz,w/max(1,len(value))*1.4,h*.8),halign="center",valign="center",direction=dir,language=lang,script=script);
+ }
+}
 module plate_text_2d() {
     union() {
         difference() {
@@ -56,10 +69,10 @@ module plate_text_2d() {
             offset(r = -3.8) front_face_2d();
         }
         translate([0, plate_height * 0.68])
-            text(header_text, size = header_font_size, font = active_font, halign = "center", valign = "center", direction = txt_dir, language = txt_lang, script = txt_script);
+            d3_fit(header_text,active_font,header_font_size,plate_width-plate_height*.65-8,plate_height*.28,txt_dir,txt_lang,txt_script);
         translate([0, plate_height * 0.29])
             offset(r = 0.2)
-                text(phone_number, size = phone_font_size, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+                d3_fit(phone_number,"Liberation Sans:style=Bold",phone_font_size,plate_width-plate_height*.65-8,plate_height*.30);
     }
 }
 
@@ -69,7 +82,7 @@ if (export_part == "All" || export_part == "Stand_Body") {
         translate([-plate_width / 2 + 6, -base_depth, 0]) cube([plate_width - 12, base_depth + 2, wall_thickness]);
         for (sx = [-plate_width / 2 + 16, plate_width / 2 - 16 - wall_thickness]) {
             translate([sx, 0, 0]) rotate([0, -90, 0]) linear_extrude(height = wall_thickness)
-                polygon([[0, 0], [0, -base_depth * 0.88], [plate_height * sin(tilt_angle) * 0.65, plate_height * cos(tilt_angle) * 0.65]]);
+                polygon([[.3,0],[.3,-base_depth*.88],[plate_height*sin(tilt_angle)*.65,plate_height*cos(tilt_angle)*.65-1.15]]);
         }
     }
 }
@@ -78,6 +91,6 @@ if (export_part == "All" || export_part == "Raised_Text") {
     color("#FFD166")
         rotate([tilt_angle, 0, 0])
             translate([0, 0, -text_protrusion])
-                linear_extrude(height = text_protrusion)
+                linear_extrude(height = text_protrusion + (export_part=="All"?.06:0))
                     mirror([1, 0, 0]) plate_text_2d();
 }

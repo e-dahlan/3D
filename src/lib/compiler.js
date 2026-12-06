@@ -2,6 +2,8 @@ import {createOpenSCAD} from 'openscad-wasm-prebuilt';
 import {rewriteSource} from './parser.js';
 import {hasArabic,preprocess,bidiRuns} from './arabic.js';
 import {fittedLabelModule} from './text-fit.js';
+import {encodeQR,qrPayload} from './qr.js';
+import {stencilBridges} from './stencil-bridges.js';
 export const fonts=['Cairo','Amiri','Tajawal','LiberationSans','ArefRuqaa-Regular','ArefRuqaa-Bold','LiberationSans-Bold','LiberationSerif-Bold','DejaVuSerif-Bold','NotoKufiArabic-Bold','NotoNaskhArabic-Bold','BarlowCondensed-Bold','Amiri-Bold','ReemKufi'];
 // Commercial system fonts are not distributed. Open substitutes are bundled.
 export const fontAliases={'Georgia':'DejaVu Serif','Times New Roman':'Liberation Serif','Arial':'Liberation Sans','Traditional Arabic':'Amiri','Tahoma':'Cairo'};
@@ -46,6 +48,7 @@ export function prepareSource(source,values,mode='auto'){
     }
     for(const i of [...new Set(insertions)].sort((a,b)=>b-a))result=result.slice(0,i)+', direction="rtl"'+result.slice(i);
   }
+  if(result.includes('/* D3_QR_BEGIN */'))result=result.replace(/\/\* D3_QR_BEGIN \*\/[\s\S]*?\/\* D3_QR_END \*\//,()=> 'qr_matrix='+JSON.stringify(encodeQR(qrPayload(effective)))+';');
   return result;
 }
 export async function compile(source,fontData,log=()=>{},allowEmpty=false){
@@ -64,5 +67,10 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false){
   try{bytes=F.readFile('/out.stl',{encoding:'binary'});}catch{throw new Error(messages.join('\n')||'No mesh generated');}
   const result=bytes.slice().buffer;
   if(result.byteLength<84||new DataView(result).getUint32(80,true)===0)throw new Error('Empty model');
+  if(source.includes('// D3_STENCIL_BRIDGES')){
+    const number=(key,fallback)=>Number(source.match(new RegExp('\\b'+key+'\\s*=\\s*([\\d.]+)'))?.[1]??fallback);
+    const bridges=stencilBridges(result,number('bridge_width',1.2),number('disc_thickness',1.2));
+    if(bridges)return compile(source.replace('// D3_STENCIL_BRIDGES',bridges),fontData,log,allowEmpty);
+  }
   return result;
 }

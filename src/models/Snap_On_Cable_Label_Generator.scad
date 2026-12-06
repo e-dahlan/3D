@@ -45,20 +45,33 @@ module side_c_clip_2d() {
     }
 }
 
+
+// Fit glyph bounds uniformly; no clipping, no distortion. The bundled WASM
+// supports textmetrics, with a conservative fallback for older OpenSCAD.
+module d3_fit(value,family,sz,w,h,dir="ltr",lang="en",script="Latn"){
+ if(len(value)>0){
+  m=textmetrics(value,font=family,size=sz,direction=dir,language=lang,script=script);
+  if(!is_undef(m)) {
+   s=min(1,w/max(0.01,m.size.x),h/max(0.01,m.size.y));
+   scale([s,s]) translate([-m.position.x-m.size.x/2,-m.position.y-m.size.y/2])
+   text(value,font=family,size=sz,direction=dir,language=lang,script=script);
+  } else text(value,font=family,size=min(sz,w/max(1,len(value))*1.4,h*.8),halign="center",valign="center",direction=dir,language=lang,script=script);
+ }
+}
 module label_text_2d() {
     union() {
         offset(r = 0.15)
-            text(label_text, size = font_size, font = active_font, halign = "center", valign = "center", direction = txt_dir, language = txt_lang, script = txt_script);
+            d3_fit(label_text,active_font,font_size,plate_length-plate_width*.5-3,plate_width-3,txt_dir,txt_lang,txt_script);
         if (language == "Arabic")
             offset(r = -0.5) offset(r = 0.75)
-                text(label_text, size = font_size, font = active_font, halign = "center", valign = "center", direction = txt_dir, language = txt_lang, script = txt_script);
+                d3_fit(label_text,active_font,font_size,plate_length-plate_width*.5-3,plate_width-3,txt_dir,txt_lang,txt_script);
     }
 }
 
 if (export_part == "All" || export_part == "Clip_Body") {
     color("#2B2D42") {
         linear_extrude(height = plate_thickness) label_plate_2d();
-        translate([0, -plate_width / 2 - cable_diameter / 2 - 0.8, 0])
+        translate([0, -plate_width / 2 - cable_diameter / 2 + 0.2, 0])
             linear_extrude(height = cable_diameter + 3.2) side_c_clip_2d();
     }
 }

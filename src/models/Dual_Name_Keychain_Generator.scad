@@ -39,14 +39,27 @@ txt_script = (language == "Arabic") ? "Arab" : "Latn";
 
 // Weld only the Arabic main name; preserving counters and spacing in the
 // numeric/Latin secondary line prevents the phone digits from merging.
+
+// Fit glyph bounds uniformly; no clipping, no distortion. The bundled WASM
+// supports textmetrics, with a conservative fallback for older OpenSCAD.
+module d3_fit(value,family,sz,w,h,dir="ltr",lang="en",script="Latn"){
+ if(len(value)>0){
+  m=textmetrics(value,font=family,size=sz,direction=dir,language=lang,script=script);
+  if(!is_undef(m)) {
+   s=min(1,w/max(0.01,m.size.x),h/max(0.01,m.size.y));
+   scale([s,s]) translate([-m.position.x-m.size.x/2,-m.position.y-m.size.y/2])
+   text(value,font=family,size=sz,direction=dir,language=lang,script=script);
+  } else text(value,font=family,size=min(sz,w/max(1,len(value))*1.4,h*.8),halign="center",valign="center",direction=dir,language=lang,script=script);
+ }
+}
 module raw_key_main() {
-    translate([0, (sub_text != "") ? line_gap / 2 : 0])
-        text(main_name, size = main_font_size, font = active_font, halign = "center", valign = "center", direction = txt_dir, language = txt_lang, script = txt_script);
+    translate([0, (sub_text != "") ? min(line_gap,tag_height*.42) / 2 : 0])
+        d3_fit(main_name,active_font,main_font_size,max(10,tag_shape=="Heart_Badge"?tag_width*.54:tag_width-tag_height*.50-8),max(4,tag_height*.39-3),txt_dir,txt_lang,txt_script);
 }
 module raw_key_secondary() {
     if (sub_text != "")
-        translate([0, -line_gap / 2 - 1])
-            text(sub_text, size = sub_font_size, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+        translate([0, -min(line_gap,tag_height*.42) / 2 - 1])
+            d3_fit(sub_text,"Liberation Sans:style=Bold",sub_font_size,max(10,tag_shape=="Heart_Badge"?tag_width*.29:tag_width-tag_height*.50-8),max(4,tag_height*.33-3));
 }
 module fused_key_text_2d() {
     union() {
@@ -59,18 +72,16 @@ module fused_key_text_2d() {
     }
 }
 
-span_x = (tag_shape == "Contour_Hug")
-    ? max(len(main_name) * main_font_size * 0.48, len(sub_text) * sub_font_size * 0.55) / 2 + border_padding + 2.0
-    : tag_width / 2 + 2.0;
+span_x=tag_width/2+2;
 
-ring_pos = (ring_side == "Right") ? [span_x + ring_adjust, 0] :
-           (ring_side == "Left")  ? [-span_x - ring_adjust, 0] :
-                                    [0, tag_height / 2 + 2.5 + ring_adjust];
+ring_pos = (ring_side == "Right") ? [span_x + max(-2,ring_adjust), 0] :
+           (ring_side == "Left")  ? [-span_x - max(-2,ring_adjust), 0] :
+                                    [0, tag_height / 2 + 2.5 + max(-2,ring_adjust)];
 
 module base_shape_2d() {
     difference() {
         union() {
-            if (tag_shape == "Contour_Hug") offset(r = border_padding) fused_key_text_2d();
+            if (tag_shape == "Contour_Hug") {offset(r = border_padding) fused_key_text_2d();if(main_name==""&&sub_text=="")offset(r=4)square([tag_width-8,tag_height-8],center=true);}
             else if (tag_shape == "Pill_Capsule")
                 hull() {
                     translate([-tag_width/2 + tag_height/2, 0]) circle(d = tag_height);
@@ -83,7 +94,11 @@ module base_shape_2d() {
                     translate([-7, 4]) circle(r = 8.5); translate([7, 4]) circle(r = 8.5);
                     polygon([[-15.2, 1.5], [15.2, 1.5], [0, -14]]);
                 }
-            if (add_keyring) translate(ring_pos) circle(d = ring_hole_diameter + 5.2);
+            if (tag_shape=="Contour_Hug") hull(){offset(r=border_padding) fused_key_text_2d();circle(r=2);}
+            if (add_keyring) hull() {
+                translate(ring_pos) circle(d=ring_hole_diameter+5.2);
+                translate(tag_shape=="Contour_Hug"?[0,0]:ring_side=="Top"?[0,tag_height*.30]:[ring_side=="Left"?-tag_width*.30:tag_width*.30,0])circle(d=ring_hole_diameter+3);
+            }
         }
         if (add_keyring) translate(ring_pos) circle(d = ring_hole_diameter);
     }
@@ -94,7 +109,7 @@ if (export_part == "All" || export_part == "Base_Tag")
 
 if (export_part == "All" || export_part == "Raised_Text") {
     color("#F4A261") translate([0, 0, base_thickness]) linear_extrude(height = text_height) {
-        fused_key_text_2d();
+        intersection(){fused_key_text_2d();offset(r=-1.8)base_shape_2d();}
         if (tag_shape != "Contour_Hug") {
             difference() { base_shape_2d(); offset(r = -1.4) base_shape_2d(); }
         }

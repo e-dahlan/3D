@@ -138,8 +138,14 @@ module bookmark_base_2d() {
     y_tassel = y_head + (head_size / 2) + tassel_offset_y;
     difference() {
         union() {
-            translate([0, y_head]) render_head_shape(head_size);
-            if (add_tassel_hole) translate([0, y_tassel]) circle(d = tassel_outer_d);
+            translate([0, y_head]) {
+                render_head_shape(head_size);
+                if(text_orientation!="Vertical_Blade")offset(r=2)square([head_size*.49,head_size*.33],center=true);
+            }
+            if (add_tassel_hole) hull(){
+                translate([0,y_tassel])circle(d=tassel_outer_d);
+                translate([0,y_head])circle(d=max(4,tassel_outer_d*.65));
+            }
             hull() {
                 translate([0, y_head - 4]) circle(d = blade_width);
                 if (blade_tip_style == "Rounded")
@@ -151,40 +157,53 @@ module bookmark_base_2d() {
                     translate([0, -blade_length / 2 + 1]) square([blade_width, 2], center = true);
             }
         }
-        if (add_tassel_hole) translate([0, y_tassel]) circle(d = tassel_hole_d);
+        if (add_tassel_hole) translate([0, y_tassel]) circle(d=min(tassel_hole_d,tassel_outer_d-2.4));
     }
 }
 
-module text_with_weld(txt, sz) {
+
+// Fit glyph bounds uniformly; no clipping, no distortion. The bundled WASM
+// supports textmetrics, with a conservative fallback for older OpenSCAD.
+module d3_fit(value,family,sz,w,h,dir="ltr",lang="en",script="Latn"){
+ if(len(value)>0){
+  m=textmetrics(value,font=family,size=sz,direction=dir,language=lang,script=script);
+  if(!is_undef(m)) {
+   s=min(1,w/max(0.01,m.size.x),h/max(0.01,m.size.y));
+   scale([s,s]) translate([-m.position.x-m.size.x/2,-m.position.y-m.size.y/2])
+   text(value,font=family,size=sz,direction=dir,language=lang,script=script);
+  } else text(value,font=family,size=min(sz,w/max(1,len(value))*1.4,h*.8),halign="center",valign="center",direction=dir,language=lang,script=script);
+ }
+}
+module text_with_weld(txt, sz, maxw, maxh) {
     union() {
         offset(r = 0.25)
-            text(txt, size = sz, font = active_font, halign = "center", valign = "center", direction = txt_dir, language = txt_lang, script = txt_script);
+            d3_fit(txt,active_font,sz,maxw,maxh,txt_dir,txt_lang,txt_script);
         if (language == "Arabic" && arabic_cursive_weld > 0)
             minkowski() {
-                text(txt, size = sz, font = active_font, halign = "center", valign = "center", direction = txt_dir, language = txt_lang, script = txt_script);
+                d3_fit(txt,active_font,sz,maxw,maxh,txt_dir,txt_lang,txt_script);
                 square([arabic_cursive_weld, 0.2], center = true);
             }
         if (language == "Arabic" && fuse_arabic_dots)
             offset(r = -0.7) offset(r = 1.05)
-                text(txt, size = sz, font = active_font, halign = "center", valign = "center", direction = txt_dir, language = txt_lang, script = txt_script);
+                d3_fit(txt,active_font,sz,maxw,maxh,txt_dir,txt_lang,txt_script);
     }
 }
 
 module raised_layer_2d() {
-    y_head_txt = (blade_length / 2) + head_text_offset_y;
+    y_head_txt = blade_length/2 + max(-head_size*.10,min(head_size*.10,head_text_offset_y));
     union() {
         difference() {
             bookmark_base_2d();
             offset(r = -1.6) bookmark_base_2d();
         }
         if (text_orientation == "Vertical_Blade") {
-            translate([0, blade_text_offset_y]) rotate([0, 0, 90]) text_with_weld(bookmark_text, blade_font_size);
+            translate([0, blade_text_offset_y]) rotate([0, 0, 90]) text_with_weld(bookmark_text,blade_font_size,max(10,blade_length-2*abs(blade_text_offset_y)-25),blade_width-6);
         } else if (text_orientation == "Horizontal_Head") {
-            translate([0, y_head_txt]) text_with_weld(bookmark_text, head_font_size);
+            translate([0, y_head_txt]) text_with_weld(bookmark_text,head_font_size,head_size*.49,head_size*.33);
         } else {
-            translate([0, blade_text_offset_y]) rotate([0, 0, 90]) text_with_weld(bookmark_text, blade_font_size);
+            translate([0, blade_text_offset_y]) rotate([0, 0, 90]) text_with_weld(bookmark_text,blade_font_size,max(10,blade_length-2*abs(blade_text_offset_y)-25),blade_width-6);
             if (head_short_text != "")
-                translate([0, y_head_txt]) text_with_weld(head_short_text, head_font_size);
+                translate([0, y_head_txt]) text_with_weld(head_short_text,head_font_size,head_size*.49,head_size*.33);
         }
     }
 }
@@ -193,4 +212,4 @@ if (export_part == "All" || export_part == "Base_Plate")
     color("#1D3557") linear_extrude(height = base_thickness) bookmark_base_2d();
 
 if (export_part == "All" || export_part == "Raised_Art")
-    color("#E9C46A") translate([0, 0, base_thickness]) linear_extrude(height = raised_height) raised_layer_2d();
+    color("#E9C46A") translate([0, 0, base_thickness]) linear_extrude(height = raised_height) intersection(){raised_layer_2d();bookmark_base_2d();}

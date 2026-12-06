@@ -110,7 +110,7 @@ frame_outer_d = frame_inner_d + frame_border_width * 2;
 
 module raw_initial_2d() {
     text(
-        text = initial_letter,
+        text = len(initial_letter)>0 ? initial_letter[0] : "A",
         size = initial_size,
         font = full_initial_font,
         halign = "center",
@@ -221,22 +221,24 @@ module big_initial_2d() {
     }
 }
 
-module raw_arabic_name_2d() {
-    text(
-        text = arabic_name,
-        size = final_name_size,
-        font = full_arabic_font,
-        halign = "center",
-        valign = "center",
-        spacing = 1.0,
-        direction = "rtl",
-        language = "ar",
-        script = "Arab"
-    );
-}
 
+// Fit glyph bounds uniformly; no clipping, no distortion. The bundled WASM
+// supports textmetrics, with a conservative fallback for older OpenSCAD.
+module d3_fit(value,family,sz,w,h,dir="ltr",lang="en",script="Latn"){
+ if(len(value)>0){
+  m=textmetrics(value,font=family,size=sz,direction=dir,language=lang,script=script);
+  if(!is_undef(m)) {
+   s=min(1,w/max(0.01,m.size.x),h/max(0.01,m.size.y));
+   scale([s,s]) translate([-m.position.x-m.size.x/2,-m.position.y-m.size.y/2])
+   text(value,font=family,size=sz,direction=dir,language=lang,script=script);
+  } else text(value,font=family,size=min(sz,w/max(1,len(value))*1.4,h*.8),halign="center",valign="center",direction=dir,language=lang,script=script);
+ }
+}
+module raw_arabic_name_2d() {
+ d3_fit(arabic_name,full_arabic_font,final_name_size,initial_size*.75,initial_size*.30,"rtl","ar","Arab");
+}
 module arabic_name_2d() {
-    translate([name_offset_x, name_offset_y])
+    translate([max(-initial_size*.18,min(initial_size*.18,name_offset_x)), max(initial_size*.18,min(initial_size*.58,name_offset_y))])
         rotate([0, 0, name_tilt_angle])
             union() {
                 if (name_thickening > 0) offset(r = name_thickening / 2) raw_arabic_name_2d();
@@ -254,30 +256,49 @@ module arabic_name_2d() {
 // 3D SOLID BUILDERS | وحدات التجسيم ثلاثي الأبعاد والتعشيق
 // ============================================================================
 
+
+// A raised name cannot float across the open spaces in an initial. The
+// contoured solid name ribbon is bonded to the face and spans the glyphs.
+module name_ribbon_2d() {
+ if(len(arabic_name)>0) union(){
+   offset(r=1.6) hull() arabic_name_2d();
+   // A narrow rounded central bridge touches the initial even for I, O, C, or W.
+   hull() {
+      offset(r=1.3) hull() arabic_name_2d();
+      translate([0,initial_size*.36]) circle(r=2);
+      // Tie into a guaranteed point on the core letter rather than a floating dot.
+      intersection() { raw_initial_2d(); translate([0,initial_size*.36]) square([initial_size*2,initial_size*.22],center=true); }
+   }
+ }
+}
+module core_2d() {
+ union() {
+   big_initial_2d();
+   // Join optional frame and initial with two short decorative rails.
+   if(frame_style!="None") { translate([0,optical_center_y]) square([frame_outer_d*.94,3],center=true); translate([0,optical_center_y]) square([3,frame_outer_d*.94],center=true); }
+   // A narrow pedestal across the bottom supports any disconnected initial glyph.
+   if(base_style=="Hanging_Loop") hull(){ translate([0,letter_top_y+3]) circle(r=2); intersection(){raw_initial_2d();translate([0,letter_top_y-initial_size*.09])square([initial_size*2,initial_size*.18],center=true);}}
+ }
+}
+module name_support_3d() {
+ translate([0,0,initial_thickness- max(.8,name_embed_depth)])
+ linear_extrude(height=max(.8,name_embed_depth)+.35,convexity=10) name_ribbon_2d();
+}
+module name_solid_3d() {
+ translate([0,0,initial_thickness+((name_style=="Flush_Inlay" || export_part=="Side_By_Side_SnapFit") ? -.6 : .35-(export_part=="All"?.06:0))])
+ linear_extrude(height=(name_style=="Flush_Inlay" || export_part=="Side_By_Side_SnapFit") ? .95 : effective_protrusion,convexity=10) arabic_name_2d();
+}
 module build_english_initial_3d() {
-    difference() {
-        linear_extrude(height = initial_thickness, convexity = 10)
-            big_initial_2d();
-        
-        if (name_embed_depth > 0 && name_embed_depth < initial_thickness) {
-            z_socket = initial_thickness - name_embed_depth;
-            translate([0, 0, z_socket])
-                linear_extrude(height = name_embed_depth + 0.1, convexity = 10)
-                    offset(delta = socket_clearance)
-                        arabic_name_2d();
-        }
-    }
+ difference(){ union(){
+   linear_extrude(height=initial_thickness,convexity=10) core_2d();
+   name_support_3d();
+ } if(name_style=="Flush_Inlay" || export_part=="Side_By_Side_SnapFit")
+ translate([0,0,initial_thickness-.6])linear_extrude(1.1)offset(delta=export_part=="Side_By_Side_SnapFit"?snap_fit_tolerance:export_part=="All"?-.02:0)arabic_name_2d();
+ }
 }
-
 module build_arabic_name_3d() {
-    z_start = initial_thickness - name_embed_depth;
-    z_height = name_embed_depth + effective_protrusion;
-    
-    translate([0, 0, z_start])
-        linear_extrude(height = z_height, convexity = 10)
-            arabic_name_2d();
+ name_solid_3d();
 }
-
 module apply_standing_base_cut() {
     if (base_style == "Auto_Flat_Bottom" && bottom_flat_cut > 0) {
         lowest_y = (frame_style == "None")
@@ -314,6 +335,6 @@ if (export_part == "All") {
 } else if (export_part == "Side_By_Side_SnapFit") {
     apply_standing_base_cut()
         color("#1B9AAA") build_english_initial_3d();
-    translate([initial_size * 1.05, 0, -(initial_thickness - name_embed_depth)])
+    translate([max(initial_size*1.35,frame_outer_d*.9)+15,0, -(initial_thickness-.6)])
         color("#F8F9FA") build_arabic_name_3d();
 }

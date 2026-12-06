@@ -26,7 +26,7 @@ function ModelCard({model:m,lang,t,onOpen,onPreview}){
    </div>
    <div className="card-content">
      <AngleStrip model={m} angle={angle} setAngle={setAngle} t={t} lang={lang}/>
-     <div className="card-copy"><div className="card-category">{modelGroups.find(g=>g.id===m.group)?.[lang]||t.other}</div><button type="button" className="card-title" onClick={()=>onOpen(m.id)}><h3>{m[lang]}</h3></button><p>{m[lang==='ar'?'descAr':'descEn']}</p><button type="button" className="card-action" onClick={()=>onOpen(m.id)}><span>{m.type==='ready'?t.viewModel:t.customize}</span><ChevronRight size={17}/></button></div>
+     <div className="card-copy"><div className="card-category">{modelGroups.find(g=>g.id===m.group)?.[lang]||t.other}{m.original&&<span className="original-badge">{t.originalBadge}</span>}</div><button type="button" className="card-title" onClick={()=>onOpen(m.id)}><h3>{m[lang]}</h3></button><p>{m[lang==='ar'?'descAr':'descEn']}</p><button type="button" className="card-action" onClick={()=>onOpen(m.id)}><span>{m.type==='ready'?t.viewModel:t.customize}</span><ChevronRight size={17}/></button></div>
    </div>
  </article>;
 }
@@ -47,8 +47,8 @@ function PhotoDialog({preview,onClose,onAngle,onOpen,t,lang}){
 }
 export default function Gallery({lang,t,onOpen}){
   const [query,setQuery]=useState(''),[type,setType]=useState('all'),[category,setCategory]=useState('all'),[preview,setPreview]=useState(null);
-  const cards=useMemo(()=>catalog.filter(m=>(type==='all'||m.type===type)&&(category==='all'||m.group===category)&&[m.en,m.ar,m.descEn,m.descAr,m.id].join(' ').toLowerCase().includes(query.trim().toLowerCase())),[type,category,query]);
-  const featured=catalog.find(m=>m.id==='monogram'),showPreview=(model,angle=0)=>setPreview({model,angle});
+  const cards=useMemo(()=>catalog.filter(m=>(type==='all'||(type==='original'?m.original:m.type===type))&&(category==='all'||m.group===category)&&[m.en,m.ar,m.descEn,m.descAr,m.id].join(' ').toLowerCase().includes(query.trim().toLowerCase())),[type,category,query]);
+  const featured=catalog.find(m=>m.id==='basket'),showPreview=(model,angle=0)=>setPreview({model,angle});
   return <main className="gallery-page">
     <div className="gallery-wrap">
       <section className="gallery-hero">
@@ -57,7 +57,7 @@ export default function Gallery({lang,t,onOpen}){
       </section>
       <section id="catalog" className="catalog-section">
         <div className="catalog-title"><div><div className="eyebrow">{t.collection}</div><h2>{t.model}</h2><p>{t.galleryHint}</p></div><div className="gallery-search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.searchModels} aria-label={t.searchModels}/></div></div>
-        <div className="gallery-filters"><div className="filter-tabs">{[['all',t.allModels],['parametric',t.customizable],['ready',t.readyModels]].map(([v,label])=><button key={v} type="button" className={type===v?'selected':''} onClick={()=>setType(v)}>{label}</button>)}</div><select aria-label={t.category} value={category} onChange={e=>setCategory(e.target.value)}><option value="all">{t.allCategories}</option>{modelGroups.map(g=><option key={g.id} value={g.id}>{g[lang]}</option>)}</select><span>{cards.length} {t.designs}</span></div>
+        <div className="gallery-filters"><div className="filter-tabs">{[['all',t.allModels],['parametric',t.customizable],['ready',t.readyModels],['original',t.originals]].map(([v,label])=><button key={v} type="button" className={type===v?'selected':''} onClick={()=>setType(v)}>{label}</button>)}</div><select aria-label={t.category} value={category} onChange={e=>setCategory(e.target.value)}><option value="all">{t.allCategories}</option>{modelGroups.map(g=><option key={g.id} value={g.id}>{g[lang]}</option>)}</select><span>{cards.length} {t.designs}</span></div>
         <div className="model-grid">{cards.map(m=><ModelCard key={m.id} model={m} lang={lang} t={t} onOpen={onOpen} onPreview={showPreview}/>)}</div>
         {!cards.length&&<div className="gallery-empty"><Box size={34}/><strong>{type==='ready'&&!query?t.noReadyModels:t.noResults}</strong><button className="nav-button" onClick={()=>{setType('all');setCategory('all');setQuery('')}}>{t.allModels}</button></div>}
       </section>

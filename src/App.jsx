@@ -28,9 +28,10 @@ function BedLength({axis,value,change,t}){
 function Control({p,value,change,t,lang}){
   const label=t[p.name]||titleCase(p.name);
   if(p.type==='boolean')return <button className={'switch '+(value?'checked':'')} type="button" role="switch" aria-checked={!!value} aria-label={label} onClick={()=>change(!value)}><span/></button>;
+  if(p.name==='wifi_password')return <input type="password" autoComplete="off" aria-label={label} value={value} onChange={e=>change(e.target.value)}/>;
   if(p.type==='select')return <select aria-label={label} value={String(value)} onChange={e=>change(p.options.find(x=>String(x.value)===e.target.value)?.value)}>{p.options.map(o=><option key={String(o.value)} value={String(o.value)}>{t[o.value]||localized(o.label,lang)}</option>)}</select>;
   if(p.type==='color')return <label className="color-field" title={label}><input aria-label={label} type="color" value={value} onChange={e=>change(e.target.value)}/><span dir="ltr">{value.toUpperCase()}</span></label>;
-  if(p.type==='range')return <div className="range-line"><input aria-label={label} type="range" min={p.min} max={p.max} step={p.step} value={value} onChange={e=>change(+e.target.value)} style={{'--fill':((value-p.min)/(p.max-p.min)*100)+'%'}}/><input aria-label={label+' '+t.range} className="number" type="number" min={p.min} max={p.max} step={p.step} value={value} onChange={e=>{if(e.target.value!=='')change(clamp(+e.target.value,p.min,p.max));}}/>{['width','depth','height','wall','floor_thickness','rim_height','text_size','raised_height','border','thickness','hole_diameter'].includes(p.name)&&<span className="unit">mm</span>}</div>;
+  if(p.type==='range')return <div className="range-line"><input aria-label={label} type="range" min={p.min} max={p.max} step={p.step} value={value} onChange={e=>change(+e.target.value)} style={{'--fill':((value-p.min)/(p.max-p.min)*100)+'%'}}/><input aria-label={label+' '+t.range} className="number" type="number" min={p.min} max={p.max} step={p.step} value={value} onChange={e=>{if(e.target.value!=='')change(clamp(+e.target.value,p.min,p.max));}}/>{(/(?:width|height|depth|diameter|thickness|radius|rise|clearance|length|slot|wall|size|hole)$/.test(p.name)&&!['grid_height','grid_x','grid_y'].includes(p.name))&&<span className="unit">mm</span>}</div>;
   if(p.type==='number')return <input className="number wide" type="number" aria-label={label} value={value} onChange={e=>{if(e.target.value!=='')change(+e.target.value)}}/>;
   return <input type="text" dir="auto" aria-label={label} value={value} maxLength={1000} onChange={e=>change(e.target.value)}/>;
 }
@@ -49,10 +50,13 @@ export default function App(){
   const parts=useMemo(()=>partsOf(source),[source]);
   const alternate=isAlternateAssembly(params.export_part);
   const renderParts=parts.length&&!alternate?parts:['unified'];
-  const partLabel=part=>t[part]||localized(parsed.find(p=>p.name==='export_part')?.options?.find(o=>o.value===part)?.label||titleCase(part),lang);
-  const sections=useMemo(()=>parsed.filter(p=>!p.hidden).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed]);
+  const partLabel=part=>part==='part_2'&&['electronics','silica'].includes(model)?t.lid:t[part]||localized(parsed.find(p=>p.name==='export_part')?.options?.find(o=>o.value===part)?.label||titleCase(part),lang);
+  const sections=useMemo(()=>parsed.filter(p=>!p.hidden&&(
+      model!=='qr_sign'||(!['qr_text','wifi_ssid','wifi_password','wifi_security','contact_name','contact_phone'].includes(p.name)
+      ||(params.qr_type==='link'&&p.name==='qr_text')||(params.qr_type==='wifi'&&p.name.startsWith('wifi_'))||(params.qr_type==='contact'&&p.name.startsWith('contact_')))
+    )&&(model!=='battery'||p.name!=='custom_diameter'||params.battery_type==='custom')).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type]);
   const colorFields=parsed.filter(p=>p.type==='color').map(p=>p.name);
-  const colorMap=useMemo(()=>Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||params[i===0?'base_color':model==='bin'?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
+  const colorMap=useMemo(()=>Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||params[i===0?'base_color':['bin','gridfinity'].includes(model)?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
   const currentKey=JSON.stringify([model,source,params,mode]);
   const currentExact=renderKey===currentKey?exact:null;
   const displayDims=useMemo(()=>currentExact?meshDimensions(currentExact):dims,[currentExact,dims]);
@@ -109,7 +113,7 @@ export default function App(){
     if(!ready||busy)return;setBusy(true);setErr('');
     const key=currentKey,base=projectName(model).replace(/[^\p{L}\p{N}_-]/gu,'-');
     try{
-      if(multi){const zip=new JSZip();for(const m of exact){zip.file(m.part+'.stl',binarySTL(m.buffer).buffer);}zip.file('README.txt','Import all STL files together as one multi-part object. Original coordinates are preserved. Units: millimeters.\n');zip.file('colors.json',JSON.stringify(Object.fromEntries(exact.map(m=>[m.part,colorMap[m.part]])),null,2));download(await zip.generateAsync({type:'blob'}),base+'-multicolor.zip');}
+      if(multi){const zip=new JSZip();for(const m of exact){zip.file(m.part+'.stl',binarySTL(m.buffer).buffer);}zip.file('README.txt',['electronics','silica'].includes(model)?'Import body and lid as separate objects. Arrange them on your printer build plate and test fit. Units: millimeters.\n':'Import all STL files together as one multi-part object. Original coordinates are preserved. Units: millimeters.\n');zip.file('colors.json',JSON.stringify(Object.fromEntries(exact.map(m=>[m.part,colorMap[m.part]])),null,2));download(await zip.generateAsync({type:'blob'}),base+(['electronics','silica'].includes(model)?'-parts.zip':'-multicolor.zip'));}
       else{const unified=parts.length?await run(exportJob,['unified'],setProgress):exact;if(key!==latest.current)throw new Error('cancelled');download(binarySTL(unified[0].buffer).buffer,base+'.stl','model/stl');}
       toastMessage(t.success);
     }catch(e){if(e.message!=='cancelled'){setErr(e.message);toastMessage(t.failed);setShowLog(true);}}
@@ -156,7 +160,7 @@ export default function App(){
       </section>
       <aside className="sidebar">
         <div className="side-head"><div className="side-title"><div className="icon-square accent"><SlidersHorizontal size={18}/></div><div><h2>{isReadyModel?t.readyModels:t.parameters}</h2><span>{isReadyModel?t.fixedGeometry:parsed.filter(p=>!p.hidden).length+' '+t.count}</span></div></div>{!isReadyModel&&<button className="tool reset" title={t.resetParams} aria-label={t.resetParams} onClick={()=>{setParams(defaults(source));setColorsOverride({});}}><RotateCcw size={17}/></button>}</div>
-        <div className="param-scroll">{isReadyModel?<div className="ready-info"><PackageOpen size={32}/><h3>{t.fixedGeometry}</h3><p>{t.readyHint}</p></div>:<>
+        <div className="param-scroll">{({qr_sign:t.qrGuide,electronics:t.lidGuide,silica:t.lidGuide,gridfinity:t.gridGuide,rack_shelf:t.rackGuide,cookie_tool:t.cookieGuide,basket:t.basketGuide})[model]&&<p className="notice">{({qr_sign:t.qrGuide,electronics:t.lidGuide,silica:t.lidGuide,gridfinity:t.gridGuide,rack_shelf:t.rackGuide,cookie_tool:t.cookieGuide,basket:t.basketGuide})[model]}</p>}{isReadyModel?<div className="ready-info"><PackageOpen size={32}/><h3>{t.fixedGeometry}</h3><p>{t.readyHint}</p></div>:<>
           <div className="render-settings"><div><span className="setting-label">{t.auto}</span><button className={'switch '+(autoRender?'checked':'')} role="switch" aria-label={t.auto} aria-checked={autoRender} onClick={()=>setAutoRender(x=>!x)}><span/></button></div><div><label htmlFor="shaping">{t.arabicMode}</label><select id="shaping" value={mode} onChange={e=>setMode(e.target.value)}><option value="auto">{t.modeAuto}</option><option value="native">{t.modeNative}</option><option value="visual">{t.modeVisual}</option></select></div></div>
           {Object.entries(sections).map(([sec,ps])=><section className="parameter-group" key={sec}>
             <button className="group-head" aria-expanded={!collapsed[sec]} onClick={()=>setCollapsed(c=>({...c,[sec]:!c[sec]}))}><span className="section-icon">{sec==='Text'?<Type size={15}/>:sec==='Colors'?<Layers3 size={15}/>:sec==='Dimensions'?<Box size={15}/>:<Settings2 size={15}/>}</span><strong>{t['section'+sec]||t[sec]||localized(sec,lang)}</strong><small>{ps.length}</small>{collapsed[sec]?<ChevronRight size={15}/>:<ChevronDown size={15}/>}</button>
@@ -171,8 +175,8 @@ export default function App(){
         <div className="export-panel">
           <div className="export-heading"><span><Download size={18}/><strong>{t.print}</strong></span><div className={'export-tag '+(ready?'ready':'')}>{ready?<CheckCircle2 size={13}/>:<span className="status-dot"/>}{ready?t.readyExport:t.renderFirst}</div></div>
           <button className="export-button primary" disabled={!ready||busy} onClick={()=>exportModel(false)}><div className="export-icon"><Download size={20}/></div><div><strong>{t.single}</strong><small>{t.singleSub}</small></div>{busy?<LoaderCircle className="spin" size={17}/>:<ChevronRight size={17}/>}</button>
-          <button className="export-button secondary" disabled={!ready||busy||exact?.length<2} onClick={()=>exportModel(true)} title={parts.length<2?t.noExportPart:t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>{t.multi}</strong><small>{t.multiSub}</small></div><ChevronRight size={17}/></button>
-          <p className="export-note"><PackageOpen size={15}/><span>{t.compatHint}</span></p>
+          <button className="export-button secondary" disabled={!ready||busy||exact?.length<2} onClick={()=>exportModel(true)} title={parts.length<2?t.noExportPart:t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>{["electronics","silica"].includes(model)?t.separateParts:t.multi}</strong><small>{["electronics","silica"].includes(model)?t.separatePartsSub:t.multiSub}</small></div><ChevronRight size={17}/></button>
+          <p className="export-note"><PackageOpen size={15}/><span>{["electronics","silica"].includes(model)?t.lidGuide:t.compatHint}</span></p>
         </div>
       </aside>
     </main>}
