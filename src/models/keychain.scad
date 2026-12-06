@@ -1,7 +1,7 @@
 // Nameplate · Parametric Studio
 /* [Text] */
 // Name
-label = "إدريس";
+label = "دحلان";
 font_name = "Cairo"; // ["Cairo", "Amiri", "Tajawal", "Aref Ruqaa", "Liberation Sans"]
 text_size = 11; // [5:0.5:18]
 raised_height = 1.2; // [0.6:0.2:2.4]

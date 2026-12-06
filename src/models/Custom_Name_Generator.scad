@@ -16,7 +16,7 @@ use <fonts/ArefRuqaa-Bold.ttf>
 // Giant English background letter (e.g., "K", "M", "E", "A", "R", "S")
 initial_letter = "K";
 
-// Full Arabic name in the foreground (e.g., "خالد", "محمد", "إدريس", "عبدالرحمن")
+// Full Arabic name in the foreground (e.g., "خالد", "محمد", "دحلان", "عبدالرحمن")
 arabic_name = "خالد";
 
 // Font for the giant English initial (Times New Roman Bold gives classic serif feet for stability)

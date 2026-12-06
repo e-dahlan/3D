@@ -1,6 +1,6 @@
 // DAHLAN Originals · luggage · millimeters
 /* [Text] */
-main_name="EDREES";
+main_name="DAHLAN";
 sub_text="050 000 0000";
 font_name="Cairo"; // ["Cairo","Amiri","Tajawal","Liberation Sans"]
 /* [Dimensions] */

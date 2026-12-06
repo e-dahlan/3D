@@ -1,6 +1,6 @@
 // DAHLAN Originals · desk_sign · millimeters
 /* [Text] */
-main_name="إدريس";
+main_name="دحلان";
 sub_text="DAHLAN 3D";
 font_name="Cairo"; // ["Cairo","Amiri","Tajawal","Liberation Sans"]
 main_font_size=22; // [8:1:34]

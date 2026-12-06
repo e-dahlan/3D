@@ -10,12 +10,12 @@ const data=Object.fromEntries(fonts.map(f=>[f,readFileSync(new URL('../public/fo
 const sample=name=>readFileSync(new URL('../src/models/'+name+'.scad',import.meta.url),'utf8');
 function stlCount(b){const n=new DataView(b).getUint32(80,true);assert.ok(n>0);assert.equal(b.byteLength,84+50*n);return n;}
 test('SCAD customizer: ranges, options, escapes, booleans, color, nested locals and hidden',()=>{
- const s='/* [Dimensions] */\nwidth=60; // [20:150]\nheight=50; // [10:5:100]\nshape="round"; // ["round","hex","square"]\nadd_hole=true;\nlabel="إدريس \\"A\\"";\nbase_color="#222222";\nmodule local(){ secret=12; }\n/* [Hidden] */\nexport_part="all"; // ["all","part_1","part_2"]';
- const p=parseCustomizer(s);assert.equal(p.length,7);assert.equal(p[0].type,'range');assert.equal(p[0].min,20);assert.equal(p[0].max,150);assert.equal(p[1].step,5);assert.equal(p[2].options.length,3);assert.equal(p[3].type,'boolean');assert.equal(p[4].value,'إدريس "A"');assert.equal(p[5].type,'color');assert.equal(p[6].hidden,true);assert.deepEqual(partsOf(s),['part_1','part_2']);assert.equal(defaults(rewriteSource(s,{label:'مُحَمَّد "X"',width:92})).width,92);assert.equal(defaults(rewriteSource(s,{label:'مُحَمَّد "X"'})).label,'مُحَمَّد "X"');
+ const s='/* [Dimensions] */\nwidth=60; // [20:150]\nheight=50; // [10:5:100]\nshape="round"; // ["round","hex","square"]\nadd_hole=true;\nlabel="دحلان \\"A\\"";\nbase_color="#222222";\nmodule local(){ secret=12; }\n/* [Hidden] */\nexport_part="all"; // ["all","part_1","part_2"]';
+ const p=parseCustomizer(s);assert.equal(p.length,7);assert.equal(p[0].type,'range');assert.equal(p[0].min,20);assert.equal(p[0].max,150);assert.equal(p[1].step,5);assert.equal(p[2].options.length,3);assert.equal(p[3].type,'boolean');assert.equal(p[4].value,'دحلان "A"');assert.equal(p[5].type,'color');assert.equal(p[6].hidden,true);assert.deepEqual(partsOf(s),['part_1','part_2']);assert.equal(defaults(rewriteSource(s,{label:'مُحَمَّد "X"',width:92})).width,92);assert.equal(defaults(rewriteSource(s,{label:'مُحَمَّد "X"'})).label,'مُحَمَّد "X"');
 });
 test('Arabic contextual and Unicode bidi preserve English and numbers',()=>{
- assert.match(contextual('سلام'),/[\uFE70-\uFEFF]/);assert.match(visualArabic('إدريس 123 ABC'),/ABC 123/);assert.equal(visualArabic('Edrees 123'),'Edrees 123');
- const r=bidiRuns('إدريس 123 ABC');assert.equal(r[0][0],'ABC');assert.ok(r.some(x=>x[0]==='123'&&x[1]==='ltr'));assert.ok(r.some(x=>x[0].includes('إدريس')&&x[1]==='rtl'));
+ assert.match(contextual('سلام'),/[\uFE70-\uFEFF]/);assert.match(visualArabic('دحلان 123 ABC'),/ABC 123/);assert.equal(visualArabic('Dahlan 123'),'Dahlan 123');
+ const r=bidiRuns('دحلان 123 ABC');assert.equal(r[0][0],'ABC');assert.ok(r.some(x=>x[0]==='123'&&x[1]==='ltr'));assert.ok(r.some(x=>x[0].includes('دحلان')&&x[1]==='rtl'));
 });
 test('custom SCAD compiles and exports a binary STL',async()=>{
  const b=await compile('cube([12,34,56]);',data);assert.equal(stlCount(b),12);assert.equal(stlCount(binarySTL(b).buffer),12);
@@ -32,7 +32,7 @@ test('Arabic extrusion with all three Arabic fonts and mixed-script layout',asyn
  for(const font of ['Cairo','Amiri','Tajawal']){
    const b=await compile('linear_extrude(1) text("السلام عليكم",font="'+font+'",size=10,direction="rtl");',data);stlCount(b);
  }
- const s=sample('keychain'),p=defaults(s);const b=await compile(prepareSource(s,{...p,label:'إدريس 123 ABC',export_part:'part_2'}),data);stlCount(b);
+ const s=sample('keychain'),p=defaults(s);const b=await compile(prepareSource(s,{...p,label:'دحلان 123 ABC',export_part:'part_2'}),data);stlCount(b);
 });
 
 test('named export parts, uppercase All and fontconfig option parsing',()=>{
@@ -57,4 +57,19 @@ test('printer presets and exact STL geometry dimensions, including non-square be
  const b=await compile('translate([10,-20,4])cube([40,50,60]);',data);
  const dims=meshDimensions([{buffer:b}]);assert.deepEqual(dims,[40,50,60]);
  assert.ok(fitsBed(dims,[40,50,60]));assert.ok(!fitsBed(dims,[39,50,60]));assert.ok(!fitsBed(dims,[40,50,59]));
+});
+test('DAHLAN name examples and browser icons use corrected branding',()=>{
+ for(const [file,field,value] of [
+   ['keychain','label','دحلان'],
+   ['Dual_Name_Keychain_Generator','main_name','دحلان'],
+   ['FINAL_Monogram_Customizer','arabic_name','دحلان'],
+   ['FINAL_Monogram_Customizer','initial_letter','D'],
+   ['desk_sign','main_name','دحلان'],
+   ['house_sign','label','منزل دحلان'],
+   ['luggage','main_name','DAHLAN'],
+ ])assert.equal(defaults(sample(file))[field],value);
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ for(const name of ['favicon.svg','favicon.ico','apple-touch-icon.png']){
+   assert.ok(html.includes(name));assert.ok(readFileSync(new URL('../public/'+name,import.meta.url)).length>0);
+ }
 });

@@ -1,15 +1,15 @@
 // ============================================================================
 // Masterpiece English Initial + Arabic Name 3D Monogram Generator
 // مولّد المونوجرام الاحترافي: حرف إنجليزي كبير + اسم عربي صافي + إطارات معمارية
-// Default: Letter "E" + Name "إدريس" (Aref Ruqaa)
+// Default: Letter "D" + Name "دحلان" (Aref Ruqaa)
 // ============================================================================
 
 /* [1. Text & Calligraphy - إعدادات النص والخطوط] */
 // Giant English Initial Letter (A-Z) | الحرف الإنجليزي الكبير في الخلفية
-initial_letter = "E";
+initial_letter = "D";
 
 // Full Arabic Name in Foreground | الاسم العربي الكامل في المقدمة
-arabic_name = "إدريس";
+arabic_name = "دحلان";
 
 // English Initial Font | نوع خط الحرف الإنجليزي الكبير
 initial_font = "Georgia"; // [Georgia:Georgia (Elegant Serif), Times New Roman:Times New Roman (Classic Serif), Liberation Serif:Liberation Serif (Cloud Serif), DejaVu Serif:DejaVu Serif (Cloud Bold Serif), Arial:Arial (Modern Bold), Liberation Sans:Liberation Sans (Cloud Sans)]
@@ -72,7 +72,7 @@ name_embed_depth = 2.0; // [0.8:0.2:4.0]
 // Weld cursive Arabic letter joints | لحام الوصلات الأفقية بين الحروف العربية المتقاربة
 arabic_cursive_weld = 1.2; // [0.0:0.1:2.5]
 
-// Connect floating Arabic dots/hamza to parent letter | دمج النقاط والهمزات المنفصلة (مثل همزة إدريس) بجسم الحرف
+// Connect floating Arabic dots/hamza to parent letter | دمج النقاط والهمزات المنفصلة (عند وجودها) بجسم الحرف
 fuse_arabic_dots = true;
 
 // Stroke thickening on Arabic letters (mm) | تقوية سماكة حروف الاسم العربي لطباعة متينة (مم)

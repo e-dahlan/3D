@@ -1,7 +1,7 @@
 // DAHLAN Originals · house_sign · millimeters
 /* [Text] */
 house_number="2030";
-label="منزل الدهلان";
+label="منزل دحلان";
 font_name="Cairo"; // ["Cairo","Amiri","Tajawal","Liberation Sans"]
 /* [Dimensions] */
 width=150; // [80:5:225]

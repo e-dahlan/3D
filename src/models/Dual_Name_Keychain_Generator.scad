@@ -5,7 +5,7 @@
 
 /* [1. Text Settings - إعدادات النص] */
 language = "Arabic"; // [Arabic:Arabic (عربي), English:English (إنجليزي)]
-main_name = "إدريس";
+main_name = "دحلان";
 sub_text = "0500000000";
 arabic_font = "Aref Ruqaa"; // [Aref Ruqaa:Aref Ruqaa (خط الرقعة), Cairo:Cairo (كايرو), Amiri:Amiri (نسخ), Noto Kufi Arabic:Noto Kufi Arabic (كوفي), Traditional Arabic:Traditional Arabic (تقليدي)]
 english_font = "Liberation Sans"; // [Liberation Sans:Sans Bold, Liberation Serif:Serif Bold, Arial:Arial, Times New Roman:Times New Roman]

@@ -25,10 +25,10 @@ test('all 27 default models produce closed surfaces, no detached solid except in
 });
 test('long Arabic names and isolated stencil regions remain attached',async()=>{
  for(const [name,changes] of [
-  ['FINAL_Monogram_Customizer',{initial_letter:'W',arabic_name:'عبدالرحمن الدهلان',name_size:55,frame_style:'Classic_Circle',frame_fit_scale:1.3,name_offset_y:70,name_tilt_angle:25}],
+  ['FINAL_Monogram_Customizer',{initial_letter:'W',arabic_name:'عبدالرحمن الدحلان',name_size:55,frame_style:'Classic_Circle',frame_fit_scale:1.3,name_offset_y:70,name_tilt_angle:25}],
   ['Custom_Name_Generator',{initial_letter:'I',arabic_name:'عبدالرحمن بن محمد',name_size:60,name_offset_x:60,name_offset_y:80}],
   ['Dual_Name_Keychain_Generator',{tag_shape:'Contour_Hug',main_name:'محمد',sub_text:'1234567890',tag_width:130,ring_adjust:25}],
-  ['Arabic_Calligraphy_Bookmark_Generator',{head_shape:'Crescent_Moon',head_size:26,blade_width:16,blade_length:85,bookmark_text:'اقرأ باسم ربك الذي خلق',head_short_text:'إدريس',tassel_offset_y:12}],
+  ['Arabic_Calligraphy_Bookmark_Generator',{head_shape:'Crescent_Moon',head_size:26,blade_width:16,blade_length:85,bookmark_text:'اقرأ باسم ربك الذي خلق',head_short_text:'دحلان',tassel_offset_y:12}],
   ['Coffee_Cocoa_Stencil_Generator',{language:'English',text_line_1:'GOOD',text_line_2:'MORNING',disc_diameter:65,line_1_size:30,line_2_size:30,decoration_count:4}],
   ['basket',{inner_width:50,inner_depth:40,inner_height:35,columns:1,rows:1,handle_width:32,handle_rise:20,wall:4}],
   ['gridfinity',{grid_x:1,grid_y:1,grid_height:2,wall:3.2,magnet_holes:true,columns:1,rows:1}],
@@ -40,5 +40,5 @@ test('QR matrices match independent Model 2 reference and reject overlong payloa
  ['HELLO','d51e6b3d78d8b096ca2040e60a6b738e6d61f498c4cb0c3b63f035650114d050'],['https://3d.dahlan.dev','e96550a9e55186c1293ecbf949f355d809ce8558d0b9c6f9ec71955b28abb61a'],['1234567890'.repeat(9),'6b1ec2d7a852eb30e64f2293bae21b8be782a1f7d1b9b76f4af87e25976033ca']];
  for(const [value,expected] of fixtures)assert.equal(fingerprint(encodeQR(value,0)),expected);
  assert.equal(qrPayload({qr_type:'wifi',wifi_security:'WPA',wifi_ssid:'A;B',wifi_password:'x'}),'WIFI:T:WPA;S:A\\;B;P:x;;');
- assert.ok(encodeQR('إدريس الدهلان').length>=21);assert.throws(()=>encodeQR('x'.repeat(107)),/too long/);
+ assert.ok(encodeQR('دحلان الدحلان').length>=21);assert.throws(()=>encodeQR('x'.repeat(107)),/too long/);
 });

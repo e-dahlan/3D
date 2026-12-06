@@ -152,7 +152,7 @@ height = 30; // [10:5:100]
 shape = "round"; // ["round","hex","square"]
 add_hole = true;
 /* [Text] */
-label = "إدريس";
+label = "دحلان";
 font_name = "Cairo"; // ["Cairo","Amiri","Tajawal","Liberation Sans"]
 /* [Colors] */
 base_color = "#222222";
