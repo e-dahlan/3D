@@ -3,6 +3,7 @@ import {Box,Boxes,Braces,ChevronDown,ChevronRight,Code2,Download,FileUp,Globe2,G
 import Viewport from './Viewport.jsx';
 import Gallery,{readList,PhotoDialog,photosOf} from './Gallery.jsx';
 import NameStudio from './NameStudio.jsx';
+import ModelWorkshop from "./ModelWorkshop.jsx";
 import PrintTools from './PrintTools.jsx';
 import LabTools from './LabTools.jsx';
 import {LAB_IDS,LAB_MECHANICAL,normalizeSecret,familyNodes,mapExportCredits} from './lib/lab-data.js';
@@ -36,6 +37,8 @@ const modelFromHash=()=>routeFromHash()?.id||null;
 const initialParams=()=>{const route=routeFromHash(),p=defaults(samples[route?.id||'keychain']||''),clean=cleanSettings(samples[route?.id||'keychain']||'',route?.settings||{});return {...(route?.preset?applyAddressPreset(p,route.preset.style):p),...(route?.id==='lab_sweep'?migrateSweepParams(clean.params,clean.colors):clean.params)};};
 const openModel=(id,params)=>{const colors=params&&id==='monogram'?{English_Initial:params.base_color,Arabic_Name:params.text_color,SnapFit_Initial:params.base_color,SnapFit_Name:params.text_color}:params&&id==='topper'?{Backing_Stick:params.base_color,Front_Text:params.text_color}:{};location.hash=params?settingsHash(id,{params,colors,names:[],copies:1,printMode:'ams'}):'/model/'+id;};
 const openNameStudio=()=>{location.hash='/names';};
+const openWorkshop=()=>{location.hash='/tools';};
+const outsidePage=()=>location.hash==='#/names'?'names':location.hash==='#/tools'?'tools':'gallery';
 const initialSettings=()=>cleanSettings(samples[modelFromHash()||'keychain']||'',routeFromHash()?.settings||{});
 const openGallery=()=>{location.hash='/';};
 const readStorage=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
@@ -78,7 +81,7 @@ export default function App(){
   const [studioPhoto,setStudioPhoto]=useState(null);
   const [lang,setLang]=useState(()=>localStorage.getItem('formforge-lang')==='ar'?'ar':'en');
   const t=dict[lang];
-  const [page,setPage]=useState(()=>modelFromHash()?'studio':location.hash==='#/names'?'names':'gallery');
+  const [page,setPage]=useState(()=>modelFromHash()?'studio':outsidePage());
   const [model,setModel]=useState(()=>modelFromHash()||'keychain'),[source,setSource]=useState(()=>samples[modelFromHash()||'keychain']||''),[params,setParams]=useState(initialParams);
   const selected=catalog.find(m=>m.id===model),isReadyModel=selected?.type==='ready',isLab=LAB_IDS.includes(model);
   const modelFamily=familyFor(model),visualStyles=stylesFor(model);
@@ -143,7 +146,7 @@ export default function App(){
   const toastMessage=(msg)=>{setToast(msg);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToast(''),4200);};
   useEffect(()=>{document.title='DAHLAN 3D | '+(lang==='ar'?'مكتبة التصاميم':'Model Studio');document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';localStorage.setItem('formforge-lang',lang);},[lang]);
   useEffect(()=>{localStorage.setItem('dahlan-printer',JSON.stringify(printer));localStorage.setItem('dahlan-custom-bed',JSON.stringify(customBed));},[printer,customBed]);
-  useEffect(()=>{const route=()=>{const next=routeFromHash();if(next){const pending=pendingVariant.current;pendingVariant.current=null;changeModel(next.id,next.preset,pending?.id===next.id?pending.settings:next.settings);setPage('studio');}else setPage(location.hash==='#/names'?'names':'gallery');window.scrollTo(0,0);};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
+  useEffect(()=>{const route=()=>{const next=routeFromHash();if(next){const pending=pendingVariant.current;pendingVariant.current=null;changeModel(next.id,next.preset,pending?.id===next.id?pending.settings:next.settings);setPage('studio');}else setPage(outsidePage());window.scrollTo(0,0);};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
   useEffect(()=>{if(page==='studio'){try{localStorage.setItem('dahlan-recent-models',JSON.stringify(recentModels(readList('dahlan-recent-models'),model)))}catch{}}},[page,model]);
   function stopJob(ref){const old=ref.current;if(old){ref.current=null;old.worker.terminate();clearTimeout(old.timeout);old.reject?.(new Error('cancelled'));}}
   function run(ref,list,onProgress){
@@ -204,7 +207,7 @@ export default function App(){
   const changeSweepColor=(part,value)=>setParams(p=>({...p,[sweepColorField(part,p)]:value}));
   const chooseAddressStyle=style=>{
     if(params.address_style===style||!findAddressPreset(style))return;
-    setParams(p=>applyAddressPreset(p,style));setColorsOverride({});setVisibility({});setView({type:'iso'});setReset(n=>n+1);
+    setParams(p=>applyAddressPreset(p,style));setColorsOverride({});setVisibility({});
   };
   useEffect(()=>{if(splitWorker.current){splitWorker.current.terminate();splitWorker.current=null;}clearTimeout(splitTimer.current);setSplitBusy(false);setSplitResult(null);setSplitError('');setBedIndex(0);},[basePlan,joinClearance]);
   const currentSettings=()=>({params,colors:colorsOverride,names:batchNames,copies,printMode,fitClearance:assemblyGap});
@@ -221,7 +224,7 @@ export default function App(){
   };
   const chooseVisualStyle=p=>{
     if(model==='national_address'){chooseAddressStyle(p.params.address_style);return;}
-    setParams(old=>({...old,...p.params}));if(Object.keys(p.params).some(k=>k.endsWith('_color')))setColorsOverride({});setVisibility({});setView({type:'iso'});setReset(n=>n+1);
+    setParams(old=>({...old,...p.params}));if(Object.keys(p.params).some(k=>k.endsWith('_color')))setColorsOverride({});setVisibility({});
   };
   const saveDesign=()=>{try{localStorage.setItem('dahlan-design:'+model,JSON.stringify(currentSettings()));toastMessage(t.saved);}catch{toastMessage(t.failed);}};
   const restoreDesign=()=>{const saved=readStorage('dahlan-design:'+model,null);if(!saved){toastMessage(t.noSaved);return;}changeModel(model,null,saved);toastMessage(t.restored);};
@@ -249,19 +252,21 @@ export default function App(){
       <button className={'nav-button library-nav '+(page==='gallery'?'active':'')} onClick={openGallery} aria-label={t.model}><Boxes size={18}/><span>{t.model}</span></button>
       <button className={'nav-button name-nav '+(page==='names'?'active':'')} onClick={openNameStudio} aria-label={t.nameStudioNav}><Type size={17}/><span>{t.nameStudioNav}</span></button>
 
+      <button className={'nav-button workshop-nav '+(page==='tools'?'active':'')} onClick={openWorkshop} aria-label={t.workshopNav}><Settings2 size={17}/><span>{t.workshopNav}</span></button>
       <div className="grow"/>
       {page==='studio'&&<div className={'status '+displayStatus}>{statusIcon}<span>{statusLabel}</span></div>}
       <button className="language" onClick={()=>{setLang(l=>l==='en'?'ar':'en');setToast('');}}><Globe2 size={18}/><span>{t.lang}</span></button>
     </header>
-    {page==='gallery'?<Gallery lang={lang} t={t} onOpen={openModel} onNames={openNameStudio}/>:page==='names'?<NameStudio lang={lang} t={t} onOpen={openModel}/>:<main className="workspace">
+    {page==='gallery'?<Gallery lang={lang} t={t} onOpen={openModel} onNames={openNameStudio}/>:page==='names'?<NameStudio lang={lang} t={t} onOpen={openModel}/>:page==='tools'?<ModelWorkshop lang={lang} printer={printer} setPrinter={setPrinter} customBed={customBed} setCustomBed={setCustomBed}/>:<main className="workspace">
       <section className="left-panel">
         <div className="workspace-intro"><div><div className="breadcrumb"><button className="breadcrumb-link" onClick={openGallery}>{t.model}</button><ChevronRight size={12}/>{currentFolder&&<><button className="breadcrumb-link" onClick={()=>{try{sessionStorage.setItem('dahlan-library-view',JSON.stringify({version:2,query:'',section:currentFolder.id,scope:'folders'}))}catch{};openGallery()}}>{currentFolder[lang]}</button><ChevronRight size={12}/></>}<span>{isReadyModel?t.readyModels:t.customize}</span></div><h1>{currentTitle}</h1><p>{desc}</p>{selected?.actionPhoto&&<button className="studio-action-link" type="button" onClick={()=>setStudioPhoto({model:usageModel,angle:photosOf(usageModel).indexOf(usageModel.actionPhoto),params})}><Camera size={15}/>{t.actionImage}</button>}{isLab&&<small className="lab-title-tag">DAHLAN LAB · {t.labExperimental}</small>}</div><div className="local-tag"><Lock size={13}/>{t.offline}</div></div>
+        {['plate','egypt_plate','uae_plate','bahrain_plate','qatar_plate','kuwait_plate','jordan_plate'].includes(model)&&<div className="print-detail-tip" role="note"><Printer size={17}/><div><strong>{t.smallDetailPrintTitle}</strong><span>{t.smallDetailPrintTip}</span></div></div>}
         <div className="printer-bar"><div className="printer-title"><Printer size={18}/><span>{t.printer}</span></div><select aria-label={t.printer} value={printer} onChange={e=>setPrinter(e.target.value)}><option value="custom">{t.customPrinter}</option>{printerGroups.map(g=><optgroup key={g.brand} label={g.brand}>{g.models.map(([id,name,x,y,z])=><option value={id} key={id}>{name} · {x} × {y} × {z}</option>)}</optgroup>)}</select><div className="bed-size" dir="ltr">{bed.join(' × ')} mm</div><button className="nav-button bed-fit" title={t.fitBed} onClick={()=>setView({type:'bed'})}><Maximize2 size={15}/><span>{t.fitBed}</span></button>{printer==='custom'&&<div className="custom-bed"> {['X','Y','Z'].map((axis,i)=><BedLength key={axis} axis={axis} value={customBed[i]} change={v=>setCustomBed(old=>old.map((n,j)=>j===i?v:n))} t={t}/>)}</div> }</div>
         <div className="viewport-panel">
           <div className="viewport-header"><div className="viewport-title"><div className="icon-square"><Box size={17}/></div><div><strong>{t.viewport}</strong><small>{t.units} · {currentExact?t.exact:previewKind==='custom'?t.waiting:t.approx}</small></div></div>
             <div className="view-tools"><button aria-label={t.wire} title={t.wire} aria-pressed={wire} className={'tool '+(wire?'active':'')} onClick={()=>setWire(v=>!v)}><Grid2X2 size={17}/></button><button aria-label={t.rotate} title={t.rotate} aria-pressed={rotate} className={'tool '+(rotate?'active':'')} onClick={()=>setRotate(v=>!v)}><Rotate3D size={17}/></button><button aria-label={t.resetCamera} title={t.resetCamera} onClick={()=>{setView({type:"iso"});setReset(n=>n+1)}} className="tool"><Maximize2 size={17}/></button><span className="divider"/><select aria-label={t.cameraView} title={t.cameraView} value={view.type==='bed'?'iso':view.type||'iso'} onChange={e=>setView({type:e.target.value})}><option value="iso">{t.iso}</option><option value="top">{t.top}</option><option value="bottom">{t.bottom}</option><option value="front">{t.front}</option>{model==='lab_illusion'&&<option value="side">{t.angleSide}</option>}</select></div>
           </div>
-          <div className="preview-toolbar"><div className="preview-tabs">{[['assembled',t.assembled],['exploded',t.exploded],['beds',t.bedPreview]].map(([id,label])=><button key={id} disabled={!currentExact||(batchProject&&id!=='beds')} className={effectivePreview===id?'active':''} aria-pressed={effectivePreview===id} onClick={()=>{setPreviewMode(id);setBedIndex(0);setReset(n=>n+1);}}>{label}</button>)}</div>{effectivePreview==='beds'&&printPlan.length>0&&<select aria-label={t.bedPreview} value={Math.min(bedIndex,printPlan.length-1)} onChange={e=>{setBedIndex(+e.target.value);setReset(n=>n+1);}}>{printPlan.map((g,i)=><option key={i} value={i}>{t.bedNumber} {i+1} / {printPlan.length}</option>)}</select>}<button className={'tool '+(measure?'active':'')} aria-pressed={measure} title={t.measure} aria-label={t.measure} onClick={()=>setMeasure(v=>!v)}><Ruler size={16}/></button></div>
+          <div className="preview-toolbar"><div className="preview-tabs">{[['assembled',t.assembled],['exploded',t.exploded],['beds',t.bedPreview]].map(([id,label])=><button key={id} disabled={!currentExact||(batchProject&&id!=='beds')} className={effectivePreview===id?'active':''} aria-pressed={effectivePreview===id} onClick={()=>{setPreviewMode(id);setBedIndex(0);if(id==='beds')setView({type:'bed'});}}>{label}</button>)}</div>{effectivePreview==='beds'&&printPlan.length>0&&<select aria-label={t.bedPreview} value={Math.min(bedIndex,printPlan.length-1)} onChange={e=>{setBedIndex(+e.target.value);}}>{printPlan.map((g,i)=><option key={i} value={i}>{t.bedNumber} {i+1} / {printPlan.length}</option>)}</select>}<button className={'tool '+(measure?'active':'')} aria-pressed={measure} title={t.measure} aria-label={t.measure} onClick={()=>setMeasure(v=>!v)}><Ruler size={16}/></button></div>
           <div className="viewport-body">
             <Viewport model={previewKind} modelId={model} params={params} exact={previewExact} visibility={visibility} exploded={effectivePreview==='exploded'} measures={measure&&effectivePreview!=='exploded'} bed={bed} colors={colorMap} wire={wire} rotate={rotate} reset={reset} view={view} onDimensions={setDims} onError={()=>setWebglFail(true)}/>
             <div className="viewport-overlay">

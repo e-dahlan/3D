@@ -172,3 +172,9 @@ Object.assign(dict.ar,{actionImage:'في الاستخدام',designImage:'شكل
 
 Object.assign(dict.en,{wallGridFitNote:'Print the panel and matching hook with the same cell diameter and panel thickness. The split plug and tapered ribs retain the hook by a light pressure fit. Test the fit with your filament (PETG recommended) before mounting tools; not intended for heavy loads.'});
 Object.assign(dict.ar,{wallGridFitNote:'اطبع اللوحة والخطاف المتوافق بنفس قطر الخلية وسماكة اللوحة. القابس المشقوق والنتوءات المتدرجة تثبّت الخطاف بالضغط الخفيف. اختبر التركيب بخامة الطباعة (يفضل PETG) قبل تعليق الأدوات؛ غير مخصص للأحمال الثقيلة.'});
+
+Object.assign(dict.en,{smallDetailPrintTitle:'Recommended for fine details',smallDetailPrintTip:'0.2 mm nozzle · 0.16 mm layer height for small lettering and fine plate details.'});
+Object.assign(dict.ar,{smallDetailPrintTitle:'إعدادات الطباعة للتفاصيل الدقيقة',smallDetailPrintTip:'يُفضّل استخدام نوزل 0.2 مم وارتفاع طبقة (Layer Height) 0.16 مم للتفاصيل والحروف الصغيرة.'});
+
+Object.assign(dict.en,{workshopNav:'Print Tools'});
+Object.assign(dict.ar,{workshopNav:'أدوات الطباعة'});

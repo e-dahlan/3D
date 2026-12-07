@@ -6,8 +6,8 @@ import {bounds,indexedMesh,packAssemblies} from './three-mf.js';
 const fits=(g,bed)=>bounds(g).size.every((n,i)=>n<=bed[i]+.01);
 function pointInside(mesh,p,axis){
  const k=(axis+1)%3,l=(axis+2)%3,x=p[k]+.000013,y=p[l]+.000027,hits=[];
- for(const f of mesh.triangles){
-  const [a,b,c]=f.map(i=>mesh.vertices[i]);
+ for(const f of (mesh.rayFaces?mesh.rayFaces(x,y):mesh.triangles)){
+  const a=mesh.vertices[f[0]],b=mesh.vertices[f[1]],c=mesh.vertices[f[2]];
   const d=(b[k]-a[k])*(c[l]-a[l])-(b[l]-a[l])*(c[k]-a[k]);
   if(Math.abs(d)<1e-10)continue;
   const u=((x-a[k])*(c[l]-a[l])-(y-a[l])*(c[k]-a[k]))/d,v=((b[k]-a[k])*(y-a[l])-(b[l]-a[l])*(x-a[k]))/d;
@@ -15,10 +15,14 @@ function pointInside(mesh,p,axis){
  }
  hits.sort((a,b)=>a-b);return hits.filter((n,i)=>i===0||n-hits[i-1]>.00005).length%2===1;
 }
-function jointPositions(buffer,axis,cut,clearance){
+function jointPositions(buffer,axis,cut,clearance,diameter){
  const mesh=indexedMesh(buffer),a=(axis+1)%3,b=(axis+2)%3,sz=mesh.max.map((n,i)=>n-mesh.min[i]),positions=[];
- for(const radius of [1.5,1,.7]){
-  const depth=radius>1?4:3,r=radius+clearance+.35;
+ // Small projected spatial index keeps connector probing responsive on dense meshes.
+ const N=20,grid=Array.from({length:N*N},()=>[]),cell=(x,i)=>Math.min(N-1,Math.max(0,Math.floor((x-mesh.min[i])/Math.max(sz[i],1e-8)*N)));
+ for(const f of mesh.triangles){const vs=f.map(i=>mesh.vertices[i]);const x0=cell(Math.min(...vs.map(v=>v[a])),a),x1=cell(Math.max(...vs.map(v=>v[a])),a),y0=cell(Math.min(...vs.map(v=>v[b])),b),y1=cell(Math.max(...vs.map(v=>v[b])),b);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)grid[x*N+y].push(f);}
+ mesh.rayFaces=(x,y)=>grid[cell(x,a)*N+cell(y,b)];
+ for(const radius of diameter?[diameter/2]:[1.5,1,.7]){
+  const depth=Math.max(3,radius*2.6),r=radius+clearance+.35;
   if(sz[a]<2*r||sz[b]<2*r||cut-mesh.min[axis]<depth+.5||mesh.max[axis]-cut<depth+.5)continue;
   for(const u of [.25,.5,.75,.12,.88])for(const v of [.5,.25,.75,.12,.88]){
    const p=[0,0,0];p[axis]=cut;p[a]=mesh.min[a]+sz[a]*u;p[b]=mesh.min[b]+sz[b]*v;
@@ -35,15 +39,19 @@ function jointPositions(buffer,axis,cut,clearance){
  }return null;
 }
 const cylinderAt=(p,axis,r,h)=>'translate('+JSON.stringify(p)+')rotate('+JSON.stringify(axis===0?[0,90,0]:axis===1?[90,0,0]:[0,0,0])+')cylinder(h='+h+',r='+r+',center=true,$fn=32);';
-export async function splitOversizedPlan(plan,bed,clearance=.25,log=()=>{}){
- const out=[],pins=[],warnings=[];let steps=0;
+export async function splitOversizedPlan(plan,bed,clearance=.25,log=()=>{},options={}){
+ const out=[],pins=[],warnings=[];let steps=0,manual=options.manual;
  async function trim(group){
-  if(fits(group,bed)){out.push(group);return;}
+  const forced=manual;manual=null;
+  if(!forced&&fits(group,bed)){out.push(group);return;}
   if(++steps>30)throw Error('Model requires too many pieces; reduce its dimensions.');
-  const box=bounds(group),axis=[0,1,2].sort((a,b)=>box.size[b]/bed[b]-box.size[a]/bed[a])[0],cut=(box.min[axis]+box.max[axis])/2;
+  const box=bounds(group),axis=forced?forced.axis:[0,1,2].sort((a,b)=>box.size[b]/bed[b]-box.size[a]/bed[a])[0];
+  const count=Math.max(2,Math.ceil(box.size[axis]/bed[axis])),fraction=forced?forced.fraction:options.efficient?Math.floor(count/2)/count:.5,cut=box.min[axis]+box.size[axis]*fraction;
+  if(![0,1,2].includes(axis)||!Number.isFinite(cut)||fraction<=0||fraction>=1)throw Error("Invalid cutting plane");
+  options.onProgress?.(steps);
   // Prefer the largest mesh, generally the structural body, not raised text.
   const main=[...group].sort((a,b)=>bounds([b]).size.reduce((x,y)=>x*y,1)-bounds([a]).size.reduce((x,y)=>x*y,1))[0];
-  const joint=jointPositions(main.buffer,axis,cut,clearance);
+  const joint=options.connectors===false?null:jointPositions(main.buffer,axis,cut,clearance,options.diameter);
   if(!joint)warnings.push('plain-joint');
   const tools=joint?joint.positions.map(p=>cylinderAt(p,axis,joint.radius+clearance,joint.depth*2)).join('\n'):'';
   const halves=[[],[]];
@@ -68,5 +76,5 @@ export async function splitOversizedPlan(plan,bed,clearance=.25,log=()=>{}){
  for(const g of plan)await trim(g);
  if(pins.length)out.push(...packAssemblies(pins,bed));
  if(out.length>36)throw Error('Too many print beds.');
- return {groups:out,joined:steps-warnings.length,plain:warnings.length};
+ return {groups:out,joined:steps-warnings.length,plain:warnings.length,cuts:steps};
 }

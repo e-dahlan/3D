@@ -34,7 +34,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(...direction).normalize().multiplyScalar(d));camera.near=Math.max(.03,d/3000);camera.updateProjectionMatrix();controls.update();
     };
     state.current={renderer,camera,controls,group,platform,axes,dimensionGroup,fit,model:null};
-    const resize=()=>{const w=node.clientWidth,h=node.clientHeight;if(!w||!h)return;renderer.setSize(w,h);const old=camera.aspect;camera.aspect=w/h;camera.updateProjectionMatrix();if(group.children.length&&Math.abs(old-camera.aspect)>.25){const v=camera.position.clone().sub(controls.target).normalize();fit(v.toArray());}};
+    const resize=()=>{const w=node.clientWidth,h=node.clientHeight;if(!w||!h)return;renderer.setSize(w,h);const old=camera.aspect;camera.aspect=w/h;camera.updateProjectionMatrix();};
     const ro=new ResizeObserver(resize);ro.observe(node);resize();fit();
     let frame;const draw=()=>{frame=requestAnimationFrame(draw);controls.update();
       // The build plate is a guide, not an occluding object. Keep it visible
@@ -56,7 +56,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     corners.forEach(([x,y],i)=>{const [a,b]=corners[(i+1)%4];border.push(x,y,-.08,a,b,-.08);});
     const lines=(points,color)=>new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3)),new THREE.LineBasicMaterial({color}));
     s.platform.add(lines(grid,0x384655),lines(border,0x778ca5));s.axes.position.set(-w/2,-d/2,0);
-    s.fit(undefined,true);
+    // Changing a printer or rebuilding the bed must not reset the user camera.
   },[bed]);
   useEffect(()=>{
     const s=state.current;if(!s)return;
@@ -70,8 +70,10 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     const b=new THREE.Box3().setFromObject(s.group);
     callback.current(b.isEmpty()?null:b.getSize(new THREE.Vector3()).toArray());
     if(!b.isEmpty()){const center=b.getCenter(new THREE.Vector3());s.group.position.set(-center.x,-center.y,-b.min.z);}
-    const size=b.isEmpty()?0:b.getSize(new THREE.Vector3()).length();
-    if(s.model!==modelId||!s.hadMesh&&meshes.length||(s.lastSize>0&&size/s.lastSize>1.45)){s.fit(activeDirection.current(activeView.current?.type),!s.hadMesh&&activeView.current?.type!=='bottom');s.model=modelId;}s.hadMesh=!!meshes.length;s.lastSize=size;
+    // Fit once upon opening a different model, never during parameter edits,
+    // temporary compilation gaps, color changes or print-bed selection.
+    if(s.model!==modelId){s.model=modelId;s.fitted=false;}
+    if(meshes.length&&!s.fitted){s.fit(activeDirection.current(activeView.current?.type),activeView.current?.type==='bed');s.fitted=true;}
   },[model,params,exact,exploded]); // material changes use the lightweight effect below
   useEffect(()=>{const s=state.current;if(!s)return;s.group.children.forEach(m=>{m.visible=visibility[m.name]!==false;m.material.wireframe=wire;if(!m.material.map&&colors[m.name])m.material.color.set(colors[m.name]);});s.controls.autoRotate=rotate;},[colors,wire,rotate,model,params,exact,visibility]);
   useEffect(()=>{
