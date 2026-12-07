@@ -286,11 +286,18 @@ html[dir=rtl] :is(.folder-chevron,.folder-breadcrumb>svg){transform:scaleX(-1)}
 /* Contextual previews preserve the exact design renders and separate props
    from downloadable geometry. */
 .library-card .model-art{aspect-ratio:4/3}
-.library-card .model-art.action-art{background:#363b3e}
-.library-card .model-art.action-art .photo-open img{object-fit:contain}
-.card-image-tabs{display:flex;align-items:center;gap:4px;padding:7px 9px 0}
-.card-image-tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #3d4650;background:#20252d;color:#b5c0ca;border-radius:6px;min-height:29px;font-size:10px;font-weight:600;padding:3px 7px;cursor:pointer}
-.card-image-tabs button.active{border-color:#af7049;background:#392c25;color:#ffca9e}
-.card-image-tabs button:hover{border-color:#8b735f}
 .studio-action-link{display:inline-flex;align-items:center;gap:7px;margin:8px 0 4px;background:#262d36;border:1px solid #45515e;color:#ecc4a0;border-radius:7px;padding:6px 10px;font-size:12px;cursor:pointer}
 .studio-action-link:hover{border-color:#fd975b}
+
+
+/* Model-first cards; a second, preloaded image crossfades only on real hover.
+   Touch users can access every usage photo via the existing gallery dialog. */
+.library-card .photo-open img.model-primary,.library-card .photo-open img.model-action,
+.library-folder .folder-preview img.model-primary,.library-folder .folder-preview img.model-action{transition:opacity .22s ease;transform:none}
+.library-card .photo-open img.model-action,.library-folder .folder-preview img.model-action{opacity:0;object-fit:contain;pointer-events:none;z-index:1}
+@media (hover:hover) and (pointer:fine){
+  .library-card:hover .photo-open img.model-action:not([hidden]),.library-folder:hover .folder-preview img.model-action:not([hidden]){opacity:1}
+  .library-card:has(.model-action:not([hidden])):hover .model-primary,.library-folder:has(.model-action:not([hidden])):hover .model-primary{opacity:0}
+  .library-card .photo-open img.model-action,.library-folder .folder-preview img.model-action{background:#484745}
+}
+@media(prefers-reduced-motion:reduce){.library-card .photo-open img,.library-folder .folder-preview img{transition:none!important}}

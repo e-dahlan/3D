@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {Box,Search,ArrowUpRight,Printer,Lock,ChevronRight,ChevronLeft,Expand,Images,X,Heart,Clock,LayoutGrid,Sparkles,ArrowDown,Folder,FolderOpen,CarFront,KeyRound,Armchair,House,Gift,Archive,CookingPot,Plug,Gamepad2,Camera} from 'lucide-react';
+import {Box,Search,ArrowUpRight,Printer,Lock,ChevronRight,ChevronLeft,Expand,Images,X,Heart,Clock,LayoutGrid,Sparkles,ArrowDown,Folder,FolderOpen,CarFront,KeyRound,Armchair,House,Gift,Archive,CookingPot,Plug,Gamepad2} from 'lucide-react';
 import {catalog} from './models/catalog.js';
 import {buildLibrary,librarySections,featuredIds,filterLibrary,libraryId,variantLabel,sectionFor,normalizeFavorites,displayTitle} from './models/library.js';
 import {stylesFor,actionPhotoForPreset} from './models/visual-styles.js';
@@ -27,23 +27,23 @@ function variantsOf(entry,lang){
 }
 function ModelCard({entry,lang,t,onOpen,onPreview,favorite,onFavorite,showFolder=false}){
  const variants=variantsOf(entry,lang),initial=variants.find(v=>v.id===entry.openId)||variants[0];
- const [choice,setChoice]=useState(null),[view,setView]=useState('action');
+ const [choice,setChoice]=useState(null);
  const active=variants.find(v=>v.key===choice)||initial;
  const model=active?.model||catalogModel(entry.openId)||entry;
- const photos=photosOf(model),showAction=view==='action'&&!!model.actionPhoto,photo=showAction?model.actionPhoto:active?.photo||photos[0]||model.thumbnail;
+ const photos=photosOf(model),photo=active?.photo||photos[0]||model.thumbnail;
  const open=()=>onOpen(active?.id||entry.openId||entry.id,active?.params);
  const preview=()=>onPreview(model,Math.max(0,photos.indexOf(photo)),active?.params);
  return <article className="model-card library-card">
-   <div className={"model-art "+(showAction?"action-art":"")}>{entry.experimental&&<span className="lab-card-tag">DAHLAN LAB</span>}
+   <div className={"model-art "+(model.actionPhoto?"has-action-art":"")}>{entry.experimental&&<span className="lab-card-tag">DAHLAN LAB</span>}
      <button type="button" className="photo-open" onClick={open} aria-label={t.customize+' · '+entry[lang]}>
-       <Photo key={photo} path={photo} alt={entry[lang]+(active?' · '+active.label:'')}/>
+       <Photo key={photo} path={photo} alt={entry[lang]+(active?' · '+active.label:'')} className="model-primary"/>
+       {model.actionPhoto&&<Photo key={model.actionPhoto} path={model.actionPhoto} alt="" className="model-action"/>}
      </button>
      <button type="button" className={'card-favorite '+(favorite?'selected':'')} aria-pressed={favorite} title={favorite?t.libraryUnfavorite:t.libraryFavorite} aria-label={(favorite?t.libraryUnfavorite:t.libraryFavorite)+' · '+entry[lang]} onClick={()=>onFavorite(entry.id)}><Heart size={18} fill={favorite?'currentColor':'none'}/></button>
      <button type="button" className="photo-expand" onClick={preview} title={t.previewPhotos} aria-label={t.previewPhotos+' · '+entry[lang]}><Expand size={15}/></button>
      {variants.length>1&&<span className="shape-count"><Images size={13}/>{entry.id==='bookmark'?t.librarySeveralStyles:t.libraryVariants.replace('{count}',String(variants.length))}</span>}
    </div>
    <div className="card-content">
-     {model.actionPhoto&&<div className="card-image-tabs" role="group" aria-label={t.photoAngles}><button type="button" className={showAction?'active':''} aria-pressed={showAction} onClick={()=>setView('action')}><Camera size={14}/>{t.actionImage}</button><button type="button" className={!showAction?'active':''} aria-pressed={!showAction} onClick={()=>setView('design')}><Box size={14}/>{t.designImage}</button></div>}
      {variants.length>1?<div className="library-variants" aria-label={t.libraryChooseStyle}>
        {variants.map(v=><button key={v.key} className={'library-variant '+(active?.key===v.key?'selected':'')} type="button" onClick={()=>{setChoice(v.key)}} aria-pressed={active?.key===v.key} aria-label={v.label} title={v.label}><Photo path={v.photo} alt=""/><span>{v.label}</span></button>)}
      </div>:null}
@@ -70,7 +70,7 @@ const folderIcons={cars:CarFront,names:KeyRound,desk:Armchair,signs:House,gifts:
 function FolderCard({section,entries,lang,t,onClick}){
  const Icon=folderIcons[section.id]||Folder;
  return <button className="library-folder" type="button" onClick={onClick} aria-label={section[lang]+' · '+countText(t,entries.length)}>
-  <div className="folder-preview"><Photo path={catalogModel(section.cover)?.actionPhoto||catalogModel(section.cover)?.thumbnail} alt=""/><span className="folder-badge"><Folder size={15}/>{t.libraryFolder}</span></div>
+  <div className="folder-preview"><Photo path={catalogModel(section.cover)?.thumbnail} alt="" className="model-primary"/>{catalogModel(section.cover)?.actionPhoto&&<Photo path={catalogModel(section.cover).actionPhoto} alt="" className="model-action"/>}<span className="folder-badge"><Folder size={15}/>{t.libraryFolder}</span></div>
   <div className="folder-body"><div className="folder-title"><span className="folder-symbol"><Icon size={20}/></span><strong>{section[lang]}</strong><ChevronRight className="folder-chevron" size={18}/></div><p>{section[lang==='ar'?'descAr':'descEn']}</p><div className="folder-meta"><span>{countText(t,entries.length)}</span></div></div>
  </button>;
 }
