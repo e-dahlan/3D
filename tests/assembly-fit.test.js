@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
 import {defaults,partsOf} from '../src/lib/parser.js';
-import {assemblySource,fittedModels,existingFitModels,fitPrintRotation} from '../src/lib/assembly-fit.js';
+import {assemblySource,fittedModels,existingFitModels,flatBondingModels,fitPrintRotation} from '../src/lib/assembly-fit.js';
 import {bounds,indexedMesh,makePrintPlan,exportThreeMF} from '../src/lib/three-mf.js';
 import {cleanSettings} from '../src/lib/design-settings.js';
 import JSZip from 'jszip';
@@ -24,11 +24,11 @@ async function mesh(id,params={},clearance=.15,fit=true){
  }
  return {p,out};
 }
-test('every multi-part catalog SCAD is classified as matched pockets or an existing mechanical fit',()=>{
+test('every multi-part catalog SCAD is classified as matched pockets, an existing mechanical fit, or a documented flat-bonded assembly',()=>{
  const reverse=Object.fromEntries(Object.entries(fileMap).map(([id,file])=>[file,id]));
  for(const f of readdirSync(new URL('../src/models/',import.meta.url)).filter(s=>s.endsWith('.scad'))){
   const file=f.slice(0,-5),id=reverse[file]||file;
-  if(partsOf(source(id)).length>1)assert.ok(fittedModels.has(id)||existingFitModels.has(id),id);
+  if(partsOf(source(id)).length>1)assert.ok(fittedModels.has(id)||existingFitModels.has(id)||flatBondingModels.has(id),id);
  }
 });
 test('every fitted model creates exact, individually printable parts and removes material from its receiving base',async()=>{
