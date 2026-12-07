@@ -66,12 +66,11 @@ function PhotoDialog({preview,onClose,onAngle,onOpen,t,lang}){
  </dialog>;
 }
 const folderIcons={cars:CarFront,names:KeyRound,desk:Armchair,signs:House,gifts:Gift,storage:Archive,kitchen:CookingPot,printing:Printer,tools:Plug,lab:Gamepad2,other:Folder};
-const folderSummary=(entries)=>({models:entries.length,variants:entries.reduce((n,e)=>n+e.variants.length,0)});
 function FolderCard({section,entries,lang,t,onClick}){
- const Icon=folderIcons[section.id]||Folder,summary=folderSummary(entries);
- return <button className="library-folder" type="button" onClick={onClick} aria-label={section[lang]+' · '+countText(t,summary.models)}>
+ const Icon=folderIcons[section.id]||Folder;
+ return <button className="library-folder" type="button" onClick={onClick} aria-label={section[lang]+' · '+countText(t,entries.length)}>
   <div className="folder-preview"><Photo path={catalogModel(section.cover)?.thumbnail} alt=""/><span className="folder-badge"><Folder size={15}/>{t.libraryFolder}</span></div>
-  <div className="folder-body"><div className="folder-title"><span className="folder-symbol"><Icon size={20}/></span><strong>{section[lang]}</strong><ChevronRight className="folder-chevron" size={18}/></div><p>{section[lang==='ar'?'descAr':'descEn']}</p><div className="folder-meta"><span>{countText(t,summary.models)}</span>{summary.variants>summary.models&&<span>{t.librarySourceCount.replace('{count}',String(summary.variants))}</span>}</div></div>
+  <div className="folder-body"><div className="folder-title"><span className="folder-symbol"><Icon size={20}/></span><strong>{section[lang]}</strong><ChevronRight className="folder-chevron" size={18}/></div><p>{section[lang==='ar'?'descAr':'descEn']}</p><div className="folder-meta"><span>{countText(t,entries.length)}</span></div></div>
  </button>;
 }
 export default function Gallery({lang,t,onOpen,onNames}){
@@ -93,8 +92,8 @@ export default function Gallery({lang,t,onOpen,onNames}){
   },[query,section,scope,favorites,recent,searching]);
   useEffect(()=>{setLimit(12);try{sessionStorage.setItem('dahlan-library-view',JSON.stringify({version:2,query,section,scope}))}catch{};if(jumpPending.current){jumpPending.current=false;resultsRef.current?.scrollIntoView({behavior:'smooth',block:'start'})}},[query,section,scope]);
   const jump=()=>resultsRef.current?.scrollIntoView({behavior:'smooth',block:'start'});
-  const selectSection=id=>{jumpPending.current=true;setSection(id);setScope('folders');setQuery('');if(section===id&&!searching)jump()};
-  const selectScope=id=>{jumpPending.current=true;setScope(id);setQuery('');setSection('all');if(section==='all'&&scope===id&&!searching)jump()};
+  const selectSection=id=>{jumpPending.current=true;setSection(id);setScope('folders');setQuery('');if(section===id&&!searching){jumpPending.current=false;jump()}};
+  const selectScope=id=>{jumpPending.current=true;setScope(id);setQuery('');setSection('all');if(section==='all'&&scope===id&&!searching){jumpPending.current=false;jump()}};
   const toggleFavorite=id=>setFavorites(old=>{const canonical=libraryId(id),next=old.includes(canonical)?old.filter(x=>x!==canonical):[...old,canonical];try{localStorage.setItem('dahlan-favorites',JSON.stringify(next))}catch{}return next;});
   const currentSection=categories.find(s=>s.id===section);
   const heading=searching?t.librarySearchResults:scope==='favorites'?t.libraryFavorites:scope==='recent'?t.libraryRecent:scope==='new'?t.libraryNew:currentSection?.[lang]||(scope==='featured'?t.libraryFeatured:t.libraryAll);
@@ -116,7 +115,7 @@ export default function Gallery({lang,t,onOpen,onNames}){
           {[['folders',t.libraryFolders,FolderOpen],['all',t.libraryAll,LayoutGrid],['featured',t.libraryFeatured,Sparkles],['new',t.libraryNew,Box],['favorites',t.libraryFavorites,Heart],['recent',t.libraryRecent,Clock]].map(([id,label,Icon])=><button type="button" key={id} aria-pressed={visibleScope===id} className={visibleScope===id?'selected':''} onClick={()=>selectScope(id)}><Icon size={16}/>{label}{id==='favorites'&&favorites.length>0&&<span>{favorites.length}</span>}</button>)}
         </div>
         {foldersView?<div className="library-folders">
-          <div className="library-section-heading"><div><h2>{t.libraryFoldersTitle}</h2><p>{t.libraryFoldersHint}</p></div><span className="results-count folder-total">{t.libraryFolderCount.replace('{count}',String(categories.length))} · {t.librarySourceCount.replace('{count}',String(catalog.length))}</span></div>
+          <div className="library-section-heading"><div><h2>{t.libraryFoldersTitle}</h2><p>{t.libraryFoldersHint}</p></div><span className="results-count folder-total">{t.libraryFolderCount.replace('{count}',String(categories.length))} · {countText(t,library.length)}</span></div>
           <div className="library-folder-grid">{categories.map(s=><FolderCard key={s.id} section={s} entries={library.filter(e=>e.section===s.id)} lang={lang} t={t} onClick={()=>selectSection(s.id)}/>)}</div>
         </div>:<>
           {currentSection&&<div className="folder-navigation"><div className="folder-breadcrumb"><button onClick={()=>selectScope('folders')}><FolderOpen size={16}/>{t.libraryFolders}</button><ChevronRight size={14}/><span>{currentSection[lang]}</span></div><select aria-label={t.librarySwitchFolder} value={section} onChange={e=>selectSection(e.target.value)}>{categories.map(s=><option key={s.id} value={s.id}>{s[lang]}</option>)}</select></div>}
