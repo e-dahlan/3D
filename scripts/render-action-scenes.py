@@ -3,11 +3,12 @@ illustrative, and are not included in the downloadable models.
 Run: blender -b -t 6 -P scripts/render-action-scenes.py
 D3_ACTION_MODELS can select comma-separated model IDs.
 """
-import bpy, math, json, os, random, sys
+import bpy, math, json, os, random, sys, hashlib
 from mathutils import Vector, Matrix
 from pathlib import Path
 from math import sin, cos, pi, radians
 root=Path(os.environ.get('D3_ACTION_DIR','/tmp/d3-action'))
+textures=Path(__file__).resolve().parent/'action-textures'
 selected=set(os.environ.get('D3_ACTION_MODELS','').split(','))-{''}
 S=1
 materials={}
@@ -23,17 +24,32 @@ def mat(h,kind='plastic'):
     n=m.node_tree.nodes;l=m.node_tree.links;bs=n.get('Principled BSDF')
     bs.inputs['Base Color'].default_value=rgba(h)
     bs.inputs['Roughness'].default_value={'metal':.25,'rubber':.7,'wood':.56,'glass':.19,'paper':.85,'ceramic':.25,'screen':.18,'fabric':.9,'printed':.42,'light':.3}.get(kind,.46)
-    if kind=='metal':bs.inputs['Metallic'].default_value=.85
+    if kind=='metal':bs.inputs['Metallic'].default_value=.96
+    if kind=='rubber':bs.inputs['Roughness'].default_value=.48
+    if kind=='printed':bs.inputs['Coat Weight'].default_value=.12
+    if kind.startswith('photo:'):
+        tile=kind.split(':')[1];f=textures/(tile+'.jpg')
+        if f.exists():
+            image=n.new('ShaderNodeTexImage');image.image=bpy.data.images.load(str(f),check_existing=True);image.extension='REPEAT'
+            coord=n.new('ShaderNodeTexCoord');mul=n.new('ShaderNodeVectorMath');mul.operation='MULTIPLY';scale=1/max(.001,S*({'leather':55,'cognac':70,'wood':175,'stone':165,'fabric':60,'concrete':155}[tile]));mul.inputs[1].default_value=(scale,scale,scale)
+            l.new(coord.outputs['Object'],mul.inputs[0])
+            # Mirror-repeat the source material so tile edges have no jumps in color.
+            sep=n.new('ShaderNodeSeparateXYZ');comb=n.new('ShaderNodeCombineXYZ');l.new(mul.outputs['Vector'],sep.inputs[0])
+            for axis in ('X','Y','Z'):
+                ping=n.new('ShaderNodeMath');ping.operation='PINGPONG';ping.inputs[1].default_value=1.0;l.new(sep.outputs[axis],ping.inputs[0]);l.new(ping.outputs[0],comb.inputs[axis])
+            l.new(comb.outputs[0],image.inputs[0]);l.new(image.outputs['Color'],bs.inputs['Base Color']);bump=n.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.16;bump.inputs['Distance'].default_value=.006;l.new(image.outputs['Color'],bump.inputs['Height']);l.new(bump.outputs['Normal'],bs.inputs['Normal']);bs.inputs['Roughness'].default_value={'wood':.41,'stone':.57,'leather':.44,'cognac':.46,'fabric':.84,'concrete':.73}[tile]
     if kind=='glass':bs.inputs['Transmission Weight'].default_value=.88
     if kind=='light':bs.inputs['Emission Color'].default_value=rgba(h);bs.inputs['Emission Strength'].default_value=1.6
     if kind in ('wood','rubber','paper','fabric','printed'):
-        tex=n.new('ShaderNodeTexNoise');tex.inputs['Scale'].default_value={'wood':6,'rubber':170,'paper':110,'fabric':140,'printed':170}[kind];tex.inputs['Detail'].default_value=2
+        tex=n.new('ShaderNodeTexNoise');tex.inputs['Scale'].default_value={'wood':6,'rubber':190,'paper':140,'fabric':180,'printed':270}[kind];tex.inputs['Detail'].default_value=2
         co=n.new('ShaderNodeTexCoord')
         if kind=='wood':
             v=n.new('ShaderNodeVectorMath');v.operation='MULTIPLY';v.inputs[1].default_value=(.7,35,6);l.new(co.outputs['Generated'],v.inputs[0]);l.new(v.outputs[0],tex.inputs['Vector'])
             ramp=n.new('ShaderNodeValToRGB');c=rgba(h);ramp.color_ramp.elements[0].position=.13;ramp.color_ramp.elements[0].color=tuple(v*.65 for v in c[:3])+(1,);ramp.color_ramp.elements[1].position=.87;ramp.color_ramp.elements[1].color=tuple(min(1,v*1.25) for v in c[:3])+(1,);l.new(tex.outputs['Fac'],ramp.inputs[0]);l.new(ramp.outputs[0],bs.inputs['Base Color'])
         else:l.new(co.outputs['Generated'],tex.inputs['Vector'])
-        bump=n.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.15 if kind=='printed' else .22;bump.inputs['Distance'].default_value=.009 if kind=='printed' else .013;l.new(tex.outputs['Fac'],bump.inputs['Height']);l.new(bump.outputs[0],bs.inputs['Normal'])
+        bump=n.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.15 if kind=='printed' else .22;bump.inputs['Distance'].default_value=.0035 if kind=='printed' else .008;l.new(tex.outputs['Fac'],bump.inputs['Height']);l.new(bump.outputs[0],bs.inputs['Normal'])
+    if kind=='printed':
+        wave=n.new('ShaderNodeTexWave');wave.wave_type='BANDS';wave.bands_direction='Z';wave.inputs['Scale'].default_value=max(1,1/(S*.24*20));wave.inputs['Distortion'].default_value=.04;coord=n.new('ShaderNodeTexCoord');l.new(coord.outputs['Object'],wave.inputs[0]);b=n.new('ShaderNodeBump');b.inputs['Strength'].default_value=.13;b.inputs['Distance'].default_value=.0035;l.new(wave.outputs['Color'],b.inputs['Height']);l.new(b.outputs['Normal'],bs.inputs['Normal'])
     materials[k]=m;return m
 def assign(o,m):
     o.data.materials.append(m);return o
@@ -84,23 +100,125 @@ def circuit(x,y,z,w,d):
     for i in range(4):box((x-w*.3+i*w*.2,y,z+2.4),(w*.12,d*.22,3.1),'#282F32','plastic',.5)
     for i in range(9):box((x-w*.4+i*w*.1,y-d*.39,z+1.5),(w*.05,3,1.6),'#CBB36E','metal')
     box((x,y+d*.32,z+3),(w*.34,d*.2,5),'#B7BDBE','metal',.5)
-def keyset(hole,side,span):
-    # A jump ring passes through the printed loop; the main ring and keys
-    # are attached on the outside rather than laid on top of lettering.
-    x,y,z=hole;sg=side
-    ring((x+sg*3.2,y,3.9),4.0,.65,rot=(0,-37*sg,0))
-    mainx=x+sg*18.2; ring((mainx,y-1,3.1),12.7,1.05,rot=(0,-9*sg,0))
-    # keys have separate metal bow, black fob and grooved blade.
-    for i in range(2):
-        xx=mainx+sg*(12+i*5);yy=y+8-i*13
-        ring((xx-sg*2,yy,3.1),4.3,.9)
-        ob=box((xx+sg*13,yy+sg*3,2.1),(31,9,2.6),'#B8C2C8','metal',.5,rot=(0,0,sg*(8+i*18)))
-        for j in range(3):box((xx+sg*(20+j*3),yy-3,2.8),(2.5,3.2,1.1),'#819098','metal',.2)
-    fx=mainx+sg*21;fy=y-24
-    ring((fx-sg*16,fy+7,3.2),4.5,.9)
-    box((fx,fy,5.8),(39,23,10),'#263039','rubber',5,rot=(0,0,-12*sg))
-    for xx in [-8,6]:box((fx+xx,fy,11.1),(10,12,1),'#4D555A','rubber',2,rot=(0,0,-12*sg))
-    txt('·  ·',(fx,fy,11.9),7,'#DBE3E5',(0,0,-12*sg))
+def transform_group(objects,angle,origin=(0,0,0)):
+    R=Matrix.Translation(vec(origin))@Matrix.Rotation(radians(angle),4,'Z')
+    for ob in objects:ob.matrix_world=R@ob.matrix_world
+def ring_split(pos,r,t,h='#C5C9CE',rot=(0,0,0)):
+    # Two offset steel turns and the slightly raised end of a split ring.
+    q=Matrix.Rotation(radians(rot[1]),3,'Y')@Matrix.Rotation(radians(rot[0]),3,'X')
+    p=Vector(pos)
+    for off in [-t*.70,t*.70]:ring(p+q@Vector((0,0,off)),r,t,h,rot)
+def fob_shell(profile,z,thickness,color,kind='rubber'):
+    # Sculpted longitudinal body; rounded elliptical sections instead of blocks.
+    V=[];F=[];N=24
+    for xx,yy in profile:
+        for k in range(N):
+            a=2*pi*k/N;v=sin(a);u=cos(a)
+            V.append((xx*S, yy*math.copysign(abs(u)**.70,u)*S,(z+thickness*.5*math.copysign(abs(v)**.78,v))*S))
+    for j in range(len(profile)-1):
+        for k in range(N):F.append((j*N+k,j*N+(k+1)%N,(j+1)*N+(k+1)%N,(j+1)*N+k))
+    F.extend([tuple(reversed(range(N))),tuple((len(profile)-1)*N+k for k in range(N))])
+    mesh=bpy.data.meshes.new('Sculpted key remote');mesh.from_pydata(V,[],F);mesh.update()
+    o=bpy.data.objects.new('Key remote',mesh);bpy.context.collection.objects.link(o);assign(o,mat(color,kind));smooth(o)
+    mod=o.modifiers.new('Smooth molded body','SUBSURF');mod.levels=2;mod.render_levels=2
+    return o
+def lock_symbol(x,y,z,opened=False):
+    # Tiny white lock icon, printed on the rubber button.
+    box((x,y,z),(3.3,2.8,.10),'#DACFD0','plastic',.22)
+    pts=[(x-1.1,y+1.1,z),(x-1.1,y+2.4,z),(x,y+3,z),(x+1.1,y+2.4,z),(x+1.1,y+(.55 if opened else 1.1),z)]
+    line(pts,.19,'#D8DADF','plastic')
+def fob_brand(mark,pos):
+    x,y,z=pos
+    if mark=='BMW':
+        cyl((x,y,z),9,.50,'#1B2023','rubber');ring((x,y,z+.43),4.1,.32,'#BFC4C4',kind='metal')
+        for i in range(4):
+            v=[(x,y,z+.42)]+[(x+3*cos(a)*1,y+3*sin(a)*1,z+.42) for a in [i*pi/2+j*pi/24 for j in range(13)]]
+            m=bpy.data.meshes.new('Blue white roundel');m.from_pydata([vec(q) for q in v],[],[tuple(range(len(v)))]);m.update();o=bpy.data.objects.new('Roundel',m);bpy.context.collection.objects.link(o);assign(o,mat('#E9E8E3' if i%2==0 else '#2863A4','ceramic'))
+    elif mark=='Mercedes':
+        ring((x,y,z),4.55,.31,'#D5D9DF')
+        for a in [pi/2,pi/2+2*pi/3,pi/2+4*pi/3]:rod((x,y,z),(x+4.2*cos(a),y+4.2*sin(a),z),.75,'#D5D9DF')
+    elif mark=='Audi':
+        for i in range(4):ring((x+(i-1.5)*3.0,y,z),2.15,.24,'#C6CED1')
+    elif mark=='Toyota':
+        for a,sz in [(0,(7,4)),(90,(4,2.5)),(0,(4,2.1))]:
+            o=ring((x,y,z),1,.11,'#D6D9DC');o.scale.x=sz[0]/2;o.scale.y=sz[1]/2;o.rotation_euler.z=radians(a)
+    else:
+        txt(mark.upper(),(x,y,z),3.2 if len(mark)>6 else 4.2,'#CFD2D4',(0,0,90))
+def keyset(hole,side,span,mark,style,twist):
+    x,y,z=hole;sg=side;before=set(bpy.context.scene.objects)
+    ring((x+sg*2.1,y,3.25),3.8,.53,rot=(0,-43*sg,0))
+    mx=x+sg*17;my=y+3.8*twist
+    ring_split((mx,my,2.6),12,.72,rot=(0,5*sg,twist*5))
+    # Rotate the fob independently around the main ring. Each brand has a
+    # distinctive shape, trim, color and button arrangement.
+    shapes=[
+       ([(4,3),(7,9),(15,13),(28,14),(51,12.6),(62,7),(65,1)],11,'#15171A','#6B7075'),
+       ([(3,2),(8,11),(19,15),(45,15),(58,11),(63,4),(64,1)],12,'#202227','#BABCC0'),
+       ([(3,2),(8,8),(22,12.5),(46,13.5),(63,11),(68,3),(69,1)],10,'#191B1D','#A6ADB6'),
+       ([(3,2),(7,12),(18,15),(46,15),(57,12),(63,3),(64,1)],12,'#15171A','#3C4448'),
+       ([(2,2),(8,10),(16,12),(45,11.6),(57,10),(61,3),(62,1)],11,'#232225','#B9C3C9')]
+    profile,thick,base,trim=shapes[style%len(shapes)]
+    fbefore=set(bpy.context.scene.objects)
+    # Metal eyelet at base of the fob links into the main split-ring.
+    ring((2,0,3.0),4.1,.72,'#B9BFC6',rot=(0,18,0))
+    if style==3:
+        # Squarer Audi/Kia style rectangular key with separate polished side rail.
+        box((33,0,thick*.43),(58,27,thick*.82),trim,'metal',5)
+        box((33,0,thick*.62),(56,24,thick*.69),base,'rubber',4.2)
+    elif style==2:
+        # Mercedes-like polished chrome frame around black inlay.
+        fob_shell([(a,b+.85) for a,b in profile],thick*.49,thick,trim,'metal')
+        fob_shell([(a,b*.87) for a,b in profile],thick*.65,thick*.71,base,'rubber')
+    else:
+        fob_shell(profile,thick*.50,thick,base,'rubber')
+        if style%3!=1:fob_shell([(a,b+.30) for a,b in profile],thick*.48,1.6,trim,'metal')
+    # Outer stainless trim remains visible, molded buttons have seams.
+    z=thick*.96;bodylength=profile[-1][0]
+    yy=0
+    for i in range(3 if style%3!=0 else 2):
+        xx=18+i*12.3
+        box((xx,yy,z-.15),(10.5,17 if style%2==0 else 12,1.35),'#24262A','rubber',1.8)
+        if i<2:lock_symbol(xx,yy-.8,z+.56,i==1)
+        else:txt('HOLD',(xx,yy,z+.63),3.7,'#D1D3D1',(0,0,90))
+    fob_brand(mark,(bodylength-11,0,z+.30))
+    if style%3==0:box((13,-11,z-3),(13,1.5,3),'#AEB4B8','metal',.5)
+    bpy.context.view_layer.update()
+    a=(0 if sg>0 else 180)+twist*24
+    theta=radians(a)
+    origin=(mx+10.5*cos(theta),my+10.5*sin(theta),0)
+    transform_group([o for o in bpy.context.scene.objects if o not in fbefore],a,origin)
+    # Sometimes the remote shares the ring with an actual cut Yale-style
+    # key; sometimes it is a single smart key. No repeated key arrangement.
+    if style%3!=1:
+        kbefore=set(bpy.context.scene.objects)
+        ring((2,0,2.6),3.1,.6,'#B7B9B6')
+        # Brass/nickel key bow and notched blade, laid on the same surface.
+        ring((12,0,1.9),8.0,2.0,'#C7C0A4' if style%2==0 else '#A9B0B4',kind='metal')
+        outline=[(18,-4.5),(49,-4.5),(54,-1.5),(54,3.2),(48,3.2),(46,1.5),(43,3.2),(40,3.2),(38,0.9),(35,3.2),(31,3.2),(28,1.1),(24,4.5),(18,4.5)]
+        verts=[vec((xx,yy,zz)) for zz in [.6,2.6] for xx,yy in outline];N=len(outline);faces=[tuple(reversed(range(N))),tuple(N+i for i in range(N))]+[(i,(i+1)%N,(i+1)%N+N,i+N) for i in range(N)]
+        m=bpy.data.meshes.new('Notched metal key');m.from_pydata(verts,[],faces);m.update();ob=bpy.data.objects.new('Spare key',m);bpy.context.collection.objects.link(ob);assign(ob,mat('#BBB9AD','metal'));bev=ob.modifiers.new('Milled edges','BEVEL');bev.width=.24*S;bev.segments=3
+        box((34,-2,2.76),(26,1.1,.15),'#767C7B','metal',.25)
+        bpy.context.view_layer.update();ka=(0 if sg>0 else 180)-twist*39-22;kt=radians(ka)
+        transform_group([o for o in bpy.context.scene.objects if o not in kbefore],ka,(mx+10*cos(kt),my+10*sin(kt),0))
+    return [o for o in bpy.context.scene.objects if o not in before]
+
+def scenic_backdrop(x,y,z,w,h,texture='street.jpg',mirror=False):
+    # A generated photographic backdrop behind the windscreen, used as an
+    # emissive image plane so the model casts no shadow onto the distant scene.
+    f=textures/texture
+    if not f.exists():return
+    vs=[(x-w/2,y,z-h/2),(x+w/2,y,z-h/2),(x+w/2,y,z+h/2),(x-w/2,y,z+h/2)]
+    me=bpy.data.meshes.new('Distant view');me.from_pydata([vec(v) for v in vs],[],[(0,1,2,3)]);me.update()
+    uv=me.uv_layers.new(name='View texture')
+    for i,co in enumerate([(1,0),(0,0),(0,1),(1,1)] if mirror else [(0,0),(1,0),(1,1),(0,1)]):uv.data[i].uv=co
+    ob=bpy.data.objects.new('Street beyond windscreen',me);bpy.context.collection.objects.link(ob)
+    m=bpy.data.materials.new('Outdoor background');m.use_nodes=True;n=m.node_tree.nodes;l=m.node_tree.links
+    n.clear();im=n.new('ShaderNodeTexImage');im.image=bpy.data.images.load(str(f),check_existing=True);em=n.new('ShaderNodeEmission');em.inputs['Strength'].default_value=.88;l.new(im.outputs['Color'],em.inputs['Color']);out=n.new('ShaderNodeOutputMaterial');l.new(em.outputs[0],out.inputs['Surface']);assign(ob,m)
+    ob.visible_diffuse=False;ob.visible_glossy=False;ob.visible_shadow=False
+
+def stitches(y,xmin,xmax,z,thread='#BCAC8E',step=5):
+    for xx in range(int(xmin),int(xmax),step):
+        line([(xx,y-.7,z),(xx+step*.55,y+.35,z+.15)],.16,thread,'fabric')
 def cup(x,y,z,r,color='#EEE3CE'):
     # ceramic cup with separate coffee surface and handle
     bpy.ops.mesh.primitive_torus_add(major_radius=r*S,minor_radius=2.4*S,major_segments=64,minor_segments=12,location=vec((x,y,z+43)));assign(bpy.context.object,mat(color,'ceramic'))
@@ -131,7 +249,7 @@ def reset():
     materials={}
 def make_scene(data):
     global S
-    ident=data['id'];output=data.get('output',ident);p=data['params'];parts=data['parts'];dim=data['bounds']['size'];W,D,H=dim;M=max(dim)
+    ident=data['id'];output=data.get('output',ident);seed=int.from_bytes(hashlib.sha256(output.encode()).digest()[:4],'little');rng=random.Random(seed);p=data['params'];parts=data['parts'];dim=data['bounds']['size'];W,D,H=dim;M=max(dim)
     S=2.5/M
     # Import the exact STLs. Parts in print layout are positioned in their
     # designed installed location; the original files are never edited.
@@ -190,27 +308,91 @@ def make_scene(data):
     x,y,z=center;w,d,h=size
     # Material and camera intent, specific to the use case.
     ground='#CAB49A';kind='wood';wallcolor='#E9E1D6';direction=Vector((.8,-1.4,1.3));look=Vector(center);frame=max(w,d,h)*1.55
-    backdrop=True
+    backdrop=True;focus_objects=product
     if ident in ['plate','egypt_plate','uae_plate','bahrain_plate','qatar_plate','kuwait_plate','jordan_plate','keychain','dual']:
-        ground='#A88D6E' if ident in ['keychain','dual'] else '#424A50';kind='wood' if ident in ['keychain','dual'] else 'rubber';backdrop=False
+        # Country/preset-specific editorial scene. Scene layout differs in
+        # key brand, key angle, physical setting, finish and camera.
+        profiles={
+          'plate':('Toyota',0,'leather',-18,1.0),
+          'egypt_plate':('BMW',1,'stone',14,-.8),
+          'uae_plate':('Mercedes',2,'cognac',-32,.75),
+          'bahrain_plate':('Audi',3,'wood',25,-1.0),
+          'qatar_plate':('Lexus',4,'fabric',-6,1.3),
+          'kuwait_plate':('NISSAN',2,'concrete',18,.90),
+          'jordan_plate':('KIA',3,'cognac',-12,-1.1),
+          'keychain':('FORD',4,'wood',23,.85),
+          'dual':('LAND ROVER',1,'stone',-25,-1.1)}
+        mark,style,surface,turn,twist=profiles[ident]
+        if '--' in output:
+            marks=['BMW','Toyota','Audi','Mercedes','Lexus','NISSAN','KIA','FORD','LAND ROVER']
+            mark=marks[(seed//19)%len(marks)];style=(style+seed%4+1)%5
+            surface=['stone','wood','leather','cognac','fabric','concrete'][(seed//31)%6]
+            turn=turn+(-39+seed%79);twist=(-1 if seed%2 else 1)*(.70+(seed%8)*.13)
+        backdrop=False
         if ident in ['keychain','dual']:
-            hx= -p['width']/2+p['height']/2 if ident=='keychain' else p['tag_width']/2+2;side=-1 if ident=='keychain' else 1
+            hx= -p['width']/2+p['height']/2 if ident=='keychain' else p['tag_width']/2+2
+            side=-1 if ident=='keychain' else 1
         else:hx=lo.x+p['keychain_hole_d']/2+2.4;side=-1
-        keyset((hx,0,1.5),side,M)
-        look.x+=side*22;look.y-=6;frame=w+90;direction=Vector((.28,-.62,1.9))
-        # car-key scene rests on a textured console mat/fabric
-        floor_z=-4.1
-        box((look.x,look.y,-2),(frame*1.65,frame*1.3,4),'#505B62' if kind=='rubber' else '#BAA188',kind,8)
+        accessories=keyset((hx,0,1.5),side,M,mark,style,twist)
+        bpy.context.view_layer.update()
+        transform_group(product+accessories,turn)
+        bpy.context.view_layer.update()
+        pts=[o.matrix_world@Vector(c)/S for o in product+accessories for c in o.bound_box]
+        pmin=Vector([min(v[i] for v in pts) for i in range(3)]);pmax=Vector([max(v[i] for v in pts) for i in range(3)])
+        look=(pmin+pmax)/2;look.z=4
+        frame=max((pmax-pmin).x,(pmax-pmin).y*1.2)*1.17
+        direction=Vector((-.48+.20*(seed%5),-.74-.16*(seed%4),.95+.47*(seed%4)))
+        focus_objects=product+accessories
+        ground='#544D48';kind='photo:'+surface
+        if surface in ['leather','fabric','cognac']:
+            # Seat seam and edge of padded console; stitched on opposite sides
+            # of the keyset, never occluding the exact plate artwork.
+            fy=pmin.y-12;fx=pmax.x+13
+            basecolor={'leather':'#1A1B1C','fabric':'#2B2D31','cognac':'#91542D'}[surface]
+            line([(pmin.x-80,fy,0.1),(pmin.x,fy+.5,.1),(pmax.x+20,fy+2,.1),(pmax.x+75,fy+8,.1)],.75,basecolor,'rubber')
+            stitches(fy+2,pmin.x-75,pmax.x+80,.20,'#BD9B6F' if surface=='cognac' else '#767C7D',5)
+            if surface=='leather':
+                # Chrome surround, cupholder and black liner in the distance.
+                rr=min(frame*.18,35);cx=look.x+frame*.42;cy=pmax.y+rr+7
+                cyl((cx,cy,.05),rr*2.2,.8,'#161A1D','rubber')
+                ring((cx,cy,.5),rr,1.25,'#969EA4');ring((cx,cy,.2),rr*.86,.50,'#272A2D',kind='rubber')
+            if surface=='cognac':
+                # Padded stitched leather edge adds depth and context.
+                box((look.x,pmax.y+30,4),(frame*1.8,20,9),'#774221','photo:cognac',6)
+                stitches(pmax.y+22,look.x-frame,look.x+frame,8,'#D7AE79',6)
+        elif surface=='wood':
+            # Corner of a real folded leather wallet with edge stitching.
+            wx=pmax.x+33;wy=pmax.y-4
+            ob=box((wx,wy,5),(61,84,10),'#74442F','photo:cognac',4,rot=(0,0,-18))
+            box((wx-4,wy,9.5),(53,72,1.4),'#5E3222','photo:cognac',2,rot=(0,0,-18))
+        elif surface=='stone':
+            # A pair of metal-rimmed sunglasses sits casually beyond the keys.
+            sx=pmax.x+13;sy=pmax.y+26
+            for off in [-22,22]:
+                o=ellipsoid((sx+off,sy,3),(39,25,3),'#374044','screen')
+                r=ring((sx+off,sy,4.5),1,.035,'#B5A77F');r.scale.x=20;r.scale.y=13
+            rod((sx-4,sy,4),(sx+4,sy,4),1.8,'#B5A77F')
+            for off in [-1,1]:line([(sx+off*42,sy,4),(sx+off*46,sy+26,4),(sx+off*37,sy+57,4)],.85,'#2A2A2A','rubber')
+        else:
+            line([(pmin.x-25,pmax.y+25,.3),(look.x,pmax.y+21,.3),(pmax.x+30,pmax.y+33,.3)],.4,'#878583','rubber')
     elif ident in ['parking','flip_parking']:
         ground='#272D30';kind='rubber';wallcolor='#A0B4BD';backdrop=False
         # dashboard top, seam, windscreen and ventilation grille behind display
         floor_z=-10
-        box((x,y+M*.12,-4),(M*2.7,M*1.6,8),'#4B5357','rubber',12)
+        box((x,y+M*.12,-4),(M*2.7,M*1.6,8),'#4B5357','photo:leather' if ident=='parking' else 'photo:cognac',12)
+        stitches(y-M*.29,x-M*1.3,x+M*1.3,.2,'#777775' if ident=='parking' else '#D5B291',5)
         box((x,y+M*.52,12),(M*2.5,16,35),'#333A3D','rubber',7)
-        box((x,y+M*.76,55),(M*2.5,4,95),'#B8CCD2','screen',2,rot=(-22,0,0))
-        for i in range(10):box((x+(i-4.5)*M*.08,y+M*.44,1.2),(M*.055,14,2),'#151C21','rubber',2)
-        ring((x-M*.63,y-M*.42,-M*.15),M*.30,M*.035,'#242B30',(70,0,0),'rubber')
-        frame=M*1.65;direction=Vector((.25,-1.35,.80 if ident=='parking' else 1.7));look.z+=M*.045
+        # The windshield looks out onto an actual photographic streetscape.
+        scenic_backdrop(x,y+M*1.30,M*.48,M*3.7,M*1.65,mirror=bool(seed%2))
+        # Recessed demister vent grille, metallic detail and curved dashboard.
+        box((x,y+M*.46,.25),(M*1.01,M*.15,.7),'#171A1C','rubber',1.8)
+        for i in range(15):box((x+(i-7)*M*.064,y+M*.46,.65),(M*.031,M*.13,1.1),'#363A3C','rubber',.5)
+        box((x,y+M*.56,13),(M*2.5,3,2),'#8C9398','metal',.7)
+        if ident=='parking':
+            # small cropped edge of the instrument cluster, not an invented
+            # object standing on the dashboard.
+            box((x-M*.92,y-M*.40,-9),(M*.47,M*.45,16),'#292C30','photo:leather',11)
+        frame=M*1.65;direction=Vector(((-.25 if seed%2 else .40),-1.35,.80 if ident=='parking' else 1.3));look.z+=M*.045
     elif ident=='topper':
         # Printed sticks are inserted into a celebration cake, lettering above icing.
         cake_top=lo.z+45;cyl((x,0,cake_top/2),M*1.36,cake_top,'#FFF2DD','ceramic')
@@ -254,8 +436,49 @@ def make_scene(data):
             # Plaque leans on a small café countertop display easel/stand.
             box((x,y+10,5),(w*.70,22,10),'#9A745B','wood',2);cup(x+w*.65,y+25,0,26);frame=M*1.7
         else:
-            book(x+M*.59,y+M*.31,0,M*.43,M*.38,M*.055,'#647D7C');book(x+M*.59,y+M*.31,M*.055,M*.39,M*.35,M*.05,'#D7C5AD');plant(x-M*.62,y+M*.42,0,M*.16)
-            pen((x-M*.53,y-M*.2,2),(x-M*.34,y-M*.48,2))
+            # Distinct editorial settings: professional desk, living room,
+            # bookshelf or gift display; never the same props for every name.
+            if ident=='desk_sign':
+                # A keyboard edge at the back of a work desk and a pen beside it.
+                kx=x+M*.40;ky=y+M*.51
+                box((kx,ky,5),(M*1.05,M*.36,9),'#26292D','plastic',2)
+                for i in range(11):
+                    for j in range(3):box((kx+(i-5)*M*.087,ky+(j-1)*M*.097,10),(M*.075,M*.081,2.3),'#40454B','rubber',1.1)
+                pen((x-M*.6,y-M*.25,3),(x-M*.30,y-M*.44,3),'#3A4144')
+                wallcolor='#CACBCC'
+            elif ident in ('lab_sweep','monogram','name'):
+                # Contemporary home shelf: ceramic vase with a few stems,
+                # small framed print/books at different ends of the shelf.
+                side=1 if seed%2==0 else -1
+                vx=x+side*M*.66;vy=y+M*.40
+                cyl((vx,vy,M*.15),M*.20,M*.30,'#D8C7B4','ceramic')
+                ring((vx,vy,M*.30),M*.072,M*.012,'#EBDBC5',kind='ceramic')
+                for j in range(5):
+                    a=j*2.4;tip=(vx+M*.13*cos(a),vy+M*.09*sin(a),M*(.52+j*.025))
+                    rod((vx,vy,M*.23),tip,M*.008,'#74805A','plastic')
+                    leaf=ellipsoid(tip,(M*.06,M*.035,M*.15),'#6D7E58');leaf.rotation_euler=(radians(j*9),radians(j*19),a)
+                bx=x-side*M*.70
+                box((bx,y+M*.48,M*.31),(M*.42,M*.04,M*.62),'#7C5C47','photo:wood',1.5)
+                box((bx,y+M*.45,M*.31),(M*.36,.7,M*.55),'#ECE4D6','paper',.5)
+                box((bx,y+M*.445,M*.31),(M*.16,.3,M*.28),'#D1A28E','paper',.4)
+                wallcolor=['#E8E4DC','#D1D9D5','#D7CEC1'][seed%3]
+            elif ident in ('lab_crazy','standalone_name'):
+                # Personal study table, stacked notebooks and a pencil.
+                bx=x+M*.65
+                book(bx,y+M*.23,0,M*.43,M*.48,M*.05,'#75909C')
+                book(bx,y+M*.24,M*.05,M*.38,M*.42,M*.05,'#B56D50')
+                pen((x-M*.65,y-M*.30,3),(x-M*.42,y-M*.50,3),'#D39B41')
+                wallcolor='#DDDACF'
+            elif ident=='lab_voice':
+                # Gift photo: handwritten card and folded ribbon beside plaque.
+                box((x+M*.67,y-M*.20,2),(M*.35,M*.40,3),'#C7A47F','paper',.7,rot=(0,0,-15))
+                line([(x+M*.55,y-M*.38,4),(x+M*.70,y-M*.29,7),(x+M*.69,y-M*.18,5),(x+M*.76,y-M*.28,5)],M*.009,'#B98B64','fabric')
+                wallcolor='#EAD9D2'
+            else:
+                # Illuminated display on a dim bedside cabinet.
+                bx=x+M*.68;by=y+M*.35
+                book(bx,by,0,M*.44,M*.45,M*.08,'#5C626B')
+                cyl((x-M*.65,y+M*.45,M*.08),M*.23,M*.16,'#B59471','ceramic')
             if ident in ('lightbox','lithophane'):ground='#615B5D';wallcolor='#54575D'
             if ident=='lithophane':
                 box((x,y+7,5),(w*.85,25,10),'#7B6B58','wood',2)
@@ -446,28 +669,36 @@ def make_scene(data):
         wy=(hi.y+.08 if wall else y+M*1.05)
         if ident=='lab_shadow':wy=hi.y+M*.55
         box((x,wy+2,z+M*.4),(M*7,4,M*5),wallcolor,'paper',0)
+    if kind=='wood' and ident not in ('lab_shadow','lightbox','lithophane','ramadan_lantern'):
+        kind='photo:'+(['wood','stone','concrete'][seed%3])
+    elif kind=='fabric':kind='photo:'+('fabric' if seed%2 else 'cognac')
     box((look.x,look.y,floor_z-3),(max(frame,M)*6,max(frame,M)*6,6),ground,kind,0)
     # Studio-grade softbox lighting from three directions. Render an
     # illustrative scene rather than claiming a photograph of a real print.
-    scene=bpy.context.scene;scene.render.engine=os.environ.get('D3_ACTION_ENGINE','CYCLES');scene.cycles.samples=int(os.environ.get('D3_ACTION_SAMPLES','16'));scene.cycles.use_denoising=False;scene.cycles.max_bounces=4;scene.cycles.diffuse_bounces=2;scene.cycles.glossy_bounces=2
-    scene.world.color=(.22,.22,.22);scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.52,.57,.64,1);scene.world.node_tree.nodes['Background'].inputs[1].default_value=.64
+    scene=bpy.context.scene;scene.render.engine=os.environ.get('D3_ACTION_ENGINE','CYCLES');scene.cycles.samples=int(os.environ.get('D3_ACTION_SAMPLES','32'));scene.cycles.use_denoising=False;scene.cycles.use_adaptive_sampling=True;scene.cycles.adaptive_threshold=.07;scene.cycles.adaptive_min_samples=8;scene.cycles.max_bounces=4;scene.cycles.diffuse_bounces=3;scene.cycles.glossy_bounces=3
+    scene.world.color=(.22,.22,.22);scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.52,.57,.64,1);scene.world.node_tree.nodes['Background'].inputs[1].default_value=.35
     target=vec(look)
-    for name,offset,power,sz,col in [('Window',(-3.6,-4.5,6.7),720,5.0,(1,.91,.78)),('Fill',(4.2,-1.5,3.4),340,4.0,(.83,.91,1)),('Rim',(1.0,5.5,5.9),500,3.5,(1,.94,.84))]:
+    sign=-1 if seed%2 else 1
+    for name,offset,power,sz,col in [('Window',(sign*3.0,-3.0,5.8),1050,3.0+(seed%3)*.45,(1,.94,.87)),('Fill',(-sign*4.2,-1.5,3.4),140,4.0,(.82,.90,1)),('Rim',(1.0,5.5,5.9),380,2.8,(1,.92,.79))]:
         if ident in ['ramadan_lantern','lightbox','lithophane']:power*=.5
         if ident=='lab_shadow':power*=.13
         bpy.ops.object.light_add(type='AREA',location=target+Vector(offset));a=bpy.context.object;a.name=name;a.data.energy=power;a.data.shape='DISK';a.data.size=sz;a.data.color=col;a.rotation_euler=(target-a.location).to_track_quat('-Z','Y').to_euler()
     direction.normalize()
     bpy.context.view_layer.update()
-    projected=[(-direction).to_track_quat('-Z','Y').inverted()@(o.matrix_world@Vector(c)-target) for o in product for c in o.bound_box]
+    projected=[(-direction).to_track_quat('-Z','Y').inverted()@(o.matrix_world@Vector(c)-target) for o in focus_objects for c in o.bound_box]
     frame=max(frame,2*max(abs(v.x) for v in projected)/S*1.06,2*max(abs(v.y) for v in projected)/S*4/3*1.06)
-    bpy.ops.object.camera_add(location=target+direction*7.5)
-    cam=bpy.context.object;cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler();cam.data.type='ORTHO';cam.data.ortho_scale=frame*S
-    scene.camera=cam;scene.render.resolution_x=640;scene.render.resolution_y=480;scene.render.resolution_percentage=100
-    scene.view_settings.view_transform='AgX';scene.render.image_settings.file_format='PNG';scene.render.filepath=str(root/(output+'-action.png'))
+    # Perspective photography, subtle depth-of-field kept on the actual model.
+    lens=58 if len(focus_objects)>len(product) else 54+(seed%4)*5
+    dist=frame*S*lens/36*1.08
+    bpy.ops.object.camera_add(location=target+direction*dist)
+    cam=bpy.context.object;cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler();cam.data.type='PERSP';cam.data.lens=lens;cam.data.sensor_width=36
+    cam.data.dof.use_dof=True;cam.data.dof.focus_distance=dist;cam.data.dof.aperture_fstop=6.3 if len(focus_objects)>len(product) else 5.6
+    scene.camera=cam;scene.render.resolution_x=int(os.environ.get("D3_ACTION_WIDTH","640"));scene.render.resolution_y=scene.render.resolution_x*3//4;scene.render.resolution_percentage=100
+    scene.view_settings.view_transform='AgX';scene.view_settings.look='AgX - Medium High Contrast';scene.render.image_settings.file_format='PNG';scene.render.filepath=str(root/(output+'-action.png'))
     bpy.ops.render.render(write_still=True)
     print('ACTION OK',output,flush=True)
 failures=[]
-for file in sorted(root.glob('*.json'),key=lambda f:(0 if f.stem in ('plate','parking','flip_parking','keychain','phone_stand') else 1,f.stem)):
+for file in sorted(root.glob('*.json'),key=lambda f:(0 if f.stem in ('plate','parking','flip_parking','keychain','phone_stand') else 1 if '--' not in f.stem else 2,f.stem)):
     if file.stem.endswith('audit-report') or selected and file.stem not in selected:continue
     if (root/(file.stem+'-action.png')).exists() and os.environ.get('D3_ACTION_OVERWRITE')!='1':continue
     try:

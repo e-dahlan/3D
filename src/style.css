@@ -296,8 +296,10 @@ html[dir=rtl] :is(.folder-chevron,.folder-breadcrumb>svg){transform:scaleX(-1)}
 .library-folder .folder-preview img.model-primary,.library-folder .folder-preview img.model-action{transition:opacity .22s ease;transform:none}
 .library-card .photo-open img.model-action,.library-folder .folder-preview img.model-action{opacity:0;object-fit:contain;pointer-events:none;z-index:1}
 @media (hover:hover) and (pointer:fine){
-  .library-card:hover .photo-open img.model-action:not([hidden]),.library-folder:hover .folder-preview img.model-action:not([hidden]){opacity:1}
-  .library-card:has(.model-action:not([hidden])):hover .model-primary,.library-folder:has(.model-action:not([hidden])):hover .model-primary{opacity:0}
+  .library-card:hover .photo-open img.model-action[data-loaded="true"]:not([hidden]),.library-folder:hover .folder-preview img.model-action[data-loaded="true"]:not([hidden]){opacity:1}
+  .library-card:has(.model-action[data-loaded="true"]:not([hidden])):hover .model-primary,.library-folder:has(.model-action[data-loaded="true"]:not([hidden])):hover .model-primary{opacity:0}
   .library-card .photo-open img.model-action,.library-folder .folder-preview img.model-action{background:#484745}
 }
 @media(prefers-reduced-motion:reduce){.library-card .photo-open img,.library-folder .folder-preview img{transition:none!important}}
+
+.library-card .shape-count,.library-folder .folder-badge{z-index:2}

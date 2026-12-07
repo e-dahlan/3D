@@ -356,7 +356,16 @@ The library opens with ten use-based folders. Vehicle plates retain seven indepe
 Each parametric model has a contextual usage render generated from its production
 OpenSCAD geometry. Alternate gallery presets use their matching geometry and usage
 scene. Surroundings, keys, tools and other props are illustrative, not downloadable
-model components. Separate model-only images remain available.
+model components. The model-only render is the default catalog image; desktop hover reveals the
+usage image without separate display controls. On touch devices, the existing
+expanded gallery shows every angle and usage shot.
+
+Scene materials use generated photographic surface textures under
+`scripts/action-textures`. Vehicle scenes use different illustrative key fob
+profiles, finishes, backgrounds, accessory arrangements and perspectives.
+Vehicle brands in the scenes are illustrative accessories and do not indicate
+endorsement or affiliation. The street backdrop is generated, not a photograph
+of an identified location.
 
 To reproduce the audit and usage images (Node.js, Blender 4.3+ and Python Pillow):
 

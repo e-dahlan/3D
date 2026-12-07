@@ -3,11 +3,11 @@ import {Box,Search,ArrowUpRight,Printer,Lock,ChevronRight,ChevronLeft,Expand,Ima
 import {catalog} from './models/catalog.js';
 import {buildLibrary,librarySections,featuredIds,filterLibrary,libraryId,variantLabel,sectionFor,normalizeFavorites,displayTitle} from './models/library.js';
 import {stylesFor,actionPhotoForPreset} from './models/visual-styles.js';
-const url=path=>new URL(import.meta.env.BASE_URL+path,location.href).href;
+const url=path=>{const u=new URL(import.meta.env.BASE_URL+path,location.href);if(path.startsWith('actions/'))u.searchParams.set('v','20261207-photo2');return u.href;};
 export const photosOf=m=>[...new Set([...(m.photos?.length?m.photos:m.thumbnail?[m.thumbnail]:[]),...(m.actionPhoto?[m.actionPhoto]:[])])];
 const angleName=(i,t,m)=>photosOf(m)[i]===m.actionPhoto?t.actionImage:t[m?.photoKinds?.[i]]||[t.anglePerspective,t.angleFront,t.angleAlternate][i]||t.photo+' '+(i+1);
 const titleOf=(m,lang)=>displayTitle(m,lang);
-function Photo({path,alt,lazy=true,className=''}){return path?<img className={className} loading={lazy?'lazy':'eager'} decoding="async" src={url(path)} alt={alt} onError={e=>{e.currentTarget.hidden=true}}/>:<Box size={52} className="fallback-art"/>}
+function Photo({path,alt,lazy=true,className=''}){return path?<img className={className} loading={lazy?'lazy':'eager'} decoding="async" src={url(path)} alt={alt} onLoad={e=>{e.currentTarget.dataset.loaded="true"}} onError={e=>{e.currentTarget.hidden=true}}/>:<Box size={52} className="fallback-art"/>}
 function AngleStrip({model,angle,setAngle,t,lang,large=false}){
  const photos=photosOf(model);
  if(photos.length<2)return null;
