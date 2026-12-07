@@ -4,9 +4,10 @@ import fs from 'node:fs';
 import JSZip from 'jszip';
 import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
 import {defaults,partsOf,parseCustomizer} from '../src/lib/parser.js';
-import {LAB_IDS,LAB_MECHANICAL,crazyBlocks,decodeCrazyLayout,illusionPairs,shapedTextBlocks,normalizeSecret,wheelLetters,familyNodes,audioAmplitudes,decodeAudioData,mazeData,decodeMapData,demoMapData} from '../src/lib/lab-data.js';
+import {LAB_IDS,LAB_MECHANICAL,crazyBlocks,decodeCrazyLayout,illusionPairs,shapedTextBlocks,normalizeSecret,wheelLetters,familyNodes,audioAmplitudes,decodeAudioData,mazeData,decodeMapData,demoMapData,mapExportCredits} from '../src/lib/lab-data.js';
 import {mercator,unmercator,footprints,areaBounds} from '../src/lib/lab-map.js';
 import {bounds,indexedMesh,makePrintPlan,exportThreeMF,stlFromPrintPlan} from '../src/lib/three-mf.js';
+import {binarySTL} from '../src/lib/mesh.js';
 import {settingsHash,readHashSettings,cleanSettings} from '../src/lib/design-settings.js';
 const fontData=Object.fromEntries(fonts.map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')]));
 const source=id=>fs.readFileSync('src/models/'+id+'.scad','utf8');
@@ -89,4 +90,15 @@ test('New text artworks are distinct, watertight and grow with font controls',as
   const ar=id==='lab_sweep'?{label:'إدريس',caption:'دحلان'}:id==='lab_illusion'?{label:'دحلان',second_text:'إدريس'}:{label:'دحلان',crazy_icon:'none',connect_art:true};
   const arabic=await compile(prepareSource(s,{...p,...ar}),fontData);assert.ok(stats(arabic).closed,id+' Arabic mesh closed');
  }
+});
+
+
+test('Location source credits remain in exports without appearing in printable geometry',async()=>{
+ const id='lab_map',s=source(id),map_data=JSON.stringify({...demoMapData(),source:'OpenStreetMap / Open-Meteo',elevationAvailable:true}),params={...defaults(s),map_data};
+ const code=prepareSource(s,{...params,export_part:'map_text'});assert.ok(!code.includes('map_attribution'));assert.ok(!code.includes('© OSM'));
+ const actual=await compile(code,fontData);const demo=await compile(prepareSource(s,{...params,map_data:'',export_part:'map_text'}),fontData);assert.deepEqual(new Uint8Array(actual),new Uint8Array(demo));
+ const header=mapExportCredits(params);assert.ok(header.includes('openstreetmap.org/copyright'));assert.ok(header.includes('Copernicus DEM'));assert.equal(mapExportCredits({map_data:''}),'');
+ const stl=binarySTL(actual,header);assert.ok(new TextDecoder().decode(new Uint8Array(stl.buffer,stl.byteOffset,80)).includes('openstreetmap.org/copyright'));
+ const zip=await JSZip.loadAsync(await exportThreeMF({model:id,params,meshes:[{part:'map_text',buffer:actual}],groups:[[{part:'map_text',buffer:actual}]],bed}));
+ assert.match(await zip.file('3D/3dmodel.model').async('string'),/Map data: OpenStreetMap contributors; openstreetmap.org\/copyright/);
 });

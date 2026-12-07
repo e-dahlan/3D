@@ -6,9 +6,9 @@ export function meshFrom(buffer,part,color){
   const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:0.62,metalness:0.04}));
   mesh.name=part;return mesh;
 }
-export function binarySTL(buffer){
+export function binarySTL(buffer,header=""){
   const mesh=meshFrom(buffer,'export','#fff');
-  try{return new STLExporter().parse(mesh,{binary:true});}finally{mesh.geometry.dispose();mesh.material.dispose();}
+  try{const result=new STLExporter().parse(mesh,{binary:true});if(header){const bytes=new Uint8Array(result.buffer,result.byteOffset,80);bytes.fill(0);bytes.set(new TextEncoder().encode(header).subarray(0,80));}return result;}finally{mesh.geometry.dispose();mesh.material.dispose();}
 }
 export function dispose(mesh){mesh.geometry?.dispose();mesh.material?.map?.dispose();mesh.material?.dispose();}
 // Compute exact full-assembly dimensions even if WebGL is unavailable or a part is hidden.

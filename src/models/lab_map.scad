@@ -21,7 +21,7 @@ $fn=36; map_w=width-12; frame_h=width+22; map_y=10; tile_start=thickness-1.2; d=
 function z(i,j)=tile_start+2+elevations[j][i]*terrain_height;
 module rr(w,h,r){hull()for(x=[-w/2+r,w/2-r],y=[-h/2+r,h/2-r])translate([x,y])circle(r=r);}
 module d3_fit(v,f,s,w,h,dir="rtl"){m=textmetrics(v,size=s,font=f,direction=dir);k=min(1,w/max(.01,m.size.x),h/max(.01,m.size.y));scale(k)translate([-m.position.x-m.size.x/2,-m.position.y-m.size.y/2])text(v,size=s,font=f,direction=dir);}
-module wording(){translate([0,-width/2+2.8])d3_fit(label,font_name,9,width-15,9,"rtl");translate([0,-width/2-5.3])d3_fit(caption,font_name,6,width-15,6,"rtl");if(len(map_attribution)>0)translate([0,-width/2-9.1])d3_fit(map_attribution,"Liberation Sans",2.6,width-10,2.8,"ltr");}
+module wording(){translate([0,-width/2+2.8])d3_fit(label,font_name,9,width-15,9,"rtl");translate([0,-width/2-5.3])d3_fit(caption,font_name,6,width-15,6,"rtl");}
 module relief(){
  n=grid*grid; step=map_w/(grid-1);
  points=concat([for(j=[0:grid-1],i=[0:grid-1])[-map_w/2+i*step,-map_w/2+j*step,tile_start]],

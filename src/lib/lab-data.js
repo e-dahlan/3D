@@ -132,6 +132,12 @@ export function derivedLabData(source,p){
  else if(source.includes('messages=[')){const messages=petalMessages(p.petal_messages);strings=messages;code='messages='+JSON.stringify(messages)+';';}
  else if(source.includes('amplitudes=[')){const amplitudes=decodeAudioData(p.audio_data)||demoAmplitudes();let qr=[];if(String(p.audio_link||'').trim()){if(!/^https?:\/\//i.test(p.audio_link))throw Error('QR link must begin with https:// or http://');qr=encodeQR(p.audio_link); }code='amplitudes='+JSON.stringify(amplitudes)+'; qr_matrix='+JSON.stringify(qr)+';';}
  else if(source.includes('maze_path=')){const {points,decoys}=mazeData(p);code='maze_path='+JSON.stringify(points)+'; maze_decoys='+JSON.stringify(decoys)+';';}
- else if(source.includes('elevations=[')){const {elevations,buildings,source:mapSource}=mapDataWithTerrain(p);code='elevations='+JSON.stringify(elevations)+'; buildings='+JSON.stringify(buildings)+'; map_attribution='+JSON.stringify(mapSource==='demo'?'':'© OSM · DEM')+';';}
+ else if(source.includes('elevations=[')){const {elevations,buildings}=mapDataWithTerrain(p);code='elevations='+JSON.stringify(elevations)+'; buildings='+JSON.stringify(buildings)+';';}
  return {code,strings};
+}
+
+// Geographic credits travel with exports without becoming printable lettering.
+export function mapExportCredits(params={}){
+ const d=decodeMapData(params.map_data);if(!d||d.source==='demo')return '';
+ return 'OpenStreetMap contributors; openstreetmap.org/copyright'+(d.elevationAvailable?'; Open-Meteo/Copernicus DEM':'');
 }

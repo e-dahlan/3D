@@ -5,7 +5,7 @@ import Gallery,{readList} from './Gallery.jsx';
 import NameStudio from './NameStudio.jsx';
 import PrintTools from './PrintTools.jsx';
 import LabTools from './LabTools.jsx';
-import {LAB_IDS,LAB_MECHANICAL,normalizeSecret,familyNodes} from './lib/lab-data.js';
+import {LAB_IDS,LAB_MECHANICAL,normalizeSecret,familyNodes,mapExportCredits} from './lib/lab-data.js';
 import {imageModels,imageGrid,decodeGrid} from './lib/image-models.js';
 import {fittedModels,fitClearance} from './lib/assembly-fit.js';
 import {batchField} from './models/name-studio.js';
@@ -188,7 +188,7 @@ export default function App(){
     try{
       if(multi){const file=await exportThreeMF({model,params,meshes:exact,colors:colorMap,bed,name:selected.en,partLabel,printMode:effectivePrintMode,groups:printPlan});if(key!==latest.current)throw new Error('cancelled');download(file,base+(effectivePrintMode==='separate'?'-by-color':'')+'.3mf','model/3mf');}
       else if(LAB_MECHANICAL.has(model)){download(stlFromPrintPlan(printPlan,bed),base+'.stl','model/stl');}
-      else{const unified=parts.length?await run(exportJob,['unified'],setProgress):exact;if(key!==latest.current)throw new Error('cancelled');download(binarySTL(unified[0].buffer).buffer,base+'.stl','model/stl');}
+      else{const unified=parts.length?await run(exportJob,['unified'],setProgress):exact;if(key!==latest.current)throw new Error('cancelled');download(binarySTL(unified[0].buffer,model==='lab_map'?mapExportCredits(params):'').buffer,base+'.stl','model/stl');}
       toastMessage(t.success);
     }catch(e){if(e.message!=='cancelled'){setErr(e.message);toastMessage(t.failed);setShowLog(true);}}
     finally{setBusy(false);}

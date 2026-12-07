@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import {meshDimensions} from './mesh.js';
-import {LAB_MECHANICAL} from './lab-data.js';
+import {LAB_MECHANICAL,mapExportCredits} from './lab-data.js';
 import {isAlternateAssembly} from './parser.js';
 
 // Assembled printing preserves aligned volumes. Explicit color separation
@@ -264,8 +264,9 @@ export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,2
  });
  // Application compatibility identifier activates the Bambu project loader;
  // actual generator is explicitly identified by Designer and Title.
+ const credits=model==='lab_map'?mapExportCredits(params):'';
  const root=xml+'<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">'+
- '<metadata name="Application">BambuStudio-01.09.07.52</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><metadata name="Designer">DAHLAN 3D</metadata><metadata name="Title">'+esc(name)+'</metadata><metadata name="Description">Created by DAHLAN 3D. Unsliced print project; verify your printer and filament profiles before slicing.</metadata><resources>'+resources.join('')+'</resources><build>'+builds.join('')+'</build></model>';
+ '<metadata name="Application">BambuStudio-01.09.07.52</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><metadata name="Designer">DAHLAN 3D</metadata><metadata name="Title">'+esc(name)+'</metadata><metadata name="Description">Created by DAHLAN 3D. Unsliced print project; verify your printer and filament profiles before slicing.'+(credits?' Map data: '+esc(credits)+'.':'')+'</metadata><resources>'+resources.join('')+'</resources><build>'+builds.join('')+'</build></model>';
  const config=xml+'<config>'+objects.join('')+plates.join('')+'<assemble>'+assemblies.join('')+'</assemble></config>';
  // Minimal project settings retain plate dimensions and filament slots without
  // prescribing a real printer/nozzle choice or process/temperature profile.
