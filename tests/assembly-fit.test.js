@@ -96,3 +96,56 @@ test('thin bookmark and narrow organizer walls retain a socket floor; raised det
   assert.ok(volume(out[0].buffer)<volume(original[0].buffer),id+' cavity retained');
  }
 });
+
+test('curved sculpture has matching root and face sockets without overlap and fits three separate beds',async()=>{
+ for(const params of [{label:'STUDIO',caption:'DAHLAN'},{label:'خالد',caption:'دحلان',sweep_direction:'down',sweep_style:'pedestal',magnettype:'Cylinder8x3'}]){
+  const {p,out}=await mesh('lab_sweep',params),{out:original}=await mesh('lab_sweep',params,.15,false);
+  assert.equal(out.length,3);
+  assert.ok(out.every(m=>closed(m.buffer)),'closed fitted meshes');
+  const [base,body,face]=out;
+  assert.ok(volume(original[0].buffer)-volume(base.buffer)>1,'base has blind root recesses');
+  assert.ok(bounds([body]).min[2]<bounds([original[1]]).min[2]-.1,'root tongues project into base');
+  assert.ok(volume(face.buffer)-volume(original[2].buffer)>1,'face has insertion tongues');
+  for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length;j++){
+   const hit=await compile('intersection(){import("/a.stl");import("/b.stl");}',{},()=>{},true,{'a.stl':out[i].buffer,'b.stl':out[j].buffer});
+   assert.ok(!hit||volume(hit)<.015,'no collision: '+out[i].part+' / '+out[j].part+' ('+(hit?volume(hit):0)+')');
+  }
+  const before=bounds(original),after=bounds(out);
+  assert.ok(before.min.every((n,i)=>Math.abs(n-after.min[i])<.005)&&before.max.every((n,i)=>Math.abs(n-after.max[i])<.005),'exterior unchanged');
+  const colors={base:'#40322D',lettering:'#9E5832',caps:'#E5AD78'},bed=[220,215,245];
+  const groups=makePrintPlan('lab_sweep',p,out,{mode:'separate',colors,bed});
+  assert.equal(groups.length,3);
+  assert.ok(groups.every(g=>Math.abs(bounds(g).min[2])<.01),'all three beds grounded');
+  assert.ok(bounds(groups[2]).size[2]<p.letter_caps_thickness+1,'faces print flat with insertion tongue upward');
+  const zip=await JSZip.loadAsync(await exportThreeMF({model:'lab_sweep',params:p,meshes:out,groups,colors,bed,printMode:'separate'}));
+  assert.equal(((await zip.file('Metadata/model_settings.config').async('string')).match(/<plate>/g)||[]).length,3);
+ }
+});
+
+test('Saudi category color is entirely inside the front frame, and the white sidewall remains intact',async()=>{
+ const s=source('plate'),p=defaults(s);
+ for(const [plate_layout,plate_category] of [['Long_Euro','Commercial'],['Standard_Short','Public_Transport']]){
+  for(const custom_width_mm of [40,80,250]){
+   const params={...p,plate_layout,plate_category,size_preset:'Custom',custom_width_mm,keychain_mode:'None'};
+   const render=async (sc,part)=>await compile(prepareSource(sc,{...params,export_part:part}),data,()=>{},true);
+   const normal=await render(s,'White_Base'),strip=await render(s,'Strip_Color');
+   const b=bounds([{buffer:normal}]),c=bounds([{buffer:strip}]);
+   for(let i=0;i<2;i++){
+    assert.ok(c.min[i]>b.min[i]+.22,plate_layout+' inset min '+i);
+    assert.ok(c.max[i]<b.max[i]-.22,plate_layout+' inset max '+i);
+   }
+   assert.ok(c.min[2]>0,'strip is only inlaid near the face');
+   // Probe a perimeter band just inside the rectangular outline at the
+   // deepest recess, even using the maximum selectable clearance.
+   const fitted=assemblySource('plate',s,.4);
+   const scene=fitted.slice(0,fitted.lastIndexOf('if (terms_agreement == "Agree") {'));
+   const wallProbe=prepareSource(scene,params)+'\ntranslate([0,0,base_thickness-.09])linear_extrude(.04)scale([active_scale,active_scale])difference(){offset(r=-.035/active_scale)base_rect_2d();offset(r=-.09/active_scale)base_rect_2d();}';
+   const wall=await compile(wallProbe,data);
+   for(const sc of [s,fitted]){
+    const base=await render(sc,'White_Base');
+    const missing=await compile('difference(){import("/wall.stl");import("/base.stl");}',{},()=>{},true,{'wall.stl':wall,'base.stl':base});
+    assert.ok(!missing||volume(missing)<.002,plate_layout+' uninterrupted white sidewall');
+   }
+  }
+ }
+});

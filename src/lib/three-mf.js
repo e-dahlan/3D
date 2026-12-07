@@ -67,8 +67,9 @@ function rotatePrintX(mesh,angle){
 function sweepPrintOrientation(model,params,mesh){
  if(model!=='lab_sweep')return mesh;
  // The new face parts are already aligned with the original sculpture.
- // Flatten their rear bonding surface; preserve the base/body orientation.
- return {...mesh,printRotationX:mesh.part==='caps'&&params.part_to_generate!=='text_caps'?-(params.sweep_direction==='down'?-1:1)*Number(params.sweep_angle??65):0};
+ // Fitted caps are printed face-down with their insertion tongues up.
+ // Unfitted caps keep the original flat rear orientation.
+ return {...mesh,printRotationX:Number.isFinite(mesh.printRotationX)?mesh.printRotationX:mesh.part==='caps'&&params.part_to_generate!=='text_caps'?-(params.sweep_direction==='down'?-1:1)*Number(params.sweep_angle??65):0};
 }
 function colorClusters(mesh){
  const explicit=Number.isFinite(mesh.printRotationX);

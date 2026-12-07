@@ -131,15 +131,78 @@ function sweep_material(part)=
 module swept_above_base(){difference(){circular_letters();support_base();}}
 module letter_bodies(){difference(){swept_above_base();final_face_mask();}}
 module letter_faces(){intersection(){swept_above_base();final_face_mask();}}
+// Separate-color tooling. The shared fit adapter supplies d3_clearance;
+// normal AMS/CFS and the one-piece STL retain their original surfaces.
+sweep_fitted=!is_undef(d3_clearance);
+joint_clearance=is_undef(d3_clearance)?.15:d3_clearance;
+root_z=thickness+(sweep_style=="pedestal"?.9:0);
+// A blind root recess must not reach the underside engraving or magnet bores.
+root_depth=min(.8,thickness*.35,magnettype=="None"?.8:.34);
+axial_gap=min(.08,root_depth*.2);
+joint_eps=.05;
+module root_profile(){
+ offset(delta=-.035)
+  projection(cut=true)translate([0,0,-root_z-joint_eps])letter_bodies();
+}
+module root_socket(){
+ translate([0,0,root_z-root_depth])
+  linear_extrude(root_depth+2*joint_eps)offset(delta=joint_clearance)root_profile();
+}
+module root_tongue(){
+ // Restrict the insertion profile to the original body/base exterior.
+ intersection(){
+  translate([0,0,root_z-root_depth+axial_gap])
+   linear_extrude(root_depth-axial_gap+2*joint_eps)root_profile();
+  union(){support_base();letter_bodies();}
+ }
+}
+module cap_joint_frame(){
+ translate([0,pivot-sign*radius,thickness-.035])
+ rotate([sign*sweep_angle,0,0])translate([0,0,-cap_depth])children();
+}
+module inverse_cap_joint_frame(){
+ translate([0,0,cap_depth])rotate([-sign*sweep_angle,0,0])
+ translate([0,-pivot+sign*radius,-thickness+.035])children();
+}
+module cap_section(z){
+ projection(cut=true)translate([0,0,-z])inverse_cap_joint_frame()swept_above_base();
+}
+// The terminal tangent plane is the assembly interface. Use the actual
+// glyph sections through the entire insertion depth to avoid a side breakout.
+cap_joint_depth=min(.85,max(.08,(radius*sin(sweep_angle)-cap_depth)*.4));
+cap_axial_gap=min(.08,cap_joint_depth*.22);
+cap_wall=max(.10,min(.26,min([for(l=lines)l[1]])*.022));
+module cap_tongue_profile(){
+ offset(delta=-(joint_clearance+cap_wall))
+ intersection(){
+  cap_section(joint_eps);
+  cap_section(-cap_joint_depth/2);
+  cap_section(-cap_joint_depth-cap_axial_gap);
+ }
+}
+module cap_socket(){
+ cap_joint_frame()translate([0,0,-cap_joint_depth-cap_axial_gap])
+  linear_extrude(cap_joint_depth+cap_axial_gap+joint_eps)
+   offset(delta=joint_clearance)cap_tongue_profile();
+}
+module cap_tongue(){
+ cap_joint_frame()translate([0,0,-cap_joint_depth])
+  linear_extrude(cap_joint_depth+joint_eps*2)cap_tongue_profile();
+}
+module fitted_support_base(){difference(){support_base();root_socket();}}
+module fitted_letter_bodies(){
+ difference(){union(){letter_bodies();root_tongue();}cap_socket();}
+}
+module fitted_letter_faces(){union(){letter_faces();cap_tongue();}}
 if(part_to_generate=="text_caps"){
  // Keep the existing standalone flat cap generator available.
  if(export_part=="all"||export_part=="caps")
   color(caps_color)linear_extrude(letter_caps_thickness)glyphs();
 }
 else if(export_part=="all")union(){support_base();circular_letters();}
-else if(export_part=="base")color(sweep_material("base"))support_base();
-else if(export_part=="lettering")color(sweep_material("lettering"))letter_bodies();
-else if(export_part=="caps")color(sweep_material("caps"))letter_faces();
+else if(export_part=="base")color(sweep_material("base")){if(sweep_fitted)fitted_support_base();else support_base();}
+else if(export_part=="lettering")color(sweep_material("lettering")){if(sweep_fitted)fitted_letter_bodies();else letter_bodies();}
+else if(export_part=="caps")color(sweep_material("caps")){if(sweep_fitted)fitted_letter_faces();else letter_faces();}
 module rr(d,r){offset(r=r)offset(delta=-r)square(d,center=true);}
 module star2(n,R,r){polygon([for(i=[0:2*n-1])let(a=90+i*180/n,t=i%2==0?R:r)[t*cos(a),t*sin(a)]]);}
 module named_icon(kind){$fn=40;

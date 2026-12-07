@@ -7,12 +7,11 @@ export const fittedModels = new Set([
  'gridfinity','desk_sign','house_sign','national_address','qr_sign','luggage',
  'nozzle_organizer','screw_organizer','office_sign','name_magnet','lightbox',
  'flip_parking','plate','egypt_plate','uae_plate','bahrain_plate','qatar_plate',
- 'kuwait_plate','jordan_plate'
+ 'kuwait_plate','jordan_plate','lab_sweep'
 ]);
 export const existingFitModels = new Set(['electronics','silica','modular_drawer','wax_stamp','ramadan_lantern','lab_cryptex','lab_shadow','lab_family','lab_heritage','lab_rose','lab_voice','lab_maze','lab_map']);
-// Text sculpture parts retain their precise visible geometry: the aligned
-// face/body/base surfaces can be bonded when printed separately, not pocket-fitted.
-export const flatBondingModels = new Set(['lab_illusion','lab_sweep']);
+// The dual-view sculpture retains its flat bonding interface.
+export const flatBondingModels = new Set(['lab_illusion']);
 export const fitClearance = n => Number.isFinite(+n) ? Math.min(.4,Math.max(.05,+n)) : .15;
 const replace=(source,needle,value)=>{
  if(!source.includes(needle))throw Error('Assembly fit: source geometry marker missing: '+needle.slice(0,60));
@@ -75,6 +74,8 @@ export function assemblySource(model,source,clearance=.15){
  let s=source;
  if(!fittedModels.has(model))return s;
  switch(model){
+ case 'lab_sweep': // Native sweep joints use the actual cross sections and shared clearance.
+  break;
  case 'keychain':
   s=flatScene(s,'if(export_part=="all" || export_part=="part_1")',{base:'base();',art:`difference(){union(){if(border>0)difference(){outline(.5);outline(.5+border);}translate([label_x,0])ff_fit_label(label,font_name,text_size,safe_w,safe_h,direction="rtl" /* AUTO_DIRECTION */);}if(add_hole)translate([hole_x,0])circle(d=hole_diameter);}`,height:'raised_height',safe:'difference(){outline();if(add_hole)translate([hole_x,0])circle(d=hole_diameter);}'});
   break;
@@ -146,6 +147,7 @@ else if(export_part=="part_3")color(part_3_color)numbers();
 // Exact print-plane orientation of intentionally tilted/underside inserts.
 // No visual transformation in assembled preview; only in separate bed layout.
 export function fitPrintRotation(model,part,params){
+ if(model==='lab_sweep')return part==='caps'&&params.part_to_generate!=='text_caps'?180-(params.sweep_direction==='down'?-1:1)*Number(params.sweep_angle??65):0;
  if(model==='desk_sign'&&part==='part_2')return 110;
  if(model==='parking'&&part==='Raised_Text')return 112;
  if(model==='flip_parking'&&part==='part_3'&&params.privacy_mode)return 180;
