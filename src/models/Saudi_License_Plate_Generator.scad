@@ -622,10 +622,15 @@ module absher_emblem_3d() {
 
 if (terms_agreement == "Agree") {
     if (export_part == "All") {
-        color("#FFFFFF") white_base_3d();
-        color("#1A1A1A") black_details_3d();
-        color(strip_hex) category_strip_3d();
-        color(emblem_hex) absher_emblem_3d();
+        // A monochrome STL has no assembly interfaces: keep a solid plate
+        // underneath the raised relief, avoiding coplanar pocket seams.
+        union() {
+            linear_extrude(height = base_thickness, convexity = 10)
+                scale([active_scale, active_scale]) plate_outline_with_keychain_2d();
+            black_details_3d();
+            category_strip_3d();
+            absher_emblem_3d();
+        }
     } else if (export_part == "White_Base") {
         color("#FFFFFF") white_base_3d();
     } else if (export_part == "Black_Details") {

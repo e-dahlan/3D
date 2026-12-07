@@ -129,6 +129,7 @@ test('Saudi category color is entirely inside the front frame, and the white sid
    const params={...p,plate_layout,plate_category,size_preset:'Custom',custom_width_mm,keychain_mode:'None'};
    const render=async (sc,part)=>await compile(prepareSource(sc,{...params,export_part:part}),data,()=>{},true);
    const normal=await render(s,'White_Base'),strip=await render(s,'Strip_Color');
+   assert.ok(closed(await render(s,'All')),plate_layout+' solid unified STL');
    const b=bounds([{buffer:normal}]),c=bounds([{buffer:strip}]);
    for(let i=0;i<2;i++){
     assert.ok(c.min[i]>b.min[i]+.22,plate_layout+' inset min '+i);
