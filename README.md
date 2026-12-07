@@ -119,6 +119,22 @@ is adjustable on supported models and generated connectors. Material/cost
 and printability checks are geometric estimates, not a slicer or physical fit
 test. Verify the exported job with a slicer before printing.
 
+### Separate-color assembly
+
+Choosing **Separate by color** regenerates the actual receiving solids and
+inserts, not just their build-plate placement. Raised lettering, numbers,
+borders, QR/details, side-wall labels and inclined sign lettering receive
+matching recessed pockets and an insertion profile. Existing flush plate
+inlays receive adjustable pocket clearance. The default clearance is 0.15 mm
+per side (adjustable 0.05–0.40 mm); pocket depth is constrained by wall/base
+thickness, and thin rims keep an inset locating tongue. Existing lids, trays,
+and other mechanical fits retain their original geometry/clearance settings.
+The name and its dots stay on the same color bed. Tilted/front detail pieces
+are rotated onto their insertion backs for printing. AMS/CFS and unified STL
+retain the original geometry. Verify fit on a small sample and use adhesive
+where needed, especially for tiny lettering. The classified model list and
+regression tests in `tests/assembly-fit.test.js` cover every multi-part source.
+
 ## Owner: publish a new model
 
 ### Customizable SCAD generator

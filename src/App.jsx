@@ -5,6 +5,7 @@ import Gallery from './Gallery.jsx';
 import NameStudio from './NameStudio.jsx';
 import PrintTools from './PrintTools.jsx';
 import {imageModels,imageGrid,decodeGrid} from './lib/image-models.js';
+import {fittedModels,fitClearance} from './lib/assembly-fit.js';
 import {batchField} from './models/name-studio.js';
 import {cleanSettings,settingsHash,readHashSettings} from './lib/design-settings.js';
 import {printerGroups,printers,dimensionsFor,fitsBed} from './lib/printers.js';
@@ -71,7 +72,7 @@ export default function App(){
   const [printer,setPrinter]=useState(()=>readStorage('dahlan-printer','a1')),[customBed,setCustomBed]=useState(()=>{const v=readStorage('dahlan-custom-bed',[220,220,250]);return Array.isArray(v)&&v.length===3&&v.every(n=>Number.isFinite(n)&&n>=20&&n<=2000)?v:[220,220,250]});
   const bed=useMemo(()=>dimensionsFor(printer,customBed),[printer,customBed]);
   const [collapsed,setCollapsed]=useState({}),[mode,setMode]=useState('auto'),[autoRender,setAutoRender]=useState(true),[status,setStatus]=useState('waiting'),[log,setLog]=useState([]),[err,setErr]=useState(''),[progress,setProgress]=useState(''),[exact,setExact]=useState(null),[renderKey,setRenderKey]=useState(''),[busy,setBusy]=useState(false),[toast,setToast]=useState(''),[showLog,setShowLog]=useState(false);
-  const [printMode,setPrintMode]=useState(()=>initialSettings().printMode);
+  const [printMode,setPrintMode]=useState(()=>initialSettings().printMode),[assemblyGap,setAssemblyGap]=useState(()=>initialSettings().fitClearance);
   const [copies,setCopies]=useState(()=>initialSettings().copies),[batchNames,setBatchNames]=useState(()=>initialSettings().names);
   const [previewMode,setPreviewMode]=useState('assembled'),[bedIndex,setBedIndex]=useState(0),[measure,setMeasure]=useState(false);
   const [splitResult,setSplitResult]=useState(null),[splitBusy,setSplitBusy]=useState(false),[splitError,setSplitError]=useState(''),[joinClearance,setJoinClearance]=useState(.25),[imageBusy,setImageBusy]=useState(false);
@@ -101,7 +102,8 @@ export default function App(){
   const colorFields=parsed.filter(p=>p.type==='color').map(p=>p.name);
   const colorMap=useMemo(()=>Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||(part==='part_4'&&model==='uae_plate'?params.secondary_color:null)||(part==='part_3'?(isRegionalPlate(model)?params.accent_color:model==='egypt_plate'?params.strip_color:null):null)||params[i===0?'base_color':['bin','gridfinity'].includes(model)?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
   const nameField=batchField(model);
-  const currentKey=JSON.stringify([model,source,params,mode,batchNames]);
+  const fitEnabled=printMode==='separate'&&fittedModels.has(model)&&source===samples[model];
+  const currentKey=JSON.stringify([model,source,params,mode,batchNames,fitEnabled,fitEnabled?assemblyGap:null]);
   const currentExact=renderKey===currentKey?exact:null;
   const originalDims=useMemo(()=>currentExact?meshDimensions(currentExact):dims,[currentExact,dims]);
   const multiColor=(currentExact?new Set(currentExact.map(m=>m.part)).size:renderParts.length)>1;
@@ -132,7 +134,7 @@ export default function App(){
       id.timeout=setTimeout(()=>finish(reject,new Error('Compilation timed out (180 seconds).')),180000);
       worker.onmessage=e=>{if(ref.current!==id)return;const data=e.data;if(data.type==='progress')onProgress?.(data.part);else if(data.type==='log')setLog(l=>[...l.slice(-399),data.message]);else if(data.type==='error')finish(reject,new Error(data.message));else if(data.type==='result')finish(resolve,data.meshes);};
       worker.onerror=e=>finish(reject,new Error(e.message||'Worker failed'));
-      worker.postMessage({source,params,parts:list,mode,variants:ref===job&&nameField&&batchNames.length?batchNames.map(name=>({...params,[nameField]:name})):null,base:new URL(import.meta.env.BASE_URL,location.href).href});
+      worker.postMessage({source,params,parts:list,mode,model,fit:{enabled:fitEnabled&&ref===job,clearance:assemblyGap},variants:ref===job&&nameField&&batchNames.length?batchNames.map(name=>({...params,[nameField]:name})):null,base:new URL(import.meta.env.BASE_URL,location.href).href});
     });
   }
   function render(){
@@ -164,7 +166,7 @@ export default function App(){
     if(!catalog.some(m=>m.id===next))return;
     const nextSource=samples[next]||'';
     const clean=cleanSettings(nextSource,settings||{});
-    setModel(next);setSource(nextSource);setParams({... (preset?applyAddressPreset(defaults(nextSource),preset.style):defaults(nextSource)),...clean.params});setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setPreviewMode('assembled');setBedIndex(0);setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
+    setModel(next);setSource(nextSource);setParams({... (preset?applyAddressPreset(defaults(nextSource),preset.style):defaults(nextSource)),...clean.params});setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setAssemblyGap(clean.fitClearance);setPreviewMode('assembled');setBedIndex(0);setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
   }
   async function exportModel(multi){
     if(!ready||busy||splitBusy||(!multi&&batchProject))return;setBusy(true);setErr('');
@@ -182,7 +184,7 @@ export default function App(){
     setParams(p=>applyAddressPreset(p,style));setColorsOverride({});setVisibility({});setView({type:'iso'});setReset(n=>n+1);
   };
   useEffect(()=>{if(splitWorker.current){splitWorker.current.terminate();splitWorker.current=null;}clearTimeout(splitTimer.current);setSplitBusy(false);setSplitResult(null);setSplitError('');setBedIndex(0);},[basePlan,joinClearance]);
-  const currentSettings=()=>({params,colors:colorsOverride,names:batchNames,copies,printMode});
+  const currentSettings=()=>({params,colors:colorsOverride,names:batchNames,copies,printMode,fitClearance:assemblyGap});
   const saveDesign=()=>{try{localStorage.setItem('dahlan-design:'+model,JSON.stringify(currentSettings()));toastMessage(t.saved);}catch{toastMessage(t.failed);}};
   const restoreDesign=()=>{const saved=readStorage('dahlan-design:'+model,null);if(!saved){toastMessage(t.noSaved);return;}changeModel(model,null,saved);toastMessage(t.restored);};
   const shareDesign=async()=>{const link=location.origin+location.pathname+settingsHash(model,currentSettings());try{await navigator.clipboard.writeText(link);toastMessage(t.linkCopied);}catch{window.prompt(t.shareDesign,link);}};
@@ -262,7 +264,7 @@ export default function App(){
         <div className="export-panel">
           <div className="export-heading"><span><Download size={18}/><strong>{t.print}</strong></span><div className={'export-tag '+(ready?'ready':'')}>{ready?<CheckCircle2 size={13}/>:<span className="status-dot"/>}{ready?t.readyExport:t.renderFirst}</div></div>
           <button className="export-button primary" disabled={!ready||busy||splitBusy||batchProject} onClick={()=>exportModel(false)}><div className="export-icon"><Download size={20}/></div><div><strong>{t.single}</strong><small>{t.singleSub}</small></div>{busy?<LoaderCircle className="spin" size={17}/>:<ChevronRight size={17}/>}</button>
-          {multiColor&&<div className="print-mode"><label htmlFor="print-mode">{t.printMode}</label><select id="print-mode" value={printMode} disabled={busy} onChange={e=>setPrintMode(e.target.value)}><option value="ams">{t.printModeAms}</option><option value="separate">{t.printModeSeparate}</option></select><small>{printMode==='separate'?t.printModeSeparateHint:t.printModeAmsHint}</small></div>}
+          {multiColor&&<div className="print-mode"><label htmlFor="print-mode">{t.printMode}</label><select id="print-mode" value={printMode} disabled={busy} onChange={e=>setPrintMode(e.target.value)}><option value="ams">{t.printModeAms}</option><option value="separate">{t.printModeSeparate}</option></select><small>{printMode==='separate'?t.printModeSeparateHint:t.printModeAmsHint}</small>{fitEnabled&&<><label className="assembly-gap-label" htmlFor="assembly-gap">{t.fitClearanceLabel} <span dir="ltr">{assemblyGap.toFixed(2)} mm</span></label><input id="assembly-gap" type="range" min=".05" max=".4" step=".05" value={assemblyGap} disabled={busy} onChange={e=>setAssemblyGap(fitClearance(+e.target.value))}/><small>{t.fitSocketHint}</small></>}</div>}
           <button className="export-button secondary" disabled={!ready||busy||splitBusy} onClick={()=>exportModel(true)} title={t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>{t.multi}</strong><small>{printPlateCount>1?t.multiPlates.replace("{count}",String(printPlateCount)):printMode==='separate'&&multiColor?t.singleColorBed:t.multiSub}</small></div><ChevronRight size={17}/></button>
           {batchProject&&<p className="notice">{t.batchOnly3MF}</p>}<p className="export-note"><PackageOpen size={15}/><span>{t.compatHint}</span></p>
         </div>

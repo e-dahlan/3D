@@ -1,4 +1,5 @@
 import {parseCustomizer} from './parser.js';
+import {fitClearance} from './assembly-fit.js';
 import {decodeGrid} from './image-models.js';
 export function cleanParams(source,incoming={}){
  const result={};
@@ -20,7 +21,7 @@ export function cleanSettings(source,settings={}){
  const colors=Object.fromEntries(Object.entries(settings.colors||{}).filter(([k,v])=>/^[\w-]{1,60}$/.test(k)&&/^#[0-9a-f]{6}$/i.test(v)));
  const names=Array.isArray(settings.names)?settings.names.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,100)).slice(0,8):[];
  const copies=Math.min(12,Math.max(1,Math.floor(Number(settings.copies)||1)));
- return {params:cleanParams(source,settings.params||{}),colors,names,copies,printMode:settings.printMode==='separate'?'separate':'ams'};
+ return {params:cleanParams(source,settings.params||{}),colors,names,copies,printMode:settings.printMode==='separate'?'separate':'ams',fitClearance:fitClearance(settings.fitClearance)};
 }
 export function settingsHash(id,settings){
  const p={...settings.params};delete p.image_data;delete p.wifi_password;

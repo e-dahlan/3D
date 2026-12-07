@@ -55,18 +55,29 @@ export function bounds(meshes){
  }
  return {min,max,size:max.map((n,i)=>n-min[i])};
 }
+function rotatePrintX(mesh,angle){
+ const buffer=mesh.buffer.slice(0),v=new DataView(buffer),a=angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+ for(let i=0;i<v.getUint32(80,true);i++)for(let j=0;j<4;j++){
+  const at=84+i*50+j*12,y=v.getFloat32(at+4,true),z=v.getFloat32(at+8,true);
+  v.setFloat32(at+4,y*c-z*s,true);v.setFloat32(at+8,y*s+z*c,true);
+ }
+ return {...mesh,buffer};
+}
 function colorClusters(mesh){
+ const explicit=Number.isFinite(mesh.printRotationX);
+ if(explicit)mesh=rotatePrintX(mesh,mesh.printRotationX);
  const shells=splitIndependentMesh(mesh).map(m=>({...m,...bounds([m])}));
  // Detect thin vertical face details; use the same support plane for dots
  // and smaller disconnected glyphs as for the larger characters.
  const sidePlanes=[];
- for(const s of shells)for(const axis of [0,1]){
+ for(const s of shells)for(const axis of explicit?[]:[0,1]){
   if(s.size[axis]<=2.5&&s.size[axis]<s.size[2]*.65&&s.size[axis]<s.size[1-axis]*.65)
    sidePlanes.push({axis,min:s.min[axis],max:s.max[axis]});
  }
  const clusters=new Map();
  for(const s of shells){
-  const side=sidePlanes.find(p=>Math.abs(s.min[p.axis]-p.min)<.08&&Math.abs(s.max[p.axis]-p.max)<.08);
+  const forcedSide=Number.isFinite(mesh.printSideY)&&s.min[1]>=mesh.printSideY-1.1&&s.max[1]<=mesh.printSideY+1;
+  const side=forcedSide?{axis:1}:sidePlanes.find(p=>Math.abs(s.min[p.axis]-p.min)<.08&&Math.abs(s.max[p.axis]-p.max)<.08);
   const axis=side?.axis??2;
   // Keep the overall layout of a name, border/symbols or a complete inlay
   // when its disconnected shells have the same original support plane.

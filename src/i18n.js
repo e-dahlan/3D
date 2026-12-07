@@ -114,3 +114,6 @@ Object.assign(dict.en,{name_surface:"Name finish"});Object.assign(dict.ar,{name_
 
 Object.assign(dict.en,{initial_letter:'English initial',part_3:'Third color',part_3_color:'Third filament color'});
 Object.assign(dict.ar,{part_3:'اللون الثالث',part_3_color:'لون الفلمنت الثالث'});
+
+Object.assign(dict.en,{fitClearanceLabel:'Assembly clearance per side',fitSocketHint:'Matching recessed sockets and insertion profiles are generated for the separated details. Verify fit on your printer before final printing.',printModeSeparateHint:'Print color pieces separately, with matched assembly recesses on supported models.'});
+Object.assign(dict.ar,{fitClearanceLabel:'خلوص التركيب لكل جانب',fitSocketHint:'تُولّد تجويفات وأجزاء إدخال مطابقة للتفاصيل المنفصلة. جرّب الخلوص على طابعتك قبل الطباعة النهائية.',printModeSeparateHint:'طباعة الألوان منفصلة للتركيب، مع تجاويف مطابقة للتفاصيل في الموديلات المدعومة.'});
