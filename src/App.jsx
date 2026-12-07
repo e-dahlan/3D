@@ -1,12 +1,13 @@
 import React,{useEffect,useMemo,useRef,useState,useCallback} from 'react';
-import {Box,Boxes,Braces,ChevronDown,ChevronRight,Code2,Download,FileUp,Globe2,Grid2X2,Layers3,Maximize2,RotateCcw,Rotate3D,SlidersHorizontal,Sparkles,Terminal,CheckCircle2,AlertTriangle,LoaderCircle,Square,Type,X,Eye,EyeOff,Lock,PackageOpen,Settings2,PanelTop,Printer,ArrowLeft,Ruler} from 'lucide-react';
+import {Box,Boxes,Braces,ChevronDown,ChevronRight,Code2,Download,FileUp,Globe2,Grid2X2,Layers3,Maximize2,RotateCcw,Rotate3D,SlidersHorizontal,Sparkles,Terminal,CheckCircle2,AlertTriangle,LoaderCircle,Square,Type,X,Eye,EyeOff,Lock,PackageOpen,Settings2,PanelTop,Printer,ArrowLeft,Ruler,Camera} from 'lucide-react';
 import Viewport from './Viewport.jsx';
-import Gallery,{readList} from './Gallery.jsx';
+import Gallery,{readList,PhotoDialog,photosOf} from './Gallery.jsx';
 import NameStudio from './NameStudio.jsx';
 import PrintTools from './PrintTools.jsx';
 import LabTools from './LabTools.jsx';
 import {LAB_IDS,LAB_MECHANICAL,normalizeSecret,familyNodes,mapExportCredits} from './lib/lab-data.js';
 import {imageModels,imageGrid,decodeGrid} from './lib/image-models.js';
+import {assemblyPreview} from './lib/assembly-preview.js';
 import {fittedModels,fitClearance} from './lib/assembly-fit.js';
 import {batchField} from './models/name-studio.js';
 import {cleanSettings,settingsHash,readHashSettings} from './lib/design-settings.js';
@@ -23,7 +24,7 @@ import {isRegionalPlate,serialLimit,normalizePlateNumbers,normalizePlateCode,val
 import {dict} from './i18n.js';
 import {samples,catalog} from './models/catalog.js';
 import {familyFor,variantLabel,recentModels,sectionFor,displayTitle} from './models/library.js';
-import {stylesFor,styleMatches} from './models/visual-styles.js';
+import {stylesFor,styleMatches,actionPhotoForPreset} from './models/visual-styles.js';
 import {nationalAddressPresets,findAddressPreset,applyAddressPreset} from './models/national-address-presets.js';
 const routeFromHash=()=>{
  const requested=location.hash.match(/^#\/model\/([a-zA-Z0-9_-]+)(?:\?|$)/)?.[1];
@@ -74,6 +75,7 @@ function Control({p,value,change,t,lang,model}){
   return <input type="text" dir="auto" aria-label={label} value={value} maxLength={1000} onChange={e=>change(e.target.value)}/>;
 }
 export default function App(){
+  const [studioPhoto,setStudioPhoto]=useState(null);
   const [lang,setLang]=useState(()=>localStorage.getItem('formforge-lang')==='ar'?'ar':'en');
   const t=dict[lang];
   const [page,setPage]=useState(()=>modelFromHash()?'studio':location.hash==='#/names'?'names':'gallery');
@@ -120,13 +122,14 @@ export default function App(){
   const geometryParams=model==='lab_sweep'?Object.fromEntries(Object.entries(params).filter(([key])=>!sweepColorKeys.includes(key))):params;
   const currentKey=JSON.stringify([model,source,geometryParams,mode,batchNames,fitEnabled,fitEnabled?assemblyGap:null,labInlay?printMode:null]);
   const currentExact=renderKey===currentKey?exact:null;
-  const originalDims=useMemo(()=>currentExact?meshDimensions(currentExact):dims,[currentExact,dims]);
+  const assembledExact=useMemo(()=>assemblyPreview(model,params,currentExact),[model,params,currentExact]);
+  const originalDims=useMemo(()=>assembledExact?meshDimensions(assembledExact):dims,[assembledExact,dims]);
   const multiColor=(currentExact?new Set(currentExact.map(m=>m.part)).size:renderParts.length)>1&&(model!=='lab_sweep'||new Set(Object.values(colorMap).map(c=>c.toLowerCase())).size>1);
   const effectivePrintMode=multiColor?printMode:'ams';
   const basePlan=useMemo(()=>currentExact?makePrintPlan(model,params,currentExact,{mode:effectivePrintMode,colors:colorMap,bed,copies:batchNames.length?1:copies}):[],[model,params,currentExact,effectivePrintMode,colorMap,bed,copies,batchNames]);
   const printPlan=splitResult?.base===basePlan?splitResult.groups:basePlan;
   const effectivePreview=(batchNames.length||copies>1||splitResult?.base===basePlan)?'beds':previewMode;
-  const previewExact=effectivePreview==='beds'?printPlan[Math.min(bedIndex,Math.max(0,printPlan.length-1))]||null:currentExact;
+  const previewExact=effectivePreview==='beds'?printPlan[Math.min(bedIndex,Math.max(0,printPlan.length-1))]||null:assembledExact;
   const batchProject=batchNames.length>0||copies>1||splitResult?.base===basePlan;
   const displayDims=effectivePreview==='beds'&&previewExact?meshDimensions(previewExact):originalDims;
   const onBed=currentExact?printPlan.length>0&&printPlan.every(g=>meshDimensions(g).every((n,i)=>n<=bed[i]+.01)):displayDims?fitsBed(displayDims,bed):null;
@@ -233,6 +236,8 @@ export default function App(){
     splitTimer.current=setTimeout(()=>{if(splitWorker.current!==worker)return;finish();setSplitError(t.splitError);},180000);
     worker.postMessage({plan:basePlan,bed,clearance:joinClearance});
   };
+  const activePhotoStyle=visualStyles.find(p=>styleMatches(p,params));
+  const usageModel=selected&&activePhotoStyle?{...selected,actionPhoto:actionPhotoForPreset(model,activePhotoStyle),photos:[activePhotoStyle.photo],photoKinds:['libraryStyle']}:selected;
   const currentFolder=sectionFor(model),currentTitle=displayTitle(selected,lang)||t.model,desc=selected?.[lang==='ar'?'descAr':'descEn']||'';
   const displayStatus=status==='ready'&&!currentExact?'waiting':status;
   const statusLabel=t[displayStatus]||t.idle;
@@ -250,7 +255,7 @@ export default function App(){
     </header>
     {page==='gallery'?<Gallery lang={lang} t={t} onOpen={openModel} onNames={openNameStudio}/>:page==='names'?<NameStudio lang={lang} t={t} onOpen={openModel}/>:<main className="workspace">
       <section className="left-panel">
-        <div className="workspace-intro"><div><div className="breadcrumb"><button className="breadcrumb-link" onClick={openGallery}>{t.model}</button><ChevronRight size={12}/>{currentFolder&&<><button className="breadcrumb-link" onClick={()=>{try{sessionStorage.setItem('dahlan-library-view',JSON.stringify({version:2,query:'',section:currentFolder.id,scope:'folders'}))}catch{};openGallery()}}>{currentFolder[lang]}</button><ChevronRight size={12}/></>}<span>{isReadyModel?t.readyModels:t.customize}</span></div><h1>{currentTitle}</h1><p>{desc}</p>{isLab&&<small className="lab-title-tag">DAHLAN LAB · {t.labExperimental}</small>}</div><div className="local-tag"><Lock size={13}/>{t.offline}</div></div>
+        <div className="workspace-intro"><div><div className="breadcrumb"><button className="breadcrumb-link" onClick={openGallery}>{t.model}</button><ChevronRight size={12}/>{currentFolder&&<><button className="breadcrumb-link" onClick={()=>{try{sessionStorage.setItem('dahlan-library-view',JSON.stringify({version:2,query:'',section:currentFolder.id,scope:'folders'}))}catch{};openGallery()}}>{currentFolder[lang]}</button><ChevronRight size={12}/></>}<span>{isReadyModel?t.readyModels:t.customize}</span></div><h1>{currentTitle}</h1><p>{desc}</p>{selected?.actionPhoto&&<button className="studio-action-link" type="button" onClick={()=>setStudioPhoto({model:usageModel,angle:photosOf(usageModel).indexOf(usageModel.actionPhoto),params})}><Camera size={15}/>{t.actionImage}</button>}{isLab&&<small className="lab-title-tag">DAHLAN LAB · {t.labExperimental}</small>}</div><div className="local-tag"><Lock size={13}/>{t.offline}</div></div>
         <div className="printer-bar"><div className="printer-title"><Printer size={18}/><span>{t.printer}</span></div><select aria-label={t.printer} value={printer} onChange={e=>setPrinter(e.target.value)}><option value="custom">{t.customPrinter}</option>{printerGroups.map(g=><optgroup key={g.brand} label={g.brand}>{g.models.map(([id,name,x,y,z])=><option value={id} key={id}>{name} · {x} × {y} × {z}</option>)}</optgroup>)}</select><div className="bed-size" dir="ltr">{bed.join(' × ')} mm</div><button className="nav-button bed-fit" title={t.fitBed} onClick={()=>setView({type:'bed'})}><Maximize2 size={15}/><span>{t.fitBed}</span></button>{printer==='custom'&&<div className="custom-bed"> {['X','Y','Z'].map((axis,i)=><BedLength key={axis} axis={axis} value={customBed[i]} change={v=>setCustomBed(old=>old.map((n,j)=>j===i?v:n))} t={t}/>)}</div> }</div>
         <div className="viewport-panel">
           <div className="viewport-header"><div className="viewport-title"><div className="icon-square"><Box size={17}/></div><div><strong>{t.viewport}</strong><small>{t.units} · {currentExact?t.exact:previewKind==='custom'?t.waiting:t.approx}</small></div></div>
@@ -293,6 +298,7 @@ export default function App(){
           {!labValid&&<p className='notice' role='alert'>{t.labInvalid}</p>}
           {imageModels.includes(model)&&<div className="image-upload-panel"><strong>{t.imageUpload}</strong><p>{t.imageLocal}</p><input type="file" accept="image/png,image/jpeg,image/webp" disabled={imageBusy} aria-label={t.imageUpload} onChange={e=>{uploadImage(e.target.files?.[0]);e.target.value='';}}/>{decodeGrid(params.image_data)&&<button className="nav-button" onClick={()=>change('image_data','')}>{t.removeImage}</button>}</div>}
           {({lightbox:t.lightboxGuide,tool_battery_mount:t.toolMountGuide,ramadan_lantern:t.lanternGuide,logo_cookie:t.imageGuide,wax_stamp:t.imageGuide})[model]&&<p className="notice">{({lightbox:t.lightboxGuide,tool_battery_mount:t.toolMountGuide,ramadan_lantern:t.lanternGuide,logo_cookie:t.imageGuide,wax_stamp:t.imageGuide})[model]}</p>}
+          {model==='rack_shelf'&&<p className="notice" role="note">{t.rackSizeGuide}</p>}{model==='wall_grid'&&<p className="notice" role="note">{t.wallGridFitNote}</p>}
           <PrintTools t={t} lang={lang} plan={printPlan} ready={ready} onBed={onBed} copies={copies} setCopies={v=>{setBatchNames([]);setCopies(v);}} names={batchNames} setNames={v=>{setCopies(1);setBatchNames(v);}} nameField={nameField} onSave={saveDesign} onRestore={restoreDesign} onShare={shareDesign} split={splitResult?.base===basePlan?splitResult:null} onSplit={LAB_MECHANICAL.has(model)&&model!=='lab_family'?undefined:startSplit} onUndo={()=>setSplitResult(null)} splitBusy={splitBusy} splitError={splitError} clearance={joinClearance} setClearance={setJoinClearance}/>
           <div className="render-settings"><div><span className="setting-label">{t.auto}</span><button className={'switch '+(autoRender?'checked':'')} role="switch" aria-label={t.auto} aria-checked={autoRender} onClick={()=>setAutoRender(x=>!x)}><span/></button></div>{!isLab&&<div><label htmlFor="shaping">{t.arabicMode}</label><select id="shaping" value={mode} onChange={e=>setMode(e.target.value)}><option value="auto">{t.modeAuto}</option><option value="native">{t.modeNative}</option><option value="visual">{t.modeVisual}</option></select></div>}</div>
           {Object.entries(sections).map(([sec,ps])=><section className="parameter-group" key={sec}>
@@ -314,6 +320,7 @@ export default function App(){
         </div>
       </aside>
     </main>}
+    {studioPhoto&&<PhotoDialog preview={studioPhoto} onClose={()=>setStudioPhoto(null)} onAngle={angle=>setStudioPhoto(p=>({...p,angle}))} t={t} lang={lang}/>}
     {toast&&<div className="toast" role="status">{toast}</div>}
   </div>;
 }

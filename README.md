@@ -350,3 +350,25 @@ blender -b --python scripts/render-lab.py
 The render script writes PNGs under /tmp/d3-lab; convert to WebP for thumbnails.
 
 The library opens with ten use-based folders. Vehicle plates retain seven independent country model IDs and presets, with consistent display names. Office decor and home signs are separate categories.
+
+### Contextual model gallery and visual audit
+
+Each parametric model has a contextual usage render generated from its production
+OpenSCAD geometry. Alternate gallery presets use their matching geometry and usage
+scene. Surroundings, keys, tools and other props are illustrative, not downloadable
+model components. Separate model-only images remain available.
+
+To reproduce the audit and usage images (Node.js, Blender 4.3+ and Python Pillow):
+
+```sh
+node scripts/audit-visual-presets.mjs
+node scripts/compile-action-scenes.mjs
+D3_ACTION_VARIANTS=1 node scripts/compile-action-scenes.mjs
+blender -b -t 8 -P scripts/render-action-scenes.py
+python scripts/convert-action-scenes.py
+```
+
+Generated intermediate meshes and scenes are stored in `/tmp/d3-action`
+(overridable with `D3_ACTION_DIR`). Use `D3_ACTION_OVERWRITE=1` to rerender
+existing images. The audit checks closed mesh edges and print-bed dimensions;
+physical fit, strength and slicer support must still be tested before printing.

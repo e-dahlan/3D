@@ -5,9 +5,9 @@ import {meshFrom,dispose} from './lib/mesh.js';
 import {procedural} from './lib/preview.js';
 export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false}){
   const host=useRef(),state=useRef(),callback=useRef(onDimensions);callback.current=onDimensions;
-  const cameraDirection=useRef([1,-1,1.18]);cameraDirection.current=modelId==='parking'?[.30,1,.75]:[1,-1,1.18];
+  const cameraDirection=useRef([1,-1,1.18]);cameraDirection.current=['parking','desk_sign'].includes(modelId)?[.30,1,.75]:[1,-1,1.18];
   const activeView=useRef(view);activeView.current=view;
-  const directionFor=type=>type==='top'?[0,-.0001,1]:type==='bottom'?[0,-.0001,-1]:type==='front'?(modelId==='lab_illusion'?[-1,-1,.0001]:[0,modelId==='parking'?1:-1,.001]):type==='side'?(modelId==='lab_illusion'?[1,-1,.0001]:[1,0,.0001]):cameraDirection.current;
+  const directionFor=type=>type==='top'?[0,-.0001,1]:type==='bottom'?[0,-.0001,-1]:type==='front'?(modelId==='lab_illusion'?[-1,-1,.0001]:[0,['parking','desk_sign'].includes(modelId)?1:-1,.001]):type==='side'?(modelId==='lab_illusion'?[1,-1,.0001]:[1,0,.0001]):cameraDirection.current;
   const activeDirection=useRef(directionFor);activeDirection.current=directionFor;
   const [error,setError]=useState(false);
   useEffect(()=>{
@@ -71,7 +71,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     callback.current(b.isEmpty()?null:b.getSize(new THREE.Vector3()).toArray());
     if(!b.isEmpty()){const center=b.getCenter(new THREE.Vector3());s.group.position.set(-center.x,-center.y,-b.min.z);}
     const size=b.isEmpty()?0:b.getSize(new THREE.Vector3()).length();
-    if(s.model!==model||!s.hadMesh&&meshes.length||(s.lastSize>0&&size/s.lastSize>1.45)){s.fit(activeDirection.current(activeView.current?.type),!s.hadMesh&&activeView.current?.type!=='bottom');s.model=model;}s.hadMesh=!!meshes.length;s.lastSize=size;
+    if(s.model!==modelId||!s.hadMesh&&meshes.length||(s.lastSize>0&&size/s.lastSize>1.45)){s.fit(activeDirection.current(activeView.current?.type),!s.hadMesh&&activeView.current?.type!=='bottom');s.model=modelId;}s.hadMesh=!!meshes.length;s.lastSize=size;
   },[model,params,exact,exploded]); // material changes use the lightweight effect below
   useEffect(()=>{const s=state.current;if(!s)return;s.group.children.forEach(m=>{m.visible=visibility[m.name]!==false;m.material.wireframe=wire;if(!m.material.map&&colors[m.name])m.material.color.set(colors[m.name]);});s.controls.autoRotate=rotate;},[colors,wire,rotate,model,params,exact,visibility]);
   useEffect(()=>{

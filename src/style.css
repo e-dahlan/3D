@@ -282,3 +282,15 @@ html[dir=rtl] :is(.folder-chevron,.folder-breadcrumb>svg){transform:scaleX(-1)}
 @media(max-width:760px){.library-folder-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.folder-body{padding:9px;gap:7px}.folder-title{gap:6px}.folder-title strong{font-size:13px}.folder-symbol{width:29px;height:29px}.folder-symbol svg{width:16px;height:16px}.folder-chevron{display:none}.folder-body p{font-size:11px}.folder-meta span{font-size:10px;padding:3px 5px}.folder-total{white-space:normal;text-align:end;font-size:11px}.folder-preview{aspect-ratio:2.2}.folder-results-heading{padding:12px}}
 @media(max-width:380px){.folder-title strong{font-size:12px}.folder-body p{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.library-folder{transition:none}}
+
+/* Contextual previews preserve the exact design renders and separate props
+   from downloadable geometry. */
+.library-card .model-art{aspect-ratio:4/3}
+.library-card .model-art.action-art{background:#363b3e}
+.library-card .model-art.action-art .photo-open img{object-fit:contain}
+.card-image-tabs{display:flex;align-items:center;gap:4px;padding:7px 9px 0}
+.card-image-tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #3d4650;background:#20252d;color:#b5c0ca;border-radius:6px;min-height:29px;font-size:10px;font-weight:600;padding:3px 7px;cursor:pointer}
+.card-image-tabs button.active{border-color:#af7049;background:#392c25;color:#ffca9e}
+.card-image-tabs button:hover{border-color:#8b735f}
+.studio-action-link{display:inline-flex;align-items:center;gap:7px;margin:8px 0 4px;background:#262d36;border:1px solid #45515e;color:#ecc4a0;border-radius:7px;padding:6px 10px;font-size:12px;cursor:pointer}
+.studio-action-link:hover{border-color:#fd975b}

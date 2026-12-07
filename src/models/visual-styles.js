@@ -48,3 +48,10 @@ export const visualStyles={
 export const stylesFor=id=>visualStyles[id]||[];
 const cosmetic=new Set(['base_color','text_color','accent_color','secondary_color','strip_color','width','height','mount_type','show_caption']);
 export const styleMatches=(preset,params)=>Object.entries(preset.params).filter(([k])=>!cosmetic.has(k)).every(([k,v])=>params[k]===v);
+// Each gallery preset has its own contextual shot; a wall hook is shown
+// attached to its matching panel instead of floating on its own.
+export function actionPhotoForPreset(id,preset){
+ const styles=stylesFor(id),index=styles.findIndex(s=>s.key===preset?.key);
+ if(index<0||id==='wall_grid'||index===0&&!['lab_rose','lab_maze'].includes(id))return 'actions/'+id+'.webp';
+ return 'actions/'+id+'--'+preset.key+'.webp';
+}

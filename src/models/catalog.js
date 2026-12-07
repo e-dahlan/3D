@@ -77,7 +77,7 @@ export const catalog=[
   {"id": "wire_guide", "group": "utility", "en": "Cable management rail", "ar": "منظم أسلاك متعدد", "descEn": "Cable diameter, clip count and screw mounting", "descAr": "قطر السلك وعدد المشابك والتثبيت بالمسامير", "original": true},
   {"id": "screw_organizer", "group": "organization", "en": "Screw & hardware organizer", "ar": "منظم المسامير والقطع", "descEn": "Custom compartments and identification label", "descAr": "خانات مخصصة للمسامير والقطع مع ملصق تعريف", "original": true},
   {"id": "cookie_tool", "group": "utility", "en": "Custom cutter & stamp", "ar": "قالب قص وختم مخصص", "descEn": "Choice of cutting edge or mirrored text stamp", "descAr": "قالب قص أو ختم نص معكوس للطباعة", "original": true},
-].map(m=>({...m,type:'parametric',thumbnail:m.thumbnail||'thumbnails/'+m.id+'.webp',photos:m.photos||['thumbnails/'+m.id+'.webp','thumbnails/'+m.id+'-2.webp','thumbnails/'+m.id+'-3.webp']})).concat(readyModels.map(m=>({...m,type:'ready'})));
+].map(m=>({...m,type:'parametric',actionPhoto:'actions/'+m.id+'.webp',thumbnail:m.thumbnail||'thumbnails/'+m.id+'.webp',photos:m.photos||['thumbnails/'+m.id+'.webp','thumbnails/'+m.id+'-2.webp','thumbnails/'+m.id+'-3.webp']})).concat(readyModels.map(m=>({...m,type:'ready'})));
 export const modelGroups=[
   {id:"lab",en:"DAHLAN LAB",ar:"مختبر الابتكار"},
   {id:'address',en:'National address signs',ar:'لوحات العنوان الوطني'},

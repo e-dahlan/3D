@@ -1,11 +1,11 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {Box,Search,ArrowUpRight,Printer,Lock,ChevronRight,ChevronLeft,Expand,Images,X,Heart,Clock,LayoutGrid,Sparkles,ArrowDown,Folder,FolderOpen,CarFront,KeyRound,Armchair,House,Gift,Archive,CookingPot,Plug,Gamepad2} from 'lucide-react';
+import {Box,Search,ArrowUpRight,Printer,Lock,ChevronRight,ChevronLeft,Expand,Images,X,Heart,Clock,LayoutGrid,Sparkles,ArrowDown,Folder,FolderOpen,CarFront,KeyRound,Armchair,House,Gift,Archive,CookingPot,Plug,Gamepad2,Camera} from 'lucide-react';
 import {catalog} from './models/catalog.js';
 import {buildLibrary,librarySections,featuredIds,filterLibrary,libraryId,variantLabel,sectionFor,normalizeFavorites,displayTitle} from './models/library.js';
-import {stylesFor} from './models/visual-styles.js';
+import {stylesFor,actionPhotoForPreset} from './models/visual-styles.js';
 const url=path=>new URL(import.meta.env.BASE_URL+path,location.href).href;
-const photosOf=m=>m.photos?.length?m.photos:m.thumbnail?[m.thumbnail]:[];
-const angleName=(i,t,m)=>t[m?.photoKinds?.[i]]||[t.anglePerspective,t.angleFront,t.angleAlternate][i]||t.photo+' '+(i+1);
+export const photosOf=m=>[...new Set([...(m.photos?.length?m.photos:m.thumbnail?[m.thumbnail]:[]),...(m.actionPhoto?[m.actionPhoto]:[])])];
+const angleName=(i,t,m)=>photosOf(m)[i]===m.actionPhoto?t.actionImage:t[m?.photoKinds?.[i]]||[t.anglePerspective,t.angleFront,t.angleAlternate][i]||t.photo+' '+(i+1);
 const titleOf=(m,lang)=>displayTitle(m,lang);
 function Photo({path,alt,lazy=true,className=''}){return path?<img className={className} loading={lazy?'lazy':'eager'} decoding="async" src={url(path)} alt={alt} onError={e=>{e.currentTarget.hidden=true}}/>:<Box size={52} className="fallback-art"/>}
 function AngleStrip({model,angle,setAngle,t,lang,large=false}){
@@ -23,18 +23,18 @@ const getBrowse=()=>{try{const v=JSON.parse(sessionStorage.getItem('dahlan-libra
 function variantsOf(entry,lang){
  if(entry.variants.length>1)return entry.variants.map(m=>({key:m.id,id:m.id,photo:m.thumbnail,label:variantLabel(m.id,lang,catalog),model:m}));
  const m=entry.variants[0],styles=stylesFor(m.id);
- return styles.map(p=>({key:p.key,id:m.id,params:p.params,photo:p.photo,label:p[lang],model:{...m,photos:m.id==='lab_illusion'?(p.key==='arabic'?['lab_illusion-arabic','lab_illusion-arabic-2','lab_illusion-arabic-3'].map(n=>'thumbnails/'+n+'.webp'):photosOf(m).slice(0,3)):p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?photosOf(m):p.photo===m.thumbnail&&m.id!=='qatar_plate'?[p.photo,...photosOf(m).slice(1,2)]:[p.photo],photoKinds:m.id==='lab_illusion'?['anglePerspective','angleFront','angleSide']:p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?m.photoKinds:['libraryStyle','angleFront']}}));
+ return styles.map(p=>({key:p.key,id:m.id,params:p.params,photo:p.photo,label:p[lang],model:{...m,actionPhoto:actionPhotoForPreset(m.id,p),photos:m.id==='lab_illusion'?(p.key==='arabic'?['lab_illusion-arabic','lab_illusion-arabic-2','lab_illusion-arabic-3'].map(n=>'thumbnails/'+n+'.webp'):photosOf(m).filter(path=>!path.startsWith('actions/')).slice(0,3)):p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?photosOf(m).filter(path=>!path.startsWith('actions/')):p.photo===m.thumbnail&&m.id!=='qatar_plate'?[p.photo,...photosOf(m).slice(1,2)]:[p.photo],photoKinds:m.id==='lab_illusion'?['anglePerspective','angleFront','angleSide']:p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?m.photoKinds:['libraryStyle','angleFront']}}));
 }
 function ModelCard({entry,lang,t,onOpen,onPreview,favorite,onFavorite,showFolder=false}){
  const variants=variantsOf(entry,lang),initial=variants.find(v=>v.id===entry.openId)||variants[0];
- const [choice,setChoice]=useState(null),[angle,setAngle]=useState(0);
+ const [choice,setChoice]=useState(null),[view,setView]=useState('action');
  const active=variants.find(v=>v.key===choice)||initial;
  const model=active?.model||catalogModel(entry.openId)||entry;
- const photos=photosOf(model),photo=active?.photo||photos[angle]||model.thumbnail;
+ const photos=photosOf(model),showAction=view==='action'&&!!model.actionPhoto,photo=showAction?model.actionPhoto:active?.photo||photos[0]||model.thumbnail;
  const open=()=>onOpen(active?.id||entry.openId||entry.id,active?.params);
- const preview=()=>onPreview(model,active?.photo?Math.max(0,photos.indexOf(active.photo)):angle,active?.params);
+ const preview=()=>onPreview(model,Math.max(0,photos.indexOf(photo)),active?.params);
  return <article className="model-card library-card">
-   <div className="model-art">{entry.experimental&&<span className="lab-card-tag">DAHLAN LAB</span>}
+   <div className={"model-art "+(showAction?"action-art":"")}>{entry.experimental&&<span className="lab-card-tag">DAHLAN LAB</span>}
      <button type="button" className="photo-open" onClick={open} aria-label={t.customize+' · '+entry[lang]}>
        <Photo key={photo} path={photo} alt={entry[lang]+(active?' · '+active.label:'')}/>
      </button>
@@ -43,14 +43,15 @@ function ModelCard({entry,lang,t,onOpen,onPreview,favorite,onFavorite,showFolder
      {variants.length>1&&<span className="shape-count"><Images size={13}/>{entry.id==='bookmark'?t.librarySeveralStyles:t.libraryVariants.replace('{count}',String(variants.length))}</span>}
    </div>
    <div className="card-content">
+     {model.actionPhoto&&<div className="card-image-tabs" role="group" aria-label={t.photoAngles}><button type="button" className={showAction?'active':''} aria-pressed={showAction} onClick={()=>setView('action')}><Camera size={14}/>{t.actionImage}</button><button type="button" className={!showAction?'active':''} aria-pressed={!showAction} onClick={()=>setView('design')}><Box size={14}/>{t.designImage}</button></div>}
      {variants.length>1?<div className="library-variants" aria-label={t.libraryChooseStyle}>
-       {variants.map(v=><button key={v.key} className={'library-variant '+(active?.key===v.key?'selected':'')} type="button" onClick={()=>{setChoice(v.key);setAngle(0)}} aria-pressed={active?.key===v.key} aria-label={v.label} title={v.label}><Photo path={v.photo} alt=""/><span>{v.label}</span></button>)}
+       {variants.map(v=><button key={v.key} className={'library-variant '+(active?.key===v.key?'selected':'')} type="button" onClick={()=>{setChoice(v.key)}} aria-pressed={active?.key===v.key} aria-label={v.label} title={v.label}><Photo path={v.photo} alt=""/><span>{v.label}</span></button>)}
      </div>:null}
      <div className="card-copy">{showFolder&&sectionFor(entry.id)&&<span className="card-folder"><Folder size={12}/>{sectionFor(entry.id)[lang]}</span>}<button type="button" className="card-title" onClick={open}><h3>{entry[lang]}</h3></button><p>{entry[lang==='ar'?'descAr':'descEn']}</p><button type="button" className="card-action" onClick={open}><span>{entry.type==='ready'?t.viewModel:t.customize}</span><ChevronRight size={17}/></button></div>
    </div>
  </article>;
 }
-function PhotoDialog({preview,onClose,onAngle,onOpen,t,lang}){
+export function PhotoDialog({preview,onClose,onAngle,onOpen,t,lang}){
  const ref=useRef(null),m=preview.model,photos=photosOf(m),angle=preview.angle;
  const move=n=>onAngle((angle+n+photos.length)%photos.length);
  useEffect(()=>{const dialog=ref.current;dialog.showModal();const prior=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{dialog.close();document.body.style.overflow=prior}},[]);
@@ -60,8 +61,8 @@ function PhotoDialog({preview,onClose,onAngle,onOpen,t,lang}){
       <div className="photo-stage"><Photo key={photos[angle]} path={photos[angle]} alt={titleOf(m,lang)+' · '+angleName(angle,t,m)} lazy={false}/>
         {photos.length>1&&<><button className="photo-arrow previous" onClick={()=>move(-1)} title={t.previousPhoto} aria-label={t.previousPhoto}><ChevronLeft size={24}/></button><button className="photo-arrow next" onClick={()=>move(1)} title={t.nextPhoto} aria-label={t.nextPhoto}><ChevronRight size={24}/></button><span className="photo-stage-caption">{angleName(angle,t,m)} <span dir="ltr">{angle+1}/{photos.length}</span></span></>}
       </div>
-      <div className="photo-dialog-footer"><AngleStrip model={m} angle={angle} setAngle={onAngle} t={t} lang={lang} large/><button className="hero-button" onClick={()=>{onClose();onOpen(m.id,preview.params)}}>{m.type==='ready'?t.viewModel:t.customize}<ArrowUpRight size={18}/></button></div>
-      <p className="photo-note">{t.modelRenderNote}</p>
+      <div className="photo-dialog-footer"><AngleStrip model={m} angle={angle} setAngle={onAngle} t={t} lang={lang} large/>{onOpen&&<button className="hero-button" onClick={()=>{onClose();onOpen(m.id,preview.params)}}>{m.type==='ready'?t.viewModel:t.customize}<ArrowUpRight size={18}/></button>}</div>
+      <p className="photo-note">{photos[angle]===m.actionPhoto?t.actionNote:t.modelRenderNote}</p>
     </div>
  </dialog>;
 }
@@ -69,7 +70,7 @@ const folderIcons={cars:CarFront,names:KeyRound,desk:Armchair,signs:House,gifts:
 function FolderCard({section,entries,lang,t,onClick}){
  const Icon=folderIcons[section.id]||Folder;
  return <button className="library-folder" type="button" onClick={onClick} aria-label={section[lang]+' · '+countText(t,entries.length)}>
-  <div className="folder-preview"><Photo path={catalogModel(section.cover)?.thumbnail} alt=""/><span className="folder-badge"><Folder size={15}/>{t.libraryFolder}</span></div>
+  <div className="folder-preview"><Photo path={catalogModel(section.cover)?.actionPhoto||catalogModel(section.cover)?.thumbnail} alt=""/><span className="folder-badge"><Folder size={15}/>{t.libraryFolder}</span></div>
   <div className="folder-body"><div className="folder-title"><span className="folder-symbol"><Icon size={20}/></span><strong>{section[lang]}</strong><ChevronRight className="folder-chevron" size={18}/></div><p>{section[lang==='ar'?'descAr':'descEn']}</p><div className="folder-meta"><span>{countText(t,entries.length)}</span></div></div>
  </button>;
 }

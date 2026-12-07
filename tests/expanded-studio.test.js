@@ -60,3 +60,34 @@ test('Name Studio forwards eight name presets and physically detachable models r
   assert.equal(printGroups(id,p,meshes).length,2,id);
  }
 });
+
+test('installed preview positions lids and stamp handle at their actual sockets without mutating print geometry',async()=>{
+ const {assemblyPreview}=await import('../src/lib/assembly-preview.js');
+ for(const id of ['electronics','silica','wax_stamp']){
+  const s=source(id),p=defaults(s),meshes=[];
+  for(const part of partsOf(s))meshes.push({part,buffer:await compile(prepareSource(s,{...p,export_part:part}),data)});
+  const before=meshes.map(m=>m.buffer.slice(0)),placed=assemblyPreview(id,p,meshes);
+  assert.equal(placed.length,meshes.length);
+  assert.ok(bounds(placed).size[0]<bounds(meshes).size[0]-.5,id+' assembled, not side by side');
+  assert.ok(placed.every(m=>closed(m.buffer)),id+' watertight');
+  for(let i=0;i<meshes.length;i++)assert.deepEqual(new Uint8Array(meshes[i].buffer),new Uint8Array(before[i]),id+' original print mesh preserved');
+  const a=bounds([placed[0]]),b=bounds([placed[1]]);
+  assert.ok(b.max[2]>a.max[2],id+' upper part in installed position');
+  assert.ok(b.min[2]<a.max[2],id+' peg enters receiving part');
+  assert.ok(Math.abs((b.min[0]+b.max[0]-a.min[0]-a.max[0])/2)<.01,id+' concentric');
+  const hit=await compile('intersection(){import("/a.stl");import("/b.stl");}',{},()=>{},true,{'a.stl':placed[0].buffer,'b.stl':placed[1].buffer});
+  if(hit)assert.ok(analyzePlan([[{part:'overlap',buffer:hit}]]).volume<.025,id+' no positive-volume collision');
+ }
+});
+test('wall organizer hook has a connected compliant plug with tapered pressure ribs in the matching cell',async()=>{
+ const s=source('wall_grid'),defaults0=defaults(s);
+ for(const [cell_diameter,thickness,assembly_clearance] of [[16,3,.2],[23,5,.3],[32,9,.8]]){
+  const p={...defaults0,cell_diameter,thickness,assembly_clearance,wall_grid_mode:'hook'};
+  const b=await compile(prepareSource(s,p),data),m=indexedMesh(b);
+  assert.ok(closed(b));
+  const inserted=m.vertices.filter(v=>v[2]>thickness*.25&&v[2]<thickness*.85);
+  assert.ok(inserted.some(v=>Math.abs(v[0])>cell_diameter/2), 'small interference rib');
+  assert.ok(inserted.every(v=>Math.abs(v[0])<=cell_diameter/2+.17),'bounded rib preload');
+  assert.ok(m.vertices.some(v=>v[2]<.01&&Math.abs(v[0])<1),'split plug can flex');
+ }
+});

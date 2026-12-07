@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createServer} from 'vite';
 import {buildLibrary,librarySections,libraryFamilies,featuredIds,filterLibrary,libraryId,recentModels,displayTitle,sectionFor,normalizeFavorites} from '../src/models/library.js';
-import {visualStyles,styleMatches} from '../src/models/visual-styles.js';
+import {visualStyles,styleMatches,actionPhotoForPreset} from '../src/models/visual-styles.js';
 import {defaults} from '../src/lib/parser.js';
 import {cleanSettings,settingsHash,readHashSettings} from '../src/lib/design-settings.js';
 const server=await createServer({server:{middlewareMode:true},appType:'custom',configFile:false});
@@ -64,6 +64,7 @@ test('All visual variants have a real image and valid share-link settings',()=>{
  for(const [id,presets] of Object.entries(visualStyles)){
   for(const p of presets){
    assert.ok(fs.existsSync('public/'+p.photo),p.photo);
+   assert.ok(fs.existsSync('public/'+actionPhotoForPreset(id,p)),id+' '+p.key+' usage render');
    const settings=cleanSettings(samples[id],{params:p.params});
    assert.deepEqual(settings.params,p.params,id+' '+p.key);
    const roundtrip=readHashSettings(settingsHash(id,settings));
@@ -76,4 +77,14 @@ test('Recent design history is deduplicated, bounded and keeps family identity',
  assert.equal(libraryId('dual'),'keychain');
  assert.equal(libraryId('luggage'),'keychain');
  assert.equal(libraryId('qatar_plate'),'qatar_plate');
+});
+
+test('every independently customizable model has an actual, distinct WebP usage scene',()=>{
+ assert.equal(new Set(catalog.map(m=>m.actionPhoto)).size,catalog.length);
+ for(const m of catalog){
+  const b=fs.readFileSync('public/'+m.actionPhoto);
+  assert.equal(b.subarray(0,4).toString(),'RIFF',m.id);
+  assert.equal(b.subarray(8,12).toString(),'WEBP',m.id);
+  assert.ok(b.byteLength>4000,m.id+' rendered image');
+ }
 });
