@@ -1,3 +1,4 @@
+import {labSamples,labModels} from './lab-models.js';
 import keychain from './keychain.scad?raw';
 import bin from './bin.scad?raw';
 import dual from './Dual_Name_Keychain_Generator.scad?raw';
@@ -38,8 +39,9 @@ import jordanPlate from './jordan_plate.scad?raw';
 import egyptPlate from './egypt_plate.scad?raw';
 import {nationalAddressModel} from './national-address-presets.js';
 
-export const samples={...studioSamples,keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool,national_address:nationalAddress,egypt_plate:egyptPlate,uae_plate:uaePlate,bahrain_plate:bahrainPlate,qatar_plate:qatarPlate,kuwait_plate:kuwaitPlate,jordan_plate:jordanPlate};
+export const samples={...labSamples,...studioSamples,keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool,national_address:nationalAddress,egypt_plate:egyptPlate,uae_plate:uaePlate,bahrain_plate:bahrainPlate,qatar_plate:qatarPlate,kuwait_plate:kuwaitPlate,jordan_plate:jordanPlate};
 export const catalog=[
+  ...labModels,
   ...studioModels,
   nationalAddressModel,
   {id:'keychain',group:'personal',en:'Nameplate keychain',ar:'ميدالية أسماء مخصصة',descEn:'Two-color printable nameplate',descAr:'ميدالية اسم قابلة للطباعة بلونين'},
@@ -77,6 +79,7 @@ export const catalog=[
   {"id": "cookie_tool", "group": "utility", "en": "Custom cutter & stamp", "ar": "قالب قص وختم مخصص", "descEn": "Choice of cutting edge or mirrored text stamp", "descAr": "قالب قص أو ختم نص معكوس للطباعة", "original": true},
 ].map(m=>({...m,type:'parametric',thumbnail:m.thumbnail||'thumbnails/'+m.id+'.webp',photos:m.photos||['thumbnails/'+m.id+'.webp','thumbnails/'+m.id+'-2.webp','thumbnails/'+m.id+'-3.webp']})).concat(readyModels.map(m=>({...m,type:'ready'})));
 export const modelGroups=[
+  {id:"lab",en:"DAHLAN LAB",ar:"مختبر الابتكار"},
   {id:'address',en:'National address signs',ar:'لوحات العنوان الوطني'},
   {id:'personal',en:'Names & gifts',ar:'الأسماء والهدايا'},
   {id:'utility',en:'Everyday tools',ar:'أدوات وتنظيم'},

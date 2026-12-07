@@ -309,3 +309,34 @@ tests/studio.test.js    parser, Arabic and true WASM STL integration tests
 ```
 
 Saudi decorative plate hanging loops are printed exclusively in the base filament; the colored frame and strip are confined to the plate face.
+
+
+## DAHLAN LAB
+
+Eleven experimental parametric designs, generated locally from original SCAD geometry:
+a rotating Arabic cryptex; LED shadow projector; expandable family tree; Saudi
+architectural-inspired facade; cam-driven flower; voice waveform and optional
+QR/NFC plaque; cylindrical maze; geographic relief; orbit name sculpture;
+two-view text illusion; and rhythmic name art. Each has actual mesh renders,
+bilingual controls, assembly guidance, and colored 3MF planning. Separate-color
+inlays have matching receiving sockets. Mechanical pieces are placed individually,
+grouped by material color; assembled multicolor parts remain aligned in AMS/CFS mode.
+
+The three text-sculture concepts are inspired by supplied references, with independently
+written geometry and no reused code or icon mesh assets:
+- Sweeping Name Plate VZX, MC Geisler (original reference CC BY 4.0).
+- Supplied text-art.scad (author/license not specified), an orthogonal text illusion.
+- CrazyText 1.0, Clausevic: https://www.thingiverse.com/thing:2923589.
+
+The audio waveform is derived locally from the uploaded file. The QR stores the
+user's URL, not the audio. Real map data, when requested, depends on OpenStreetMap
+and Open-Meteo/Copernicus data availability; the default map and waveform are clearly
+marked examples. Models are experimental: automated geometry/3MF tests do not
+replace a physical fit, support, or slicing test on the target printer.
+
+Generate gallery images from production geometry:
+```sh
+node scripts/render-lab.mjs
+blender -b --python scripts/render-lab.py
+```
+The render script writes PNGs under /tmp/d3-lab; convert to WebP for thumbnails.

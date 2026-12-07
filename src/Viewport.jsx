@@ -7,7 +7,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
   const host=useRef(),state=useRef(),callback=useRef(onDimensions);callback.current=onDimensions;
   const cameraDirection=useRef([1,-1,1.18]);cameraDirection.current=modelId==='parking'?[.30,1,.75]:[1,-1,1.18];
   const activeView=useRef(view);activeView.current=view;
-  const directionFor=type=>type==='top'?[0,-.0001,1]:type==='bottom'?[0,-.0001,-1]:type==='front'?[0,modelId==='parking'?1:-1,.001]:cameraDirection.current;
+  const directionFor=type=>type==='top'?[0,-.0001,1]:type==='bottom'?[0,-.0001,-1]:type==='front'?[0,modelId==='parking'?1:-1,.001]:type==='side'?[1,0,.0001]:cameraDirection.current;
   const activeDirection=useRef(directionFor);activeDirection.current=directionFor;
   const [error,setError]=useState(false);
   useEffect(()=>{

@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import JSZip from 'jszip';
+import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
+import {defaults,partsOf} from '../src/lib/parser.js';
+import {LAB_IDS,LAB_MECHANICAL,crazyBlocks,decodeCrazyLayout,normalizeSecret,wheelLetters,familyNodes,audioAmplitudes,decodeAudioData,mazeData,decodeMapData,demoMapData} from '../src/lib/lab-data.js';
+import {mercator,unmercator,footprints,areaBounds} from '../src/lib/lab-map.js';
+import {bounds,indexedMesh,makePrintPlan,exportThreeMF,stlFromPrintPlan} from '../src/lib/three-mf.js';
+import {settingsHash,readHashSettings,cleanSettings} from '../src/lib/design-settings.js';
+const fontData=Object.fromEntries(fonts.map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')]));
+const source=id=>fs.readFileSync('src/models/'+id+'.scad','utf8');
+const bed=[220,215,245];
+const colors={};
+function stats(buffer){
+ const {vertices,triangles}=indexedMesh(buffer),edges=new Map(),parent=vertices.map((_,i)=>i);let volume=0;
+ function r(a){while(a!==parent[a]){parent[a]=parent[parent[a]];a=parent[a];}return a;}
+ for(const [a,b,c] of triangles){for(const [x,y] of [[a,b],[b,c],[c,a]]){let k=Math.min(x,y)+','+Math.max(x,y);edges.set(k,(edges.get(k)||0)+1);}parent[r(b)]=r(a);parent[r(c)]=r(a);const [p,q,s]=[vertices[a],vertices[b],vertices[c]];volume+=p[0]*(q[1]*s[2]-q[2]*s[1])+p[1]*(q[2]*s[0]-q[0]*s[2])+p[2]*(q[0]*s[1]-q[1]*s[0]);}
+ return {components:new Set(parent.map((_,i)=>r(i))).size,closed:[...edges.values()].every(n=>n===2),volume:Math.abs(volume)/6};
+}
+async function render(id,changes={}){
+ const s=source(id),params={...defaults(s),...changes},out=[];
+ for(const part of partsOf(s)){const b=await compile(prepareSource(s,{...params,export_part:part}),fontData,()=>{},true);if(b)out.push({part,buffer:b});}
+ return {params,out};
+}
+const fixtures={
+ lab_cryptex:{housing:1,wheels:5,core:1,retainer:1},
+ lab_shadow:{stand:1,mask:1},lab_family:{branches:3,plaques:6},
+ lab_rose:{flower_base:1,cam:1,guide:1,petals:6},
+ lab_maze:{maze_body:1,maze_cap:1},lab_map:{frame:1,map_tile:1},lab_illusion:{sculpture:1,base:1}
+};
+test('Lab input algorithms preserve Arabic letters, family relationships, local audio and real geodata',()=>{
+ assert.equal(normalizeSecret('أب ١٢'), 'اب12');const w=wheelLetters('دحلان');assert.equal(w.length,5);assert.equal(w.map(a=>a[0]).join(''),'دحلان');assert.ok(w.every(a=>new Set(a).size===12));
+ const crazy=crazyBlocks({label:'أهلاً دحلان',crazy_seed:7});assert.deepEqual(crazy.map(x=>x[0]),['دحلان','أهلاً']);assert.equal(crazyBlocks({label:'HELLO',crazy_seed:7}).length,5);assert.ok(decodeCrazyLayout(JSON.stringify({label:'HELLO',items:[[0,0,1,1,1]]})));
+ const n=familyNodes('الجد\nالأب | الجد\nالابن | الأب\nالبنت | الأب');assert.deepEqual(n.map(v=>v[2]),[0,1,2,2]);assert.throws(()=>familyNodes('س | ص\nص | س'));
+ const a=audioAmplitudes([Float32Array.from({length:400},(_,i)=>i<200?.15:.9)]);assert.ok(decodeAudioData(JSON.stringify(a)));assert.ok(a.slice(0,20).every(v=>v<.2));assert.ok(a.slice(20).every(v=>v>.99));
+ const m=mazeData({label:'محمد',maze_seed:4,maze_difficulty:4});assert.deepEqual(m,mazeData({label:'محمد',maze_seed:4,maze_difficulty:4}));assert.notDeepEqual(m,mazeData({label:'محمد',maze_seed:5,maze_difficulty:4}));assert.equal(m.points.at(-1)[1],0);
+ const xy=mercator(26.42,50.08,16),ll=unmercator(...xy,16);assert.ok(Math.abs(ll[0]-26.42)<1e-7&&Math.abs(ll[1]-50.08)<1e-7);
+ const box=areaBounds(26.42,50.08,550),[s,wlon,nlat,e]=box;
+ const buildings=footprints([{type:'way',tags:{height:'10'},geometry:[{lat:s+.0001,lon:wlon+.0001},{lat:s+.0001,lon:wlon+.0005},{lat:s+.0005,lon:wlon+.0005},{lat:s+.0005,lon:wlon+.0001},{lat:s+.0001,lon:wlon+.0001}]}],box,550,140);assert.equal(buildings.length,1);assert.ok(decodeMapData({...demoMapData(),buildings}));
+ const settings={params:{secret_word:'خاص',audio_data:'private audio',map_data:'private map',family_members:'الجد'},colors:{},copies:1};const link=settingsHash('lab_cryptex',settings);assert.ok(!/private|secret_word|audio_data|map_data/.test(link));
+ assert.ok(cleanSettings(source('lab_voice'),{params:{audio_data:JSON.stringify(a)}}).params.audio_data);
+});
+test('eleven Lab models: watertight parts, matching geometry, no positive solid intersections, grounded colored 3MF beds',async()=>{
+ for(const id of LAB_IDS){
+  const {params,out}=await render(id),palette=Object.fromEntries(out.map((m,i)=>[m.part,['#334455','#DDAA88','#FAF0DA','#4B6F55'][i]]));
+  for(const part of out){const st=stats(part.buffer);assert.ok(st.closed,id+' '+part.part+' closed');assert.ok(st.volume>.1,id+' volume');if(fixtures[id]?.[part.part])assert.equal(st.components,fixtures[id][part.part],id+' '+part.part+' components');}
+  for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length;j++){const hit=await compile('intersection(){import("/a.stl");import("/b.stl");}',{},()=>{},true,{'a.stl':out[i].buffer,'b.stl':out[j].buffer});if(hit)assert.ok(stats(hit).volume<.03,id+' '+out[i].part+' vs '+out[j].part);}
+  for(const mode of ['ams','separate']){
+   const groups=makePrintPlan(id,params,out,{mode,colors:palette,bed});
+   assert.ok(groups.length>0,id+' print groups');assert.ok(groups.every(g=>bounds(g).size.every((n,i)=>n<=bed[i]+.02)),id+' fits default K2 SE');
+   if(mode==='separate'||LAB_MECHANICAL.has(id))assert.ok(groups.every(g=>new Set(g.map(m=>palette[m.part])).size===1),id+' color grouping');
+   if(LAB_MECHANICAL.has(id))assert.ok(groups.every(g=>Math.abs(bounds(g).min[2])<.01),id+' grounded');
+   const zip=await JSZip.loadAsync(await exportThreeMF({model:id,params,meshes:out,groups,colors:palette,bed,printMode:mode}));
+   const metadata=await zip.file('Metadata/model_settings.config').async('string');assert.equal((metadata.match(/<plate>/g)||[]).length,groups.length,id+' plate metadata');
+   if(LAB_MECHANICAL.has(id)){const st=stats(stlFromPrintPlan(groups,bed));assert.ok(st.closed,id+' merged STL remains closed');}
+  }
+  console.log('LAB PASS',id);
+ }
+});
+test('moving geometries remain distinct in alternate positions, and map/voice respond to actual inputs',async()=>{
+ for(const [id,changes] of [
+  ['lab_crazy',{label:'HELLO',crazy_style:'play',crazy_icon:'heart'}],['lab_illusion',{label:'نور',second_text:'محمد'}],['lab_sweep',{caption:'عربي',third_text:'2026',underside_text:'ذكرى',sweep_icon:'heart',sweep_style:'fan',sweep_angle:69}],
+ ['lab_rose',{open_angle:30,flower_diameter:90}],['lab_rose',{open_angle:15,flower_diameter:128}],
+  ['lab_cryptex',{secret_word:'أمل',locked_preview:false,compartment_diameter:18,wheel_width:11}],
+  ['lab_maze',{maze_preview:'open',height:48,maze_difficulty:6}],
+  ['lab_shadow',{shadow_style:'moon',label:'محمد عبدالله',width:65,height:42}],
+  ['lab_heritage',{heritage_style:'hejazi'}],['lab_heritage',{heritage_style:'asiri'}],
+  ['lab_voice',{wave_style:'ribbon',audio_data:JSON.stringify(Array.from({length:40},(_,i)=>.1+(i%7)/8)),audio_link:'https://example.com'}],
+  ['lab_map',{map_data:JSON.stringify({...demoMapData(),source:'OpenStreetMap / Open-Meteo',elevationAvailable:true})}],
+ ]){const {out}=await render(id,changes);for(const m of out)assert.ok(stats(m.buffer).closed,id+' custom '+m.part);
+  if(id==='lab_rose'){assert.equal(stats(out.find(m=>m.part==='petals').buffer).components,6);for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length;j++){const hit=await compile('intersection(){import("/a.stl");import("/b.stl");}',{},()=>{},true,{'a.stl':out[i].buffer,'b.stl':out[j].buffer});if(hit)assert.ok(stats(hit).volume<.03,id+' alternate overlap');}}
+  console.log('LAB VARIANT',id);
+ }
+});
+
+test('The three text artworks use aligned CFS/AMS geometry and custom Arabic shapes',async()=>{
+ for(const id of ['lab_sweep','lab_illusion','lab_crazy']){
+  const {out,params}=await render(id,{assembly_clearance:0});
+  assert.ok(out.length>=2);
+  for(const part of out)assert.ok(stats(part.buffer).closed,id+' CFS/AMS mesh closed');
+  const groups=makePrintPlan(id,params,out,{mode:'ams',bed,colors:{body:'#263B4B',caps:'#F2BB68',base:'#263B4B',sculpture:'#F2BB68',decor:'#F2BB68',accent:'#61D4C3'}});
+  assert.equal(groups.length,1,id+' single assembled bed');
+  for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length;j++){const hit=await compile('intersection(){import("/a.stl");import("/b.stl");}',{},()=>{},true,{'a.stl':out[i].buffer,'b.stl':out[j].buffer});if(hit)assert.ok(stats(hit).volume<.06,id+' aligned overlap');}
+ }
+});

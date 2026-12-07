@@ -7,6 +7,16 @@ const generated=(id,key,ar,en,params)=>style(key,ar,en,params,img('style-'+id+'-
 const base=(id,key,ar,en,params)=>style(key,ar,en,params,img(id));
 const pairs=(id)=>[base(id,'wide','طويلة','Wide',{plate_format:'Wide'}),style('compact','قصيرة','Compact',{plate_format:'Compact'},img(id,3))];
 export const visualStyles={
+ lab_sweep:[base('lab_sweep','arc','قوس','Arc',{sweep_style:'arc'}),style('fan','مروحة','Fan',{sweep_style:'fan',sweep_angle:69},img('lab_sweep-fan'))],
+ lab_crazy:[base('lab_crazy','wave','متموج','Wave',{crazy_style:'wave'}),style('play','مرح','Playful',{crazy_style:'play',crazy_icon:'star'},img('lab_crazy-play'))],
+ lab_family:[base("lab_family","classic","كلاسيكي","Classic",{family_style:"classic"}),style("leaf","أوراق","Leaves",{family_style:"leaf"},img("lab_family-leaf"))],
+ lab_heritage:[base('lab_heritage','najdi','نجدي','Najdi',{heritage_style:'najdi'}),style('hejazi','حجازي','Hejazi',{heritage_style:'hejazi'},img('lab_heritage-hejazi')),style('asiri','عسيري','Asiri',{heritage_style:'asiri'},img('lab_heritage-asiri'))],
+ lab_shadow:[base('lab_shadow','arch','قوس','Arch',{shadow_style:'arch'}),style('moon','هلال','Moon',{shadow_style:'moon'},img('lab_shadow-moon')),style('rectangle','مستطيل','Rectangle',{shadow_style:'rectangle'},img('lab_shadow-rectangle'))],
+ lab_rose:[base('lab_rose','closed','مغلقة','Closed',{open_angle:0}),style('open','متفتحة','Open',{open_angle:30},img('lab_rose-open'))],
+ lab_voice:[base('lab_voice','bars','أعمدة','Bars',{wave_style:'bars'}),style('ribbon','موجة متصلة','Ribbon',{wave_style:'ribbon'},img('lab_voice-ribbon'))],
+ lab_maze:[base('lab_maze','closed','مغلق','Closed',{maze_preview:'closed'}),style('open','مفتوح','Open',{maze_preview:'open'},img('lab_maze-open'))],
+ lab_cryptex:[base('lab_cryptex','locked','مغلق','Locked',{locked_preview:true}),style('unlocked','الكلمة الصحيحة','Aligned',{locked_preview:false},img('lab_cryptex-unlocked'))],
+
  national_address:nationalAddressPresets.map(p=>style(p.style,p.ar,p.en,addressPresetValues(p),img(p.id))),
  uae_plate:[
   base('uae_plate','dubai','دبي','Dubai',{emirate:'Dubai',plate_format:'Wide',accent_color:'#0090D7',secondary_color:'#BA2C87'}),

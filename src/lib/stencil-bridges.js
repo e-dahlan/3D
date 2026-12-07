@@ -19,3 +19,20 @@ export function stencilBridges(buffer,width,height){
  }
  return bridges.join('\n');
 }
+
+// Orthogonal visual hulls can have disconnected 3D islands even when both
+// projected silhouettes are connected. Join each to the nearest existing
+// solid with a narrow round bridge, not a large block that hides the artwork.
+export function solidBridges(buffer,width=1.2){
+ const d=new DataView(buffer),count=d.getUint32(80,true),ids=new Map(),vertices=[],parent=[];
+ const vertex=p=>{const key=p.map(x=>Math.round(x*10000)).join(',');if(ids.has(key))return ids.get(key);const id=vertices.length;ids.set(key,id);vertices.push(p);parent.push(id);return id;};
+ const root=x=>{while(x!==parent[x]){parent[x]=parent[parent[x]];x=parent[x];}return x;};
+ for(let i=0;i<count;i++){const o=84+i*50+12,f=[0,1,2].map(j=>vertex([0,1,2].map(k=>d.getFloat32(o+j*12+k*4,true))));parent[root(f[1])]=root(f[0]);parent[root(f[2])]=root(f[0]);}
+ const groups=new Map();vertices.forEach((p,i)=>{const r=root(i);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(p);});
+ const clusters=[...groups.values()].sort((a,b)=>b.length-a.length),main=clusters.shift()||[],links=[];
+ while(clusters.length){let best=Infinity,index=-1,a,b;
+  for(let i=0;i<clusters.length;i++)for(const p of clusters[i])for(const q of main){const d=(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(d<best){best=d;index=i;a=p;b=q;}}
+  if(index<0)break;const r=width/2;links.push('hull(){translate('+JSON.stringify(a)+')sphere(r='+r+',$fn=16);translate('+JSON.stringify(b)+')sphere(r='+r+',$fn=16);}');main.push(...clusters.splice(index,1)[0]);
+ }
+ return links.join('\n');
+}

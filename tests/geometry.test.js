@@ -16,7 +16,7 @@ function topology(buffer){
  return {components:new Set(parent.map((_,i)=>root(i))).size,nonManifold:[...edges.values()].filter(n=>n!==2).length};
 }
 test('all 48 default SCAD sources produce closed surfaces, no detached solid except intentional body and lid',async()=>{
- const files=readdirSync(new URL('../src/models/',import.meta.url)).filter(f=>f.endsWith('.scad'));assert.equal(files.length,48);
+ const files=readdirSync(new URL('../src/models/',import.meta.url)).filter(f=>f.endsWith('.scad')&&!f.startsWith('lab_'));assert.equal(files.length,48);
  for(const f of files){const name=f.slice(0,-5),s=source(name),p=defaults(s),b=await compile(prepareSource(s,{...p,export_part:allPartOf(s)}),data);
   const expected=['electronics','silica','lightbox','modular_drawer','flip_parking','wax_stamp','ramadan_lantern'].includes(name)?2:1;
   assert.deepEqual(topology(b),{components:expected,nonManifold:0},name);

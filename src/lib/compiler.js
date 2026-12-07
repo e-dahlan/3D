@@ -4,8 +4,9 @@ import {hasArabic,preprocess} from './arabic.js';
 import {fittedTextModule} from './text-fit.js';
 import {allFontFiles} from './font-options.js';
 import {encodeQR,qrPayload} from './qr.js';
-import {stencilBridges} from './stencil-bridges.js';
+import {stencilBridges,solidBridges} from './stencil-bridges.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
+import {derivedLabData} from './lab-data.js';
 import {directNameLayout,removeCollapsedFaces} from './direct-name.js';
 export const fonts=allFontFiles;
 // Commercial system fonts are not distributed. Open substitutes are bundled.
@@ -15,7 +16,7 @@ export const config='<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd
 // An explicit legacy mode produces visual contextual Unicode for LTR-only scripts.
 export function prepareSource(source,values,mode='auto'){
   const arabic=Object.values(values).some(hasArabic);
-  const useVisual=mode==='visual';
+  const useVisual=mode==='visual'&&!source.includes('// DAHLAN LAB');
   const effective={...values};
   if(arabic&&useVisual&&Object.hasOwn(effective,'font_name'))effective.font_name='Amiri';
   let result=rewriteSource(source,effective,(v,p)=>{
@@ -31,10 +32,13 @@ export function prepareSource(source,values,mode='auto'){
   // Native shaping for each directional run, independently for each string.
   // This prevents number reversal and missing Arabic glyphs in mixed labels.
   const fitValues=Object.values(effective).filter(v=>typeof v==='string');
+  if(result.includes('/* D3_LAB_DATA_BEGIN */')){const d=derivedLabData(result,effective);fitValues.push(...d.strings);result=result.replace(/\/\* D3_LAB_DATA_BEGIN \*\/[\s\S]*?\/\* D3_LAB_DATA_END \*\//,()=>d.code);}
   if(result.includes('/* FF_TEXT_BEGIN */')){
     result=result.replace(/\/\* FF_TEXT_BEGIN \*\/[\s\S]*?\/\* FF_TEXT_END \*\//,()=>fittedTextModule(fitValues,'ff_fit_label',useVisual));
   }
-  if(result.includes('module d3_fit(')){
+  if(result.includes('module d3_fit(')&&result.includes('// DAHLAN LAB')){
+    result=result.replace(/^module d3_fit\([^\n]*$/m,()=>fittedTextModule(fitValues,'d3_fit',useVisual));
+  }else if(result.includes('module d3_fit(')){
     result=result.replace(/module d3_fit\([^)]*\)\s*\{[\s\S]*?^\}/m,()=>fittedTextModule(fitValues,'d3_fit',useVisual));
   }
   if(arabic&&!useVisual){
@@ -61,6 +65,26 @@ export function prepareSource(source,values,mode='auto'){
   return result;
 }
 export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFiles={}){
+  const shadowScene='// LAB_SHADOW_SCENE';
+  if(source.includes(shadowScene)&&!source.includes('export_part="stand";')){
+    const probe=source.slice(0,source.indexOf(shadowScene)).replace('// LAB_STENCIL_BRIDGES','')+'\nlinear_extrude(1)mask2d();';
+    const width=Number(source.match(/\bbridge_width\s*=\s*([\d.]+)/)?.[1]??.85);
+    const bridges=stencilBridges(await compile(probe,fontData,log),width,1);
+    source=source.replace('// LAB_STENCIL_BRIDGES',()=>bridges).replace(shadowScene,'');
+  }
+  const illusionScene='// LAB_ILLUSION_SCENE';
+  if(source.includes(illusionScene)&&!source.includes('export_part="base";')){
+    const probe=source.slice(0,source.indexOf(illusionScene));
+    for(const [profile,marker] of [['profileA','// LAB_ILLUSION_A_LINKS'],['profileB','// LAB_ILLUSION_B_LINKS']]){
+      const b=await compile(probe+'\nlinear_extrude(1)'+profile+'();',fontData,log);
+      source=source.replace(marker,()=>stencilBridges(b,.9,1));
+    }
+    source=source.replace(illusionScene,'');
+    const marker='// LAB_ILLUSION_SOLID_LINKS';
+    const probe3d=source.replace(marker,'').replace(/export_part\s*=\s*"[^"]*";/,'export_part="sculpture";');
+    const mesh=await compile(probe3d,fontData,log);
+    source=source.replace(marker,()=>solidBridges(mesh,1.1));
+  }
   const directScene='// D3_DIRECT_NAME_SCENE';
   const directName=source.includes(directScene);
   if(directName){

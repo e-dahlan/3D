@@ -10,11 +10,11 @@ const server=await createServer({server:{middlewareMode:true},appType:'custom',c
 const {catalog,samples}=await server.ssrLoadModule('/src/models/catalog.js');
 await server.close();
 const library=buildLibrary(catalog);
-test('Every source remains reachable exactly once through 35 library cards',()=>{
- assert.equal(catalog.length,48);assert.equal(library.length,35);
+test('Every source remains reachable exactly once through 46 library cards',()=>{
+ assert.equal(catalog.length,59);assert.equal(library.length,46);
  assert.equal(library.flatMap(e=>e.variants).length,catalog.length);
  assert.deepEqual(library.flatMap(e=>e.variants.map(v=>v.id)).sort(),catalog.map(m=>m.id).sort());
- assert.equal(new Set(library.map(e=>e.id)).size,35);
+ assert.equal(new Set(library.map(e=>e.id)).size,46);
  assert.equal(featuredIds.length,8);
  assert.ok(featuredIds.every(id=>library.some(e=>e.id===id)));
  assert.ok(librarySections.every(s=>library.some(e=>e.section===s.id)));

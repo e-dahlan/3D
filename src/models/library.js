@@ -1,5 +1,6 @@
 // Presentation-only taxonomy: model IDs and SCAD sources remain independently addressable.
 export const librarySections=[
+ {id:"lab",ar:"مختبر الابتكار",en:"DAHLAN LAB",descAr:"تصاميم تجريبية ميكانيكية وذكية",descEn:"Experimental mechanical and smart designs",cover:"lab_rose",ids:["lab_cryptex","lab_shadow","lab_family","lab_heritage","lab_rose","lab_voice","lab_maze","lab_map","lab_sweep","lab_illusion","lab_crazy"]},
  {id:'names',ar:'الأسماء والهدايا',en:'Names & gifts',descAr:'ميداليات، أسماء مجسمة وهدايا',descEn:'Keychains, 3D names and gifts',cover:'keychain',ids:['keychain','monogram','name_magnet','bookmark','wax_stamp','lithophane']},
  {id:'signs',ar:'اللوحات والعناوين',en:'Signs & addresses',descAr:'لوحات أبواب، عناوين وإضاءة',descEn:'Door signs, addresses and lighting',cover:'national_address',ids:['national_address','desk_sign','lightbox','qr_sign']},
  {id:'cars',ar:'إكسسوارات السيارات',en:'Car accessories',descAr:'لوحات الدول وأرقام التواصل',descEn:'Country plates and parking displays',cover:'plate',ids:['plate','egypt_plate','uae_plate','bahrain_plate','qatar_plate','kuwait_plate','jordan_plate','parking']},

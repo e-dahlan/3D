@@ -34,7 +34,7 @@ function ModelCard({entry,lang,t,onOpen,onPreview,favorite,onFavorite}){
  const open=()=>onOpen(active?.id||entry.openId||entry.id,active?.params);
  const preview=()=>onPreview(model,active?.photo?Math.max(0,photos.indexOf(active.photo)):angle,active?.params);
  return <article className="model-card library-card">
-   <div className="model-art">
+   <div className="model-art">{entry.experimental&&<span className="lab-card-tag">DAHLAN LAB</span>}
      <button type="button" className="photo-open" onClick={open} aria-label={t.customize+' · '+entry[lang]}>
        <Photo key={photo} path={photo} alt={entry[lang]+(active?' · '+active.label:'')}/>
      </button>
@@ -104,7 +104,7 @@ export default function Gallery({lang,t,onOpen,onNames}){
       <section className="library-categories" aria-labelledby="browse-title">
         <div className="library-section-heading"><div><h2 id="browse-title">{t.libraryBrowse}</h2><p>{t.librarySectionHint}</p></div><button className="text-action" onClick={()=>selectScope('all')}>{t.libraryShowAll}<ChevronRight size={16}/></button></div>
         <div className="library-category-grid">
-          {categories.map(s=><button key={s.id} className={'library-category '+(section===s.id?'selected':'')} type="button" aria-pressed={section===s.id} onClick={()=>selectSection(s.id)}><div className="category-photo"><Photo path={catalogModel(s.cover)?.thumbnail} alt=""/></div><div className="category-copy"><strong>{s[lang]}</strong><small>{countText(t,library.filter(e=>e.section===s.id).length)}</small></div><ChevronRight size={16}/></button>)}
+          {categories.map(s=><button key={s.id} className={'library-category '+(s.id==='lab'?'library-lab-category ':'')+(section===s.id?'selected':'')} type="button" aria-pressed={section===s.id} onClick={()=>selectSection(s.id)}><div className="category-photo"><Photo path={catalogModel(s.cover)?.thumbnail} alt=""/></div><div className="category-copy"><strong>{s[lang]}</strong><small>{countText(t,library.filter(e=>e.section===s.id).length)}</small></div><ChevronRight size={16}/></button>)}
           <button className={'library-category library-category-all '+(section==='all'&&scope==='all'&&!searching?'selected':'')} type="button" onClick={()=>selectScope('all')}><div className="category-photo category-icon"><LayoutGrid size={29}/></div><div className="category-copy"><strong>{t.libraryAll}</strong><small>{countText(t,library.length)}</small></div><ChevronRight size={16}/></button>
         </div>
       </section>

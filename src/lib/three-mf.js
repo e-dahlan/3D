@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import {meshDimensions} from './mesh.js';
+import {LAB_MECHANICAL} from './lab-data.js';
 import {isAlternateAssembly} from './parser.js';
 
 // Assembled printing preserves aligned volumes. Explicit color separation
@@ -116,6 +117,22 @@ function packColor(clusters,bed){
  });
 }
 export function printGroups(model,params,meshes,{mode='ams',colors={},bed=[256,256,256]}={}){
+ if(LAB_MECHANICAL.has(model)){
+  const physical=meshes.flatMap(m=>splitIndependentMesh(m).map(p=>{
+   const angle=(model==='lab_rose'&&p.part==='petals'||model==='lab_maze'&&p.part==='maze_cap')?180:model==='lab_shadow'&&p.part==='mask'?-90:0;
+   return [angle?rotatePrintX(p,angle):p];
+  }));
+  {
+   const byColor=new Map();for(const g of physical){const c=rgba(colors[g[0].part]);if(!byColor.has(c))byColor.set(c,[]);byColor.get(c).push(g);}
+   return [...byColor.values()].flatMap(gs=>packAssemblies(gs,bed));
+  }
+
+ }
+ if(model.startsWith('lab_')&&mode==='separate'){
+  const groups=new Map();
+  for(const mesh of meshes){const c=rgba(colors[mesh.part]);if(!groups.has(c))groups.set(c,[]);const p=model==='lab_sweep'&&mesh.part==='caps'?{...mesh,printRotationX:180-Number(params.sweep_angle||57)}:mesh;groups.get(c).push(...colorClusters(p).map(x=>x.meshes));}
+  return [...groups.values()].flatMap(gs=>packAssemblies(gs,bed));
+ }
  if(mode==='separate'&&meshes.length>1){
   const groups=new Map();
   for(const mesh of meshes){
@@ -165,11 +182,12 @@ export function makePrintPlan(model,params,meshes,{mode='ams',colors={},bed=[256
  for(const m of meshes){const i=m.copyIndex??0;if(!variants.has(i))variants.set(i,[]);variants.get(i).push(m);}
  if(variants.size===1&&copies===1)return printGroups(model,params,meshes,{mode,colors,bed});
  const sets=[...variants.values()],all=Array.from({length:copies>0?copies:1},()=>sets).flat();
+ if(LAB_MECHANICAL.has(model)){const gs=all.flatMap(set=>printGroups(model,params,set,{mode,colors,bed}));const by=new Map();for(const g of gs){const c=rgba(colors[g[0].part]);if(!by.has(c))by.set(c,[]);by.get(c).push(g);}return [...by.values()].flatMap(x=>packAssemblies(x,bed));}
  if(mode==='separate'){
   const grouped=new Map();
   for(const set of all)for(const m of set){
    const color=rgba(colors[m.part]);if(!grouped.has(color))grouped.set(color,[]);
-   grouped.get(color).push(...colorClusters(m).map(c=>c.meshes));
+   grouped.get(color).push(...colorClusters(model==='lab_sweep'&&m.part==='caps'?{...m,printRotationX:180-Number(params.sweep_angle||57)}:m).map(c=>c.meshes));
   }
   return [...grouped.values()].flatMap(groups=>packAssemblies(groups,bed));
  }
@@ -255,4 +273,12 @@ export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,2
  const zip=new JSZip();
  zip.file('[Content_Types].xml',contentTypes);zip.file('_rels/.rels',modelRelationships);zip.file('3D/3dmodel.model',root);zip.file('Metadata/model_settings.config',config);zip.file('Metadata/project_settings.config',JSON.stringify(settings,null,2));
  return zip.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:5}});
+}
+
+// Keep mechanically independent shells spaced and grounded in a single STL.
+export function stlFromPrintPlan(groups,bed){
+ const parts=[];let x=0;
+ for(const group of groups){const b=bounds(group);parts.push(...group.map(m=>moved(m,2,[x-b.min[0],-b.min[1],-b.min[2]])));x+=Math.max(b.size[0],bed[0])+4;}
+ const n=parts.reduce((sum,m)=>sum+new DataView(m.buffer).getUint32(80,true),0),out=new ArrayBuffer(84+n*50),bytes=new Uint8Array(out);new DataView(out).setUint32(80,n,true);let at=84;
+ for(const m of parts){const src=new Uint8Array(m.buffer,84);bytes.set(src,at);at+=src.length;}return out;
 }

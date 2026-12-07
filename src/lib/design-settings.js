@@ -1,12 +1,17 @@
 import {parseCustomizer} from './parser.js';
 import {fitClearance} from './assembly-fit.js';
+import {decodeAudioData,decodeMapData,decodeCrazyLayout} from './lab-data.js';
 import {decodeGrid} from './image-models.js';
 export function cleanParams(source,incoming={}){
  const result={};
  for(const p of parseCustomizer(source)){
   if(!Object.hasOwn(incoming,p.name))continue;
   const v=incoming[p.name];
-  if(p.hidden&&p.name!=='image_data'&&p.name!=='export_part')continue;
+  if(p.hidden&&!['image_data','export_part','audio_data','map_data','wheel_turns','crazy_layout'].includes(p.name))continue;
+  if(p.name==='crazy_layout'){if(decodeCrazyLayout(v))result[p.name]=v;continue;}
+  if(p.name==='audio_data'){if(decodeAudioData(v))result[p.name]=v;continue;}
+  if(p.name==='map_data'){if(decodeMapData(v))result[p.name]=v;continue;}
+  if(p.name==='wheel_turns'){if(typeof v==='string'&&/^\d{1,2}(,\d{1,2}){2,5}$/.test(v))result[p.name]=v;continue;}
   if(p.name==='image_data'){if(decodeGrid(v))result[p.name]=v;continue;}
   if(p.type==='select'){if(p.options.some(o=>Object.is(o.value,v))||(/font/i.test(p.name)&&typeof v==='string'&&v.length<100))result[p.name]=v;}
   else if(p.type==='range'&&Number.isFinite(v))result[p.name]=Math.min(p.max,Math.max(p.min,v));
@@ -24,7 +29,7 @@ export function cleanSettings(source,settings={}){
  return {params:cleanParams(source,settings.params||{}),colors,names,copies,printMode:settings.printMode==='separate'?'separate':'ams',fitClearance:fitClearance(settings.fitClearance)};
 }
 export function settingsHash(id,settings){
- const p={...settings.params};delete p.image_data;delete p.wifi_password;
+ const p={...settings.params};delete p.image_data;delete p.wifi_password;delete p.audio_data;delete p.map_data;delete p.secret_word;delete p.wheel_turns;
  return '#/model/'+id+'?settings='+encodeURIComponent(JSON.stringify({...settings,params:p}));
 }
 export function readHashSettings(hash){

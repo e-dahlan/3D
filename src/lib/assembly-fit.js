@@ -9,7 +9,7 @@ export const fittedModels = new Set([
  'flip_parking','plate','egypt_plate','uae_plate','bahrain_plate','qatar_plate',
  'kuwait_plate','jordan_plate'
 ]);
-export const existingFitModels = new Set(['electronics','silica','modular_drawer','wax_stamp','ramadan_lantern']);
+export const existingFitModels = new Set(['electronics','silica','modular_drawer','wax_stamp','ramadan_lantern','lab_cryptex','lab_shadow','lab_family','lab_heritage','lab_rose','lab_voice','lab_maze','lab_map','lab_sweep','lab_illusion','lab_crazy']);
 export const fitClearance = n => Number.isFinite(+n) ? Math.min(.4,Math.max(.05,+n)) : .15;
 const replace=(source,needle,value)=>{
  if(!source.includes(needle))throw Error('Assembly fit: source geometry marker missing: '+needle.slice(0,60));
