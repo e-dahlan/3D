@@ -3,7 +3,7 @@ import {Box,Search,ArrowUpRight,Printer,Lock,ChevronRight,ChevronLeft,Expand,Ima
 import {catalog} from './models/catalog.js';
 import {buildLibrary,librarySections,featuredIds,filterLibrary,libraryId,variantLabel,sectionFor,normalizeFavorites,displayTitle} from './models/library.js';
 import {stylesFor,actionPhotoForPreset} from './models/visual-styles.js';
-const url=path=>{const u=new URL(import.meta.env.BASE_URL+path,location.href);if(path.startsWith('actions/'))u.searchParams.set('v','20261207-photo2');return u.href;};
+const url=path=>{const u=new URL(import.meta.env.BASE_URL+path,location.href);if(path.startsWith('actions/'))u.searchParams.set('v','20261207-photo3');return u.href;};
 export const photosOf=m=>[...new Set([...(m.photos?.length?m.photos:m.thumbnail?[m.thumbnail]:[]),...(m.actionPhoto?[m.actionPhoto]:[])])];
 const angleName=(i,t,m)=>photosOf(m)[i]===m.actionPhoto?t.actionImage:t[m?.photoKinds?.[i]]||[t.anglePerspective,t.angleFront,t.angleAlternate][i]||t.photo+' '+(i+1);
 const titleOf=(m,lang)=>displayTitle(m,lang);

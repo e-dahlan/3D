@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {meshFrom,dispose} from './lib/mesh.js';
 import {procedural} from './lib/preview.js';
-export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false}){
+export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null}){
   const host=useRef(),state=useRef(),callback=useRef(onDimensions);callback.current=onDimensions;
   const cameraDirection=useRef([1,-1,1.18]);cameraDirection.current=['parking','desk_sign'].includes(modelId)?[.30,1,.75]:[1,-1,1.18];
   const activeView=useRef(view);activeView.current=view;
@@ -24,7 +24,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     const undersideLight=new THREE.DirectionalLight(0xdbe8ff,1.25);undersideLight.position.set(0,-40,-120);scene.add(undersideLight);
     const platform=new THREE.Group();scene.add(platform);
     const axes=new THREE.AxesHelper(15);scene.add(axes);
-    const group=new THREE.Group();scene.add(group);const dimensionGroup=new THREE.Group();scene.add(dimensionGroup);
+    const group=new THREE.Group();scene.add(group);const dimensionGroup=new THREE.Group();scene.add(dimensionGroup);const cutGroup=new THREE.Group();scene.add(cutGroup);
     const fit=(direction=cameraDirection.current,wholeBed=false)=>{
       const box=new THREE.Box3().setFromObject(group);
       if(wholeBed||box.isEmpty())box.union(new THREE.Box3().setFromObject(platform));
@@ -33,7 +33,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       const d=Math.max(size.length(),24)*1.45/Math.min(1,camera.aspect||1);
       controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(...direction).normalize().multiplyScalar(d));camera.near=Math.max(.03,d/3000);camera.updateProjectionMatrix();controls.update();
     };
-    state.current={renderer,camera,controls,group,platform,axes,dimensionGroup,fit,model:null};
+    state.current={renderer,camera,controls,group,platform,axes,dimensionGroup,cutGroup,fit,model:null};
     const resize=()=>{const w=node.clientWidth,h=node.clientHeight;if(!w||!h)return;renderer.setSize(w,h);const old=camera.aspect;camera.aspect=w/h;camera.updateProjectionMatrix();};
     const ro=new ResizeObserver(resize);ro.observe(node);resize();fit();
     let frame;const draw=()=>{frame=requestAnimationFrame(draw);controls.update();
@@ -42,7 +42,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       const above=camera.position.z>=-.18;
       platform.visible=above;axes.visible=above;
       renderer.render(scene,camera);};draw();
-    return()=>{cancelAnimationFrame(frame);ro.disconnect();controls.dispose();group.children.forEach(dispose);platform.children.forEach(dispose);dimensionGroup.children.forEach(dispose);axes.geometry.dispose();axes.material.dispose();renderer.dispose();renderer.domElement.remove();state.current=null;};
+    return()=>{cancelAnimationFrame(frame);ro.disconnect();controls.dispose();group.children.forEach(dispose);platform.children.forEach(dispose);dimensionGroup.children.forEach(dispose);cutGroup.children.forEach(dispose);axes.geometry.dispose();axes.material.dispose();renderer.dispose();renderer.domElement.remove();state.current=null;};
   },[]);
   useEffect(()=>{
     const s=state.current;if(!s)return;
@@ -94,6 +94,20 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       const texture=new THREE.CanvasTexture(canvas),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:false}));sprite.position.copy(a.add(z).multiplyScalar(.5));const w=Math.max(26,sz.length()*.26);sprite.scale.set(w,w*72/256,1);sprite.renderOrder=10;g.add(sprite);
     });
   },[measures,exact,exploded,params]);
+  // Visual guide only. The cutting plane is not exported or included in fit bounds.
+  useEffect(()=>{
+    const s=state.current;if(!s)return;const g=s.cutGroup;
+    g.children.slice().forEach(m=>{g.remove(m);dispose(m);});
+    if(!cutPlane||!exact?.length)return;
+    const b=new THREE.Box3().setFromObject(s.group);if(b.isEmpty())return;
+    const a=cutPlane.axis,sz=b.getSize(new THREE.Vector3()),p=b.getCenter(new THREE.Vector3()),axes=[0,1,2].filter(i=>i!==a),pad=Math.max(3,sz.length()*.045);
+    p.setComponent(a,b.min.getComponent(a)+sz.getComponent(a)*cutPlane.fraction);
+    const geom=new THREE.PlaneGeometry(sz.getComponent(axes[0])+pad*2,sz.getComponent(axes[1])+pad*2);
+    const plane=new THREE.Mesh(geom,new THREE.MeshBasicMaterial({color:0xff9554,transparent:true,opacity:.25,side:THREE.DoubleSide,depthWrite:false}));
+    if(a===0){plane.rotation.y=Math.PI/2;plane.rotation.z=Math.PI/2;}else if(a===1)plane.rotation.x=Math.PI/2;
+    plane.position.copy(p);plane.renderOrder=3;g.add(plane);
+    const border=new THREE.LineSegments(new THREE.EdgesGeometry(geom),new THREE.LineBasicMaterial({color:0xffb679,transparent:true,opacity:.95,depthTest:false}));border.rotation.copy(plane.rotation);border.position.copy(p);border.renderOrder=7;g.add(border);
+  },[cutPlane?.axis,cutPlane?.fraction,exact,exploded]);
   useEffect(()=>{state.current?.fit();},[reset]);
   useEffect(()=>{if(view?.type){state.current?.fit(activeDirection.current(view.type),view.type==='bed');}},[view]);
   return <div className="canvas-host" ref={host}>{error&&<div className="webgl-error">WebGL unavailable</div>}</div>;

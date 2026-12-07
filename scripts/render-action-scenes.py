@@ -697,13 +697,14 @@ def make_scene(data):
     scene.view_settings.view_transform='AgX';scene.view_settings.look='AgX - Medium High Contrast';scene.render.image_settings.file_format='PNG';scene.render.filepath=str(root/(output+'-action.png'))
     bpy.ops.render.render(write_still=True)
     print('ACTION OK',output,flush=True)
-failures=[]
-for file in sorted(root.glob('*.json'),key=lambda f:(0 if f.stem in ('plate','parking','flip_parking','keychain','phone_stand') else 1 if '--' not in f.stem else 2,f.stem)):
-    if file.stem.endswith('audit-report') or selected and file.stem not in selected:continue
-    if (root/(file.stem+'-action.png')).exists() and os.environ.get('D3_ACTION_OVERWRITE')!='1':continue
-    try:
-        reset();make_scene(json.loads(file.read_text()))
-    except Exception as ex:
-        import traceback
-        print('ACTION FAIL',file.stem,str(ex),flush=True);traceback.print_exc();failures.append(file.stem)
-if failures:raise RuntimeError('Failed renders: '+', '.join(failures))
+if __name__=='__main__':
+    failures=[]
+    for file in sorted(root.glob('*.json'),key=lambda f:(0 if f.stem in ('plate','parking','flip_parking','keychain','phone_stand') else 1 if '--' not in f.stem else 2,f.stem)):
+        if file.stem.endswith('audit-report') or selected and file.stem not in selected:continue
+        if (root/(file.stem+'-action.png')).exists() and os.environ.get('D3_ACTION_OVERWRITE')!='1':continue
+        try:
+            reset();make_scene(json.loads(file.read_text()))
+        except Exception as ex:
+            import traceback
+            print('ACTION FAIL',file.stem,str(ex),flush=True);traceback.print_exc();failures.append(file.stem)
+    if failures:raise RuntimeError('Failed renders: '+', '.join(failures))
