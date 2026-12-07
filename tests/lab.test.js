@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import JSZip from 'jszip';
+import Pbf from 'pbf';
 import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
 import {defaults,partsOf,parseCustomizer} from '../src/lib/parser.js';
 import {LAB_IDS,LAB_MECHANICAL,crazyBlocks,decodeCrazyLayout,illusionPairs,shapedTextBlocks,normalizeSecret,wheelLetters,familyNodes,audioAmplitudes,decodeAudioData,mazeData,decodeMapData,demoMapData,mapExportCredits} from '../src/lib/lab-data.js';
-import {mercator,unmercator,footprints,areaBounds} from '../src/lib/lab-map.js';
+import {mercator,unmercator,footprints,areaBounds,fetchLocationData,tileRange,vectorElements} from '../src/lib/lab-map.js';
 import {bounds,indexedMesh,makePrintPlan,exportThreeMF,stlFromPrintPlan} from '../src/lib/three-mf.js';
 import {binarySTL} from '../src/lib/mesh.js';
 import {settingsHash,readHashSettings,cleanSettings} from '../src/lib/design-settings.js';
@@ -101,4 +102,23 @@ test('Location source credits remain in exports without appearing in printable g
  const stl=binarySTL(actual,header);assert.ok(new TextDecoder().decode(new Uint8Array(stl.buffer,stl.byteOffset,80)).includes('openstreetmap.org/copyright'));
  const zip=await JSZip.loadAsync(await exportThreeMF({model:id,params,meshes:[{part:'map_text',buffer:actual}],groups:[[{part:'map_text',buffer:actual}]],bed}));
  assert.match(await zip.file('3D/3dmodel.model').async('string'),/Map data: OpenStreetMap contributors; openstreetmap.org\/copyright/);
+});
+
+
+test('Map generation uses visible building data and never silently replaces a relief after provider failure',async()=>{
+ const z=14,x=10470,y=6945,[lat,lon]=unmercator((x+.5)*256,(y+.5)*256,z),selected=areaBounds(lat,lon,250);
+ assert.deepEqual(tileRange(selected,z),[{x,y,z}]);
+ const pbf=new Pbf();
+ const writeFeature=(_,p)=>{p.writeVarintField(1,7);p.writePackedVarint(2,[0,0]);p.writeVarintField(3,3);p.writePackedVarint(4,[9,4036,4036,26,120,0,0,120,119,0,15]);};
+ const writeLayer=(_,p)=>{p.writeStringField(1,'building');p.writeMessage(2,writeFeature,null);p.writeStringField(3,'render_height');p.writeMessage(4,(_,q)=>q.writeVarintField(5,12),null);p.writeVarintField(5,4096);p.writeVarintField(15,2);};
+ pbf.writeMessage(3,writeLayer,null);const tile=pbf.finish();
+ const realFetch=globalThis.fetch,requests=[];let fail=false;
+ globalThis.fetch=async(url)=>{requests.push(url);if(url.includes('open-meteo'))return new Response(JSON.stringify({elevation:Array(64).fill(1)}));if(!fail&&url.endsWith('/planet'))return new Response(JSON.stringify({maxzoom:14,tiles:['https://tiles.openfreemap.org/test/{z}/{x}/{y}.pbf']}));if(!fail&&url.endsWith('.pbf'))return new Response(tile);throw Error('offline');};
+ try{
+  const r=await fetchLocationData(lat,lon,250,140);assert.equal(r.buildingSource,'OpenFreeMap');assert.equal(r.data.buildings.length,1);assert.ok(r.data.buildings[0][1]>3);assert.ok(r.complete);assert.ok(!requests.some(u=>u.includes('overpass-api')));
+  fail=true;await assert.rejects(fetchLocationData(lat,lon,250,140),/BUILDINGS_UNAVAILABLE/);
+  const [s,w,n,e]=selected,poly=[[w+(e-w)*.4,s+(n-s)*.4],[w+(e-w)*.6,s+(n-s)*.4],[w+(e-w)*.6,s+(n-s)*.6],[w+(e-w)*.4,s+(n-s)*.6],[w+(e-w)*.4,s+(n-s)*.4]];
+  const cached=[{type:'Feature',geometry:{type:'Polygon',coordinates:[poly]},properties:{render_height:9}}];
+  const f=await fetchLocationData(lat,lon,250,140,undefined,cached);assert.equal(f.data.buildings.length,1);assert.equal(f.complete,false);assert.ok(f.osm);
+ }finally{globalThis.fetch=realFetch;}
 });

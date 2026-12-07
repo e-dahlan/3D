@@ -243,3 +243,5 @@ html[dir=rtl] .library-category>svg,html[dir=rtl] .text-action svg,html[dir=rtl]
 .lab-blocks{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}.lab-blocks .active{border-color:#ff9e55;color:#ffc28e}.lab-panel summary{cursor:pointer;color:#f1e5d3;font-size:13px;font-weight:700}.lab-panel[open]>*+*{margin-top:8px}.lab-panel input[type=range]{width:100%;accent-color:#f97332}
 
 .lab-vector-frame{direction:ltr;cursor:grab;isolation:isolate}.lab-vector-frame:active{cursor:grabbing}.lab-vector-frame .maplibregl-ctrl-attrib{font-size:9px}.lab-vector-frame .maplibregl-canvas{max-width:none}.lab-map-tools a{overflow-wrap:anywhere}
+
+.lab-map-selection{position:absolute;box-sizing:border-box;border:2px dashed #ff6b24;background:#ff6b2410;pointer-events:none;z-index:1}.lab-map-pin{z-index:2}
