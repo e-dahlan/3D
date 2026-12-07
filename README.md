@@ -82,7 +82,7 @@ root of a `gh-pages` branch and select that branch in Pages settings.
 
 ## DAHLAN Originals: model collection
 
-The library contains 48 customizable gallery models, including one Saudi short-address plaque customizer with five built-in style presets. The original twenty-seven include eleven original and sixteen additional
+The library contains 48 independently customizable model sources, organized into 35 browsing cards, including one Saudi short-address plaque customizer with five built-in style presets. The original twenty-seven include eleven original and sixteen additional
 storage, electronics, printer accessory, personal and utility designs. All
 gallery images are studio renders of the actual exported meshes, with alternate
 formats shown for designs such as the UAE and Qatar plates. The two intentionally split assemblies (electronics enclosure and
@@ -134,6 +134,25 @@ are rotated onto their insertion backs for printing. AMS/CFS and unified STL
 retain the original geometry. Verify fit on a small sample and use adhesive
 where needed, especially for tiny lettering. The classified model list and
 regression tests in `tests/assembly-fit.test.js` cover every multi-part source.
+
+### Library organization and style photography
+
+The library opens with seven use-based sections, eight featured cards, search,
+and tabs for all designs, new designs, favorites, and recently opened models.
+The full library is paginated, and favorites/recent history are local to the
+browser. `src/models/library.js` groups related models into presentation-only
+families: existing model IDs, sources, share links and print behavior remain
+unchanged. Choose a family member inside the customizer; switches retain drafts
+during the current session. Country plates remain independent models.
+
+`src/models/visual-styles.js` links genuine render thumbnails to parameter
+presets. The illustrated presets are selected directly from the gallery or
+the customizer; all other existing parameter options remain available.
+To regenerate added preset artwork, run `node scripts/render-library-styles.mjs`
+and `blender -b -t 3 -P scripts/render-library-styles.py`, then convert the PNGs
+in `/tmp/d3-library-styles` into WebP thumbnails in `public/thumbnails`.
+Library regression tests cover source reachability, family identity, country
+plate independence, bilingual search and the validity of visual presets.
 
 ## Owner: publish a new model
 

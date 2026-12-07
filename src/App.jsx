@@ -1,7 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState,useCallback} from 'react';
 import {Box,Boxes,Braces,ChevronDown,ChevronRight,Code2,Download,FileUp,Globe2,Grid2X2,Layers3,Maximize2,RotateCcw,Rotate3D,SlidersHorizontal,Sparkles,Terminal,CheckCircle2,AlertTriangle,LoaderCircle,Square,Type,X,Eye,EyeOff,Lock,PackageOpen,Settings2,PanelTop,Printer,ArrowLeft,Ruler} from 'lucide-react';
 import Viewport from './Viewport.jsx';
-import Gallery from './Gallery.jsx';
+import Gallery,{readList} from './Gallery.jsx';
 import NameStudio from './NameStudio.jsx';
 import PrintTools from './PrintTools.jsx';
 import {imageModels,imageGrid,decodeGrid} from './lib/image-models.js';
@@ -18,7 +18,9 @@ import {exportThreeMF,makePrintPlan} from './lib/three-mf.js';
 import {egyptPlateColors} from './lib/egypt-plate.js';
 import {isRegionalPlate,serialLimit,normalizePlateNumbers,normalizePlateCode,validRegionalPlate} from './lib/regional-plates.js';
 import {dict} from './i18n.js';
-import {samples,catalog,modelGroups} from './models/catalog.js';
+import {samples,catalog} from './models/catalog.js';
+import {familyFor,variantLabel,recentModels} from './models/library.js';
+import {stylesFor,styleMatches} from './models/visual-styles.js';
 import {nationalAddressPresets,findAddressPreset,applyAddressPreset} from './models/national-address-presets.js';
 const routeFromHash=()=>{
  const requested=location.hash.match(/^#\/model\/([a-zA-Z0-9_-]+)(?:\?|$)/)?.[1];
@@ -69,6 +71,8 @@ export default function App(){
   const [page,setPage]=useState(()=>modelFromHash()?'studio':location.hash==='#/names'?'names':'gallery');
   const [model,setModel]=useState(()=>modelFromHash()||'keychain'),[source,setSource]=useState(()=>samples[modelFromHash()||'keychain']||''),[params,setParams]=useState(initialParams);
   const selected=catalog.find(m=>m.id===model),isReadyModel=selected?.type==='ready';
+  const modelFamily=familyFor(model),visualStyles=stylesFor(model);
+  const familyDrafts=useRef({}),pendingVariant=useRef(null);
   const [printer,setPrinter]=useState(()=>readStorage('dahlan-printer','a1')),[customBed,setCustomBed]=useState(()=>{const v=readStorage('dahlan-custom-bed',[220,220,250]);return Array.isArray(v)&&v.length===3&&v.every(n=>Number.isFinite(n)&&n>=20&&n<=2000)?v:[220,220,250]});
   const bed=useMemo(()=>dimensionsFor(printer,customBed),[printer,customBed]);
   const [collapsed,setCollapsed]=useState({}),[mode,setMode]=useState('auto'),[autoRender,setAutoRender]=useState(true),[status,setStatus]=useState('waiting'),[log,setLog]=useState([]),[err,setErr]=useState(''),[progress,setProgress]=useState(''),[exact,setExact]=useState(null),[renderKey,setRenderKey]=useState(''),[busy,setBusy]=useState(false),[toast,setToast]=useState(''),[showLog,setShowLog]=useState(false);
@@ -124,7 +128,8 @@ export default function App(){
   const toastMessage=(msg)=>{setToast(msg);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToast(''),4200);};
   useEffect(()=>{document.title='DAHLAN 3D | '+(lang==='ar'?'مكتبة التصاميم':'Model Studio');document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';localStorage.setItem('formforge-lang',lang);},[lang]);
   useEffect(()=>{localStorage.setItem('dahlan-printer',JSON.stringify(printer));localStorage.setItem('dahlan-custom-bed',JSON.stringify(customBed));},[printer,customBed]);
-  useEffect(()=>{const route=()=>{const next=routeFromHash();if(next){changeModel(next.id,next.preset,next.settings);setPage('studio');}else setPage(location.hash==='#/names'?'names':'gallery');window.scrollTo(0,0);};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
+  useEffect(()=>{const route=()=>{const next=routeFromHash();if(next){const pending=pendingVariant.current;pendingVariant.current=null;changeModel(next.id,next.preset,pending?.id===next.id?pending.settings:next.settings);setPage('studio');}else setPage(location.hash==='#/names'?'names':'gallery');window.scrollTo(0,0);};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
+  useEffect(()=>{if(page==='studio'){try{localStorage.setItem('dahlan-recent-models',JSON.stringify(recentModels(readList('dahlan-recent-models'),model)))}catch{}}},[page,model]);
   function stopJob(ref){const old=ref.current;if(old){ref.current=null;old.worker.terminate();clearTimeout(old.timeout);old.reject?.(new Error('cancelled'));}}
   function run(ref,list,onProgress){
     stopJob(ref);
@@ -185,6 +190,21 @@ export default function App(){
   };
   useEffect(()=>{if(splitWorker.current){splitWorker.current.terminate();splitWorker.current=null;}clearTimeout(splitTimer.current);setSplitBusy(false);setSplitResult(null);setSplitError('');setBedIndex(0);},[basePlan,joinClearance]);
   const currentSettings=()=>({params,colors:colorsOverride,names:batchNames,copies,printMode,fitClearance:assemblyGap});
+  const chooseFamilyVariant=next=>{
+    if(next===model||!modelFamily?.ids.includes(next))return;
+    familyDrafts.current[model]=currentSettings();
+    const targetDefaults=defaults(samples[next]||''),shared={};
+    const from=batchField(model),to=batchField(next);
+    if(from&&to&&typeof params[from]==='string')shared[to]=params[from];
+    for(const k of ['font_name','base_color','text_color'])if(Object.hasOwn(targetDefaults,k)&&Object.hasOwn(params,k))shared[k]=params[k];
+    const previous=familyDrafts.current[next];
+    pendingVariant.current={id:next,settings:previous||{params:shared,printMode,fitClearance:assemblyGap,copies:1}};
+    openModel(next);
+  };
+  const chooseVisualStyle=p=>{
+    if(model==='national_address'){chooseAddressStyle(p.params.address_style);return;}
+    setParams(old=>({...old,...p.params}));if(Object.keys(p.params).some(k=>k.endsWith('_color')))setColorsOverride({});setVisibility({});setView({type:'iso'});setReset(n=>n+1);
+  };
   const saveDesign=()=>{try{localStorage.setItem('dahlan-design:'+model,JSON.stringify(currentSettings()));toastMessage(t.saved);}catch{toastMessage(t.failed);}};
   const restoreDesign=()=>{const saved=readStorage('dahlan-design:'+model,null);if(!saved){toastMessage(t.noSaved);return;}changeModel(model,null,saved);toastMessage(t.restored);};
   const shareDesign=async()=>{const link=location.origin+location.pathname+settingsHash(model,currentSettings());try{await navigator.clipboard.writeText(link);toastMessage(t.linkCopied);}catch{window.prompt(t.shareDesign,link);}};
@@ -206,9 +226,9 @@ export default function App(){
     <header className="navbar">
       <button className="brand brand-home" onClick={openGallery} aria-label={t.model}><div className="logo"><Box size={25} strokeWidth={2.1}/><span/></div><div><div className="brand-name">{t.brand}<span>.</span></div><div className="brand-sub">{t.studio}</div></div></button>
       <span className="nav-divider"/>
-      <button className={'nav-button library-nav '+(page==='gallery'?'active':'')} onClick={openGallery}><Boxes size={18}/><span>{t.model}</span></button>
-      <button className={'nav-button name-nav '+(page==='names'?'active':'')} onClick={openNameStudio}><Type size={17}/><span>{t.nameStudioNav}</span></button>
-      {page==='studio'&&<div className="model-picker"><Box size={18}/><select aria-label={t.model} value={model} onChange={e=>openModel(e.target.value)}>{modelGroups.map(g=><optgroup key={g.id} label={g[lang]}>{catalog.filter(m=>m.group===g.id).map(m=><option key={m.id} value={m.id}>{m[lang]}</option>)}</optgroup>)}</select><ChevronDown size={14}/></div>}
+      <button className={'nav-button library-nav '+(page==='gallery'?'active':'')} onClick={openGallery} aria-label={t.model}><Boxes size={18}/><span>{t.model}</span></button>
+      <button className={'nav-button name-nav '+(page==='names'?'active':'')} onClick={openNameStudio} aria-label={t.nameStudioNav}><Type size={17}/><span>{t.nameStudioNav}</span></button>
+
       <div className="grow"/>
       {page==='studio'&&<div className={'status '+displayStatus}>{statusIcon}<span>{statusLabel}</span></div>}
       <button className="language" onClick={()=>{setLang(l=>l==='en'?'ar':'en');setToast('');}}><Globe2 size={18}/><span>{t.lang}</span></button>
@@ -240,7 +260,14 @@ export default function App(){
       </section>
       <aside className="sidebar">
         <div className="side-head"><div className="side-title"><div className="icon-square accent"><SlidersHorizontal size={18}/></div><div><h2>{isReadyModel?t.readyModels:t.parameters}</h2><span>{isReadyModel?t.fixedGeometry:parsed.filter(p=>!p.hidden).length+' '+t.count}</span></div></div>{!isReadyModel&&<button className="tool reset" title={t.resetParams} aria-label={t.resetParams} onClick={()=>{setParams(defaults(source));setColorsOverride({});}}><RotateCcw size={17}/></button>}</div>
-        <div className="param-scroll">{({qr_sign:t.qrGuide,electronics:t.lidGuide,silica:t.lidGuide,gridfinity:t.gridGuide,rack_shelf:t.rackGuide,cookie_tool:t.cookieGuide,basket:t.basketGuide})[model]&&<p className="notice">{({qr_sign:t.qrGuide,electronics:t.lidGuide,silica:t.lidGuide,gridfinity:t.gridGuide,rack_shelf:t.rackGuide,cookie_tool:t.cookieGuide,basket:t.basketGuide})[model]}</p>}{isReadyModel?<div className="ready-info"><PackageOpen size={32}/><h3>{t.fixedGeometry}</h3><p>{t.readyHint}</p></div>:<>
+        <div className="param-scroll">{modelFamily&&<section className="family-chooser" aria-labelledby="family-chooser-title">
+          <div className="family-chooser-head"><div><h3 id="family-chooser-title">{modelFamily[lang]}</h3><p>{t.libraryChooseStyleHint}</p></div><span>{modelFamily.ids.length}</span></div>
+          <div className="family-options">{modelFamily.ids.map(id=>{const m=catalog.find(v=>v.id===id);return m&&<button key={id} className={'family-option '+(id===model?'selected':'')} type="button" aria-pressed={id===model} aria-label={variantLabel(id,lang,catalog)} onClick={()=>chooseFamilyVariant(id)}><img src={new URL(import.meta.env.BASE_URL+m.thumbnail,location.href).href} alt="" loading="lazy" decoding="async"/><strong>{variantLabel(id,lang,catalog)}</strong>{id===model&&<CheckCircle2 size={16}/>}</button>})}</div>
+        </section>}
+        {model!=='national_address'&&visualStyles.length>1&&<section className="family-chooser preset-chooser" aria-label={t.libraryChooseStyle}>
+          <div className="family-chooser-head"><div><h3>{['monogram','bookmark'].includes(model)?t.librarySampleStyles:t.libraryChooseStyle}</h3></div><span>{visualStyles.length}</span></div>
+          <div className="family-options">{visualStyles.map(p=><button type="button" key={p.key} aria-label={p[lang]} aria-pressed={styleMatches(p,params)} className={'family-option '+(styleMatches(p,params)?'selected':'')} onClick={()=>chooseVisualStyle(p)}><img src={new URL(import.meta.env.BASE_URL+p.photo,location.href).href} alt="" loading="lazy" decoding="async"/><strong>{p[lang]}</strong>{styleMatches(p,params)&&<CheckCircle2 size={16}/>}</button>)}</div>
+        </section>}{({qr_sign:t.qrGuide,electronics:t.lidGuide,silica:t.lidGuide,gridfinity:t.gridGuide,rack_shelf:t.rackGuide,cookie_tool:t.cookieGuide,basket:t.basketGuide})[model]&&<p className="notice">{({qr_sign:t.qrGuide,electronics:t.lidGuide,silica:t.lidGuide,gridfinity:t.gridGuide,rack_shelf:t.rackGuide,cookie_tool:t.cookieGuide,basket:t.basketGuide})[model]}</p>}{isReadyModel?<div className="ready-info"><PackageOpen size={32}/><h3>{t.fixedGeometry}</h3><p>{t.readyHint}</p></div>:<>
           {model==='national_address'&&<section className="address-style-section" aria-labelledby="address-style-title">
             <div className="address-style-heading"><div><h3 id="address-style-title">{t.chooseAddressStyle}</h3><p>{t.addressStyleHint}</p></div><span className="address-style-count">{nationalAddressPresets.length}</span></div>
             <div className="address-style-grid">{nationalAddressPresets.map(p=><button key={p.style} type="button" aria-pressed={params.address_style===p.style} aria-label={p[lang]} className={'address-style-card '+(params.address_style===p.style?'selected':'')} onClick={()=>chooseAddressStyle(p.style)}>

@@ -1,0 +1,39 @@
+// Images represent actual parameter presets, not different camera angles.
+import {nationalAddressPresets,addressPresetValues} from './national-address-presets.js';
+import {egyptPlateColors} from '../lib/egypt-plate.js';
+const img=(id,n=1)=>'thumbnails/'+id+(n===1?'':'-'+n)+'.webp';
+const style=(key,ar,en,params,photo)=>({key,ar,en,params,photo});
+const generated=(id,key,ar,en,params)=>style(key,ar,en,params,img('style-'+id+'-'+key));
+const base=(id,key,ar,en,params)=>style(key,ar,en,params,img(id));
+const pairs=(id)=>[base(id,'wide','طويلة','Wide',{plate_format:'Wide'}),style('compact','قصيرة','Compact',{plate_format:'Compact'},img(id,3))];
+export const visualStyles={
+ national_address:nationalAddressPresets.map(p=>style(p.style,p.ar,p.en,addressPresetValues(p),img(p.id))),
+ uae_plate:[
+  base('uae_plate','dubai','دبي','Dubai',{emirate:'Dubai',plate_format:'Wide',accent_color:'#0090D7',secondary_color:'#BA2C87'}),
+  style('abu-wide','أبوظبي طويلة','Abu Dhabi wide',{emirate:'AbuDhabi',plate_format:'Wide',accent_color:'#4C4C4E',secondary_color:'#C32032'},img('uae_plate',3)),
+  style('abu-compact','أبوظبي قصيرة','Abu Dhabi compact',{emirate:'AbuDhabi',plate_format:'Compact',accent_color:'#4C4C4E',secondary_color:'#C32032'},img('uae_plate',4))],
+ qatar_plate:[
+  base('qatar_plate','old-compact','قديمة قصيرة','Old compact',{qatar_style:'Classic',plate_format:'Compact'}),
+  style('old-wide','قديمة طويلة','Old wide',{qatar_style:'Classic',plate_format:'Wide'},img('qatar_plate',2)),
+  style('new-wide','جديدة طويلة','New wide',{qatar_style:'Modern',plate_format:'Wide'},img('qatar_plate',3)),
+  style('new-compact','جديدة قصيرة','New compact',{qatar_style:'Modern',plate_format:'Compact'},img('qatar_plate',4))],
+ plate:[base('plate','long','طويلة','Long',{plate_layout:'Long_Euro'}),generated('plate','short','قصيرة','Short',{plate_layout:'Standard_Short'}),generated('plate','special','شعار مميز','Special emblem',{plate_layout:'Absher_Special'})],
+ bahrain_plate:pairs('bahrain_plate'),kuwait_plate:pairs('kuwait_plate'),jordan_plate:pairs('jordan_plate'),
+ egypt_plate:Object.entries(egyptPlateColors).map(([key,color],i)=>{
+  const labels=[['ملاكي','Private'],['أجرة','Taxi'],['نقل','Transport'],['جمارك','Customs'],['تجارية','Commercial'],['دبلوماسية','Diplomatic']][i];
+  return (i===0?base:generated)('egypt_plate',key,...labels,{egypt_category:key,strip_color:color});
+ }),
+ keychain:[base('keychain','round','مستديرة','Rounded',{base_shape:'round'}),generated('keychain','hex','سداسية','Hexagon',{base_shape:'hex'}),generated('keychain','square','مستطيلة','Rectangle',{base_shape:'square'})],
+ dual:[base('dual','pill','كبسولة','Capsule',{tag_shape:'Pill_Capsule'}),generated('dual','contour','حدود الاسم','Name contour',{tag_shape:'Contour_Hug'}),generated('dual','heart','قلب','Heart',{tag_shape:'Heart_Badge'}),generated('dual','rectangle','مستطيلة','Rectangle',{tag_shape:'Rounded_Rect'})],
+ monogram:[base('monogram','none','بدون إطار','No frame',{frame_style:'None'}),generated('monogram','circle','إطار دائري','Circle',{frame_style:'Classic_Circle'}),generated('monogram','hex','إطار سداسي','Hexagon',{frame_style:'Hexagon_Crest'}),generated('monogram','arch','قوس','Arch',{frame_style:'Islamic_Arch'})],
+ bookmark:[base('bookmark','star','نجمة','Star',{head_shape:'Islamic_Star_8'}),generated('bookmark','circle','دائرة','Circle',{head_shape:'Circle'}),generated('bookmark','heart','قلب','Heart',{head_shape:'Heart'}),generated('bookmark','crescent','هلال','Crescent',{head_shape:'Crescent_Moon'})],
+ parking:[base('parking','rounded','بطاقة ناعمة','Rounded card',{plate_style:'Rounded_Card'}),generated('parking','plate','نمط لوحة سيارة','Plate style',{plate_style:'License_Plate'}),generated('parking','sport','كبسولة','Capsule',{plate_style:'Sport_Capsule'})],
+ topper:[base('topper','double','عودان','Two sticks',{double_sticks:true}),generated('topper','single','عود واحد','One stick',{double_sticks:false})],
+ wall_grid:[base('wall_grid','panel','لوحة حائط','Wall panel',{wall_grid_mode:'panel'}),generated('wall_grid','hook','خطاف','Hook',{wall_grid_mode:'hook'})],
+ cookie_tool:[base('cookie_tool','stamp','ختم','Stamp',{tool_mode:'stamp'}),generated('cookie_tool','cutter','قالب قص','Cutter',{tool_mode:'cutter'})],
+ logo_cookie:[base('logo_cookie','cutter','قالب قص','Cutter',{tool_mode:'cutter'}),generated('logo_cookie','stamp','ختم','Stamp',{tool_mode:'stamp'})],
+ ramadan_lantern:[base('ramadan_lantern','crescent','هلال ونجوم','Crescent & stars',{ornament_style:'crescent'}),generated('ramadan_lantern','arch','نوافذ مقوسة','Arch windows',{ornament_style:'arch'})]
+};
+export const stylesFor=id=>visualStyles[id]||[];
+const cosmetic=new Set(['base_color','text_color','accent_color','secondary_color','strip_color','width','height','mount_type','show_caption']);
+export const styleMatches=(preset,params)=>Object.entries(preset.params).filter(([k])=>!cosmetic.has(k)).every(([k,v])=>params[k]===v);
