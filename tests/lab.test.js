@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import JSZip from 'jszip';
 import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
 import {defaults,partsOf} from '../src/lib/parser.js';
-import {LAB_IDS,LAB_MECHANICAL,crazyBlocks,decodeCrazyLayout,normalizeSecret,wheelLetters,familyNodes,audioAmplitudes,decodeAudioData,mazeData,decodeMapData,demoMapData} from '../src/lib/lab-data.js';
+import {LAB_IDS,LAB_MECHANICAL,crazyBlocks,decodeCrazyLayout,illusionPairs,shapedTextBlocks,normalizeSecret,wheelLetters,familyNodes,audioAmplitudes,decodeAudioData,mazeData,decodeMapData,demoMapData} from '../src/lib/lab-data.js';
 import {mercator,unmercator,footprints,areaBounds} from '../src/lib/lab-map.js';
 import {bounds,indexedMesh,makePrintPlan,exportThreeMF,stlFromPrintPlan} from '../src/lib/three-mf.js';
 import {settingsHash,readHashSettings,cleanSettings} from '../src/lib/design-settings.js';
@@ -20,18 +20,18 @@ function stats(buffer){
 }
 async function render(id,changes={}){
  const s=source(id),params={...defaults(s),...changes},out=[];
- for(const part of partsOf(s)){const b=await compile(prepareSource(s,{...params,export_part:part}),fontData,()=>{},true);if(b)out.push({part,buffer:b});}
+ for(const part of partsOf(s).length?partsOf(s):['unified']){const b=await compile(prepareSource(s,{...params,export_part:part}),fontData,()=>{},true);if(b)out.push({part,buffer:b});}
  return {params,out};
 }
 const fixtures={
  lab_cryptex:{housing:1,wheels:5,core:1,retainer:1},
  lab_shadow:{stand:1,mask:1},lab_family:{branches:3,plaques:6},
  lab_rose:{flower_base:1,cam:1,guide:1,petals:6},
- lab_maze:{maze_body:1,maze_cap:1},lab_map:{frame:1,map_tile:1},lab_illusion:{sculpture:1,base:1}
+ lab_maze:{maze_body:1,maze_cap:1},lab_map:{frame:1,map_tile:1},lab_illusion:{base:1}
 };
 test('Lab input algorithms preserve Arabic letters, family relationships, local audio and real geodata',()=>{
  assert.equal(normalizeSecret('أب ١٢'), 'اب12');const w=wheelLetters('دحلان');assert.equal(w.length,5);assert.equal(w.map(a=>a[0]).join(''),'دحلان');assert.ok(w.every(a=>new Set(a).size===12));
- const crazy=crazyBlocks({label:'أهلاً دحلان',crazy_seed:7});assert.deepEqual(crazy.map(x=>x[0]),['دحلان','أهلاً']);assert.equal(crazyBlocks({label:'HELLO',crazy_seed:7}).length,5);assert.ok(decodeCrazyLayout(JSON.stringify({label:'HELLO',items:[[0,0,1,1,1]]})));
+ const crazy=crazyBlocks({label:'أهلاً دحلان',crazy_seed:7});assert.deepEqual(crazy.map(x=>x[0]),['ن','حلا','د','هلاً','أ']);assert.deepEqual(shapedTextBlocks('دحلان').map(x=>x.text),['ن','حلا','د']);assert.equal(illusionPairs({label:'DAHLAN',second_text:'EDREES'}).length,6);assert.ok(illusionPairs({label:'دحلان',second_text:'إدريس'}).length>=2);assert.equal(crazyBlocks({label:'HELLO',crazy_seed:7}).length,5);assert.ok(decodeCrazyLayout(JSON.stringify({label:'HELLO',items:[[0,0,1,1,1]]})));
  const n=familyNodes('الجد\nالأب | الجد\nالابن | الأب\nالبنت | الأب');assert.deepEqual(n.map(v=>v[2]),[0,1,2,2]);assert.throws(()=>familyNodes('س | ص\nص | س'));
  const a=audioAmplitudes([Float32Array.from({length:400},(_,i)=>i<200?.15:.9)]);assert.ok(decodeAudioData(JSON.stringify(a)));assert.ok(a.slice(0,20).every(v=>v<.2));assert.ok(a.slice(20).every(v=>v>.99));
  const m=mazeData({label:'محمد',maze_seed:4,maze_difficulty:4});assert.deepEqual(m,mazeData({label:'محمد',maze_seed:4,maze_difficulty:4}));assert.notDeepEqual(m,mazeData({label:'محمد',maze_seed:5,maze_difficulty:4}));assert.equal(m.points.at(-1)[1],0);
@@ -74,13 +74,16 @@ test('moving geometries remain distinct in alternate positions, and map/voice re
  }
 });
 
-test('The three text artworks use aligned CFS/AMS geometry and custom Arabic shapes',async()=>{
- for(const id of ['lab_sweep','lab_illusion','lab_crazy']){
-  const {out,params}=await render(id,{assembly_clearance:0});
-  assert.ok(out.length>=2);
-  for(const part of out)assert.ok(stats(part.buffer).closed,id+' CFS/AMS mesh closed');
-  const groups=makePrintPlan(id,params,out,{mode:'ams',bed,colors:{body:'#263B4B',caps:'#F2BB68',base:'#263B4B',sculpture:'#F2BB68',decor:'#F2BB68',accent:'#61D4C3'}});
-  assert.equal(groups.length,1,id+' single assembled bed');
-  for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length;j++){const hit=await compile('intersection(){import("/a.stl");import("/b.stl");}',{},()=>{},true,{'a.stl':out[i].buffer,'b.stl':out[j].buffer});if(hit)assert.ok(stats(hit).volume<.06,id+' aligned overlap');}
+test('Reference text artworks preserve original sizes and grow with font controls',async()=>{
+ const expected={lab_sweep:[84.642,42.545,36.447],lab_illusion:[37,7.111,7.485],lab_crazy:[103.169,32.132,8.4]};
+ for(const id of Object.keys(expected)){
+  const s=source(id),p=defaults(s),original=await compile(prepareSource(s,p),fontData),size=bounds([{buffer:original}]).size;
+  assert.ok(size.every((n,i)=>Math.abs(n-expected[id][i])<.15),id+' reference dimensions '+size);
+  assert.ok(stats(original).closed,id+' reference is watertight');
+  const larger=id==='lab_sweep'?{top_font_size:25,bottom_font_size:25}:{font_size:id==='lab_illusion'?14:35};
+  const bigger=await compile(prepareSource(s,{...p,...larger}),fontData),newSize=bounds([{buffer:bigger}]).size;
+  assert.ok(newSize[0]>size[0]*1.35,id+' real font enlargement');
+  const ar=id==='lab_sweep'?{label:'إدريس',caption:'دحلان'}:id==='lab_illusion'?{label:'دحلان',second_text:'إدريس'}:{label:'دحلان',crazy_icon:'none',connect_art:true};
+  const arabic=await compile(prepareSource(s,{...p,...ar}),fontData);assert.ok(stats(arabic).closed,id+' Arabic mesh closed');
  }
 });

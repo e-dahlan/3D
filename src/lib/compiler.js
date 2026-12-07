@@ -72,18 +72,54 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     const bridges=stencilBridges(await compile(probe,fontData,log),width,1);
     source=source.replace('// LAB_STENCIL_BRIDGES',()=>bridges).replace(shadowScene,'');
   }
-  const illusionScene='// LAB_ILLUSION_SCENE';
+  for(const [scene,marker,profile,part] of [
+    ['// LAB_SWEEP_SCENE','// LAB_SWEEP_BASE_LINKS','sole_profile','body'],
+    ['// LAB_CRAZY_SCENE','// LAB_CRAZY_BASE_LINKS','contour','body']
+  ]){
+    if(source.includes(scene)&&(!source.includes('export_part=')||source.includes('export_part="all";')||source.includes('export_part="'+part+'";'))){
+      const probe=source.slice(0,source.indexOf(scene)).replace(marker,'')+'\nlinear_extrude(1)'+profile+'();';
+      const mesh=await compile(probe,fontData,log);
+      source=source.replace(marker,()=>stencilBridges(mesh,1.5,1)).replace(scene,'');
+    }
+  }
+  const illusionScene='// LAB_ILLUSION_ROW_SCENE';
   if(source.includes(illusionScene)&&!source.includes('export_part="base";')){
     const probe=source.slice(0,source.indexOf(illusionScene));
-    for(const [profile,marker] of [['profileA','// LAB_ILLUSION_A_LINKS'],['profileB','// LAB_ILLUSION_B_LINKS']]){
-      const b=await compile(probe+'\nlinear_extrude(1)'+profile+'();',fontData,log);
-      source=source.replace(marker,()=>stencilBridges(b,.9,1));
+    const pairs=JSON.parse(source.match(/\billusion_pairs\s*=\s*(\[.*?\]);/)?.[1]||'[]');
+    for(const [j,profile,marker] of [[0,'profileA','// LAB_ROW_A_LINKS'],[1,'profileB','// LAB_ROW_B_LINKS']]){
+      const links=[];
+      for(let i=0;i<pairs.length;i++)if(/[\u0600-\u06ffij]/u.test(pairs[i][j])){
+        const mesh=await compile(probe+'\nlinear_extrude(1)'+profile+'('+i+');',fontData,log,true);
+        if(mesh){const b=stencilBridges(mesh,.65,1);if(b)links.push('if(i=='+i+'){'+b+'}');}
+      }
+      source=source.replace(marker,()=>links.join('\n'));
     }
     source=source.replace(illusionScene,'');
     const marker='// LAB_ILLUSION_SOLID_LINKS';
     const probe3d=source.replace(marker,'').replace(/export_part\s*=\s*"[^"]*";/,'export_part="sculpture";');
     const mesh=await compile(probe3d,fontData,log);
     source=source.replace(marker,()=>solidBridges(mesh,1.1));
+  }
+  const arabicIllusionScene='// LAB_ILLUSION_ARABIC_SCENE';
+  if(source.includes(arabicIllusionScene)&&/\bconnect_arabic_dots\s*=\s*true/.test(source)&&!source.includes('export_part="base";')){
+    const pairs=JSON.parse(source.match(/\billusion_pairs\s*=\s*(\[.*?\]);/)?.[1]||'[]');
+    const marker='// LAB_ARABIC_PROFILE_LINKS',links=[];
+    const probe=source.slice(0,source.indexOf(arabicIllusionScene)).replace(marker,'');
+    for(let i=0;i<pairs.length;i++)if(pairs[i].some(hasArabic)){
+      for(let j=0;j<2;j++){
+        const b=await compile(probe+'\nlinear_extrude(1)art_profile('+i+','+j+');',fontData,log,true);
+        if(b){const l=stencilBridges(b,.8,1);if(l)links.push('if(i=='+i+'&&j=='+j+'){'+l+'}');}
+      }
+    }
+    source=source.replace(marker,()=>links.join('\n')).replace(arabicIllusionScene,'');
+  }
+  const crazyScene='// LAB_CRAZY_REFERENCE_SCENE';
+  if(source.includes(crazyScene)&&/\bconnect_art\s*=\s*true/.test(source)){
+    const marker='// LAB_CRAZY_OPTIONAL_LINKS';
+    // Keep original glyphs, with an optional thin connection at the print bed.
+    const probe=source.replace(/if\(total_width>0\)resize[^;]*;else connected_art\(\);/,'linear_extrude(1)projection()raw_art();');
+    const mesh=await compile(probe.replace(crazyScene,'').replace(marker,''),fontData,log);
+    source=source.replace(marker,()=>stencilBridges(mesh,1.2,1)).replace(crazyScene,'');
   }
   const directScene='// D3_DIRECT_NAME_SCENE';
   const directName=source.includes(directScene);

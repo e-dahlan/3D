@@ -1,5 +1,5 @@
 // Font files are original, openly licensed upstream releases in public/fonts.
-export const coreFonts=['Cairo','Amiri','Tajawal','LiberationSans','ArefRuqaa-Regular','ArefRuqaa-Bold','LiberationSans-Bold','LiberationSerif-Bold','DejaVuSerif-Bold','NotoKufiArabic-Bold','NotoNaskhArabic-Bold','BarlowCondensed-Bold','Amiri-Bold','ReemKufi'];
+export const coreFonts=['Cairo','Amiri','Tajawal','LiberationSans','ArefRuqaa-Regular','ArefRuqaa-Bold','LiberationSans-Bold','LiberationSerif-Bold','DejaVuSerif-Bold','NotoKufiArabic-Bold','NotoNaskhArabic-Bold','BarlowCondensed-Bold','Amiri-Bold','ReemKufi','Bangers-Regular','NotoSansMono-Black'];
 export const extraFonts=[
  {family:'Almarai',file:'Almarai-Bold',arabic:true},
  {family:'IBM Plex Sans Arabic',file:'IBMPlexSansArabic-Bold',arabic:true},
@@ -17,7 +17,7 @@ export const extraFonts=[
  {family:'Roboto',file:'Roboto',arabic:false},
 ];
 export const arabicFamilies=['Cairo','Amiri','Tajawal','Aref Ruqaa','Noto Kufi Arabic','Noto Naskh Arabic','Reem Kufi',...extraFonts.filter(f=>f.arabic).map(f=>f.family)];
-export const englishFamilies=['Liberation Sans','Liberation Serif','DejaVu Serif','Barlow Condensed',...extraFonts.filter(f=>!f.arabic).map(f=>f.family)];
+export const englishFamilies=['Liberation Sans','Liberation Serif','DejaVu Serif','Barlow Condensed','Bangers','Noto Sans Mono',...extraFonts.filter(f=>!f.arabic).map(f=>f.family)];
 export const allFontFiles=[...coreFonts,...extraFonts.map(f=>f.file)];
 // The worker fetches additional font families only when selected. The core
 // remains available for built-in label text and safe fallbacks.

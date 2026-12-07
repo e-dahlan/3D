@@ -23,7 +23,7 @@ const getBrowse=()=>{try{const v=JSON.parse(sessionStorage.getItem('dahlan-libra
 function variantsOf(entry,lang){
  if(entry.variants.length>1)return entry.variants.map(m=>({key:m.id,id:m.id,photo:m.thumbnail,label:variantLabel(m.id,lang,catalog),model:m}));
  const m=entry.variants[0],styles=stylesFor(m.id);
- return styles.map(p=>({key:p.key,id:m.id,params:p.params,photo:p.photo,label:p[lang],model:{...m,photos:p.photo===m.thumbnail&&m.id!=='qatar_plate'?[p.photo,...photosOf(m).slice(1,2)]:[p.photo],photoKinds:['libraryStyle','angleFront']}}));
+ return styles.map(p=>({key:p.key,id:m.id,params:p.params,photo:p.photo,label:p[lang],model:{...m,photos:p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?photosOf(m):p.photo===m.thumbnail&&m.id!=='qatar_plate'?[p.photo,...photosOf(m).slice(1,2)]:[p.photo],photoKinds:p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?m.photoKinds:['libraryStyle','angleFront']}}));
 }
 function ModelCard({entry,lang,t,onOpen,onPreview,favorite,onFavorite}){
  const variants=variantsOf(entry,lang),initial=variants.find(v=>v.id===entry.openId)||variants[0];

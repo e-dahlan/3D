@@ -7,3 +7,13 @@ The complete app source, dependency lockfile, and build workflow accompany the s
 Fonts are bundled with their individual licenses in /fonts. Cairo, Amiri,
 Tajawal and Inter are SIL Open Font License fonts; Liberation Sans license
 is also bundled. No font CDN is required.
+
+Reference text artworks adapted from user-supplied SCAD files:
+Sweeping Name Plate VZX, MC Geisler (CC BY 4.0).
+Text-art.scad (author and license not stated in the supplied file).
+CrazyText 1.0, Clausevic, https://www.thingiverse.com/thing:2923589
+(marketplace mirrors identify CC Attribution-NonCommercial-ShareAlike).
+The modified CrazyText model is distributed for noncommercial use on the
+same terms; other application code retains its original license.
+Text-art author/license unspecified; confirm rights for further redistribution.
+Bangers and Noto Sans Mono are OFL fonts; notices are in /fonts.

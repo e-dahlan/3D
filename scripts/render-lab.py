@@ -12,7 +12,7 @@ def material(name,hex):
 for item in sorted(root.glob('*.json')):
     if selected and not any(item.stem==m or item.stem.startswith(m+'-') for m in selected): continue
     entries=json.loads(item.read_text())
-    suffixes=['','-2','-3'] if '-' not in item.stem else ['']
+    suffixes=['','-2','-3'] if '-' not in item.stem or item.stem=='lab_illusion-arabic' else ['']
     for suffix in suffixes:
         bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
         points=[]
@@ -21,7 +21,7 @@ for item in sorted(root.glob('*.json')):
             try: bpy.ops.wm.stl_import(filepath=file)
             except AttributeError: bpy.ops.import_mesh.stl(filepath=file)
             o=bpy.context.object;o.data.materials.append(material(part['filename'],part['color']))
-            if suffix=='-3' and len(entries)>1 and item.stem!='lab_illusion':
+            if suffix=='-3' and len(entries)>1 and not item.stem.startswith(('lab_illusion','lab_sweep','lab_crazy')):
                 if item.stem in ['lab_rose','lab_cryptex']: o.location.z+=i*9
                 elif item.stem in ['lab_family']: o.location.z+=i*8
                 elif item.stem in ['lab_shadow','lab_maze']: o.location.x+=i*18
@@ -32,11 +32,11 @@ for item in sorted(root.glob('*.json')):
         size=max(hi-lo)
         bpy.ops.mesh.primitive_plane_add(size=size*10,location=(center.x,center.y,lo.z-size*.001))
         bpy.context.object.data.materials.append(material('Warm backdrop','#EDEBE2'))
-        if item.stem=='lab_illusion':direction=Vector((1.1,-1.1,.7) if suffix=='' else (0,-1,.0001) if suffix=='-2' else (1,0,.0001)).normalized()
-        elif item.stem.startswith('lab_sweep'):direction=Vector((.2,-1,1.25) if suffix!='-2' else (0,-.85,.52)).normalized()
+        if item.stem.startswith('lab_illusion'):direction=Vector((.45,-1.2,.8) if suffix=='' else (-1,-1,.0001) if suffix=='-2' else (1,-1,.0001)).normalized()
+        elif item.stem.startswith('lab_sweep'):direction=Vector((.43,-1.3,1.16) if suffix=='' else (0,0,1) if suffix=='-2' else (-.8,1.1,.9)).normalized()
         elif item.stem.startswith(('lab_cryptex','lab_maze')):direction=Vector((1.4,-.7,.8) if suffix!='-2' else (1.4,0,.28)).normalized()
         elif item.stem.startswith('lab_shadow'):direction=Vector((1.05,-1.5,.8) if suffix!='-2' else (.1,-1.6,.48)).normalized()
-        else:direction=Vector((.24,-.48,1.14) if suffix!='-2' else (0,-.001,1.3)).normalized()
+        else:direction=Vector((.24,-.48,1.14) if suffix=='' else (0,-.001,1.3) if suffix=='-2' else (-.8,.45,1)).normalized()
         bpy.ops.object.camera_add(location=center+direction*size*3)
         cam=bpy.context.object;cam.rotation_euler=(-direction).to_track_quat('-Z','Y').to_euler();cam.data.type='ORTHO'
         q=cam.rotation_euler.to_quaternion().inverted()

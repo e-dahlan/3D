@@ -87,22 +87,44 @@ export function mapDataWithTerrain(p){
  return {...d,buildings:d.buildings.map(([shape,h])=>[shape,h,elevationUnderFootprint(d.elevations,shape)])};
 }
 function elevationUnderFootprint(e,shape){const n=e.length,x=shape.reduce((s,p)=>s+p[0],0)/shape.length,y=shape.reduce((s,p)=>s+p[1],0)/shape.length;return e[clamp(Math.round(y*(n-1)),0,n-1)][clamp(Math.round(x*(n-1)),0,n-1)];}
-// Never split a word containing Arabic joining forms. Latin words can be
-// animated by letter; mixed labels retain word integrity and RTL order.
+// Split only at genuine joining breaks. Diacritics stay with their base
+// glyph, and a connected Arabic cluster (including lam-alef) remains a unit.
+const rightJoin=/[اأإآٱٲٳٵدذرزژوؤةىٷٶڑڈڍڏڎڏڑڒڕږۇۈۉۊۋۍۏ]/u;
+export function shapedTextBlocks(value){
+ const out=[];for(const [run,dir] of bidiRuns(clean(value)||'دحلان')){
+  const blocks=[];for(const word of run.trim().split(/\s+/).filter(Boolean)){
+   const clusters=Array.from(word.normalize('NFC').matchAll(/\P{M}\p{M}*|\p{M}+/gu),m=>m[0]);
+   if(dir==='rtl'){
+    let cluster='';for(const g of clusters){cluster+=g;if(rightJoin.test(g[0])){blocks.push(cluster);cluster='';}}
+    if(cluster)blocks.push(cluster);
+   }else blocks.push(...clusters);
+  }
+  if(dir==='rtl')blocks.reverse();
+  out.push(...blocks.map(text=>({text,dir})));
+ }
+ return out.length?out:[{text:'دحلان',dir:'rtl'}];
+}
+function mergeBlock(blocks){return blocks.every(b=>b.dir==='rtl')?blocks.slice().reverse().map(b=>b.text).join(''):blocks.map(b=>b.text).join('');}
+function balancedBlocks(blocks,n){return Array.from({length:n},(_,i)=>mergeBlock(blocks.slice(Math.floor(i*blocks.length/n),Math.floor((i+1)*blocks.length/n))));}
+export function illusionPairs(p){
+ const a=shapedTextBlocks(p.label),b=shapedTextBlocks(p.second_text),n=Math.min(24,a.length,b.length);const left=balancedBlocks(a,n),right=balancedBlocks(b,n);
+ return left.map((v,i)=>[v,right[i]]);
+}
 export function decodeCrazyLayout(v){
- try{const d=typeof v==='string'?JSON.parse(v):v;if(d&&typeof d.label==='string'&&d.label.length<=65&&Array.isArray(d.items)&&d.items.length<=12&&d.items.every(x=>x===null||Array.isArray(x)&&x.length===5&&x.every(Number.isFinite)&&Math.abs(x[0])<=1&&Math.abs(x[1])<=1&&x[2]>=.45&&x[2]<=1&&x[3]>=.5&&x[3]<=1.5&&(x[4]===0||x[4]===1)))return d;}catch{}return null;
+ try{const d=typeof v==='string'?JSON.parse(v):v;if(d&&typeof d.label==='string'&&d.label.length<=65&&Array.isArray(d.items)&&d.items.length<=16&&d.items.every(x=>x===null||Array.isArray(x)&&(x.length===5||x.length===6)&&x.every(Number.isFinite)&&Math.abs(x[0])<=1&&Math.abs(x[1])<=1&&x[2]>=.45&&x[2]<=1.25&&x[3]>=.5&&x[3]<=1.5&&(x[4]===0||x[4]===1)&&Math.abs(x[5]??0)<=1))return d;}catch{}return null;
 }
 export function crazyBlocks(p){
- const value=clean(p.label)||'دحلان',rtl=/[\u0600-\u06ff]/.test(value),characters=Array.from(value.replace(/\s+/g,''));
- const words=bidiRuns(value).flatMap(([run,dir])=>{const a=run.trim().split(/\s+/).filter(Boolean);return dir==='rtl'?a.reverse():a;});
- const parts=!rtl&&characters.length<=12?characters:words.length<=12?words:[...words.slice(0,11),words.slice(11).join(' ')];
+ const value=clean(p.label)||'CRAZY',blocks=shapedTextBlocks(value),parts=balancedBlocks(blocks,Math.min(16,blocks.length));
  const weights=parts.map(x=>Math.max(1,Array.from(x).filter(c=>!/\p{M}/u.test(c)).length));
  const total=weights.reduce((a,b)=>a+b,0),random=rng(hash(value+':'+p.crazy_seed)),layout=decodeCrazyLayout(p.crazy_layout);let start=-.5;
- return parts.map((x,i)=>{const fraction=weights[i]/total,center=start+fraction/2;start+=fraction;const item=layout?.label===value?layout.items[i]:null,dy=Math.sin(i*1.75+.8),r=(random()-.5)*2;return [x,center,item?.[0]??dy,fraction,item?.[1]??r,item?.[4]??i%2,item?.[2]??1,item?.[3]??(.8+.36*Math.abs(dy))];});
+ const original=value==='CRAZY'&&(!p.crazy_style||p.crazy_style==='reference');
+ const rx=[4,-2.5,-6,-8,-13],ry=[-3,6,6,6,0],rr=[20,17,10,-20,15],rt=[1,1.3,.9,1.4,1];
+ return parts.map((x,i)=>{const fraction=weights[i]/total,center=start+fraction/2;start+=fraction;const item=layout?.label===value?layout.items[i]:null,dy=original?ry[i]/20:Math.sin(i*1.7+.7)*.24,r=original?rr[i]/27:(random()-.5)*1.5;return [x,center,item?.[0]??dy,fraction,item?.[1]??r,item?.[4]??0,item?.[2]??1,item?.[3]??(original?rt[i]:.85+.35*Math.abs(dy)),item?.[5]??(original?rx[i]/20:0)];});
 }
 export function derivedLabData(source,p){
  let code='',strings=[];
  if(source.includes('wheel_letters=')){const wheels=wheelLetters(p.secret_word);strings=wheels.flat();const a=String(p.wheel_turns||'').split(',').map(Number);const steps=wheels.map((_,i)=>a.length===wheels.length&&Number.isFinite(a[i])?((Math.trunc(a[i])%12)+12)%12:i%3+1);code='wheel_letters='+JSON.stringify(wheels)+'; wheel_steps='+JSON.stringify(steps)+';';}
+ else if(source.includes('illusion_pairs=[')){const a=illusionPairs(p);strings=a.flat();code='illusion_pairs='+JSON.stringify(a)+';';}
  else if(source.includes('crazy_blocks=[')){const b=crazyBlocks(p);strings=b.map(x=>x[0]);code='crazy_blocks='+JSON.stringify(b)+';';}
  else if(source.includes('nodes=[')){const nodes=familyNodes(p.family_members);strings=nodes.map(n=>n[0]);code='nodes='+JSON.stringify(nodes)+';';}
  else if(source.includes('messages=[')){const messages=petalMessages(p.petal_messages);strings=messages;code='messages='+JSON.stringify(messages)+';';}
