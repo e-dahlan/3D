@@ -6,7 +6,7 @@ terms_agreement = "Agree"; // [Agree:I Agree (أنا أوافق), Disagree:I Dis
 /* [1. Plate Setup - إعدادات اللوحة] */
 plate_format = "Wide"; // [Wide:Wide (مستطيلة طويلة), Compact:Compact (مستطيلة قصيرة)]
 /* [2. Letters and Numbers - الحروف والأرقام] */
-plate_serial = "00000";
+plate_serial = "2502";
 region_number = "01";
 /* [3. Size and Hanging - المقاس والتعليقة] */
 size_preset = "Keychain"; // [Keychain:Keychain 8 cm (ميدالية مفاتيح - 8 سم), Hanger:Mirror hanger 12.5 cm (تعليقة مرآة - 12.5 سم), Desk_Plate:Desk display 18 cm (لوحة عرض - 18 سم), Custom:Custom width (مقاس مخصص للزينة)]

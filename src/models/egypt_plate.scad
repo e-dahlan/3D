@@ -7,13 +7,13 @@ terms_agreement = "Agree"; // [Agree:I Agree (أنا أوافق), Disagree:I Dis
 egypt_category = "private"; // [private:Private, taxi:Taxi, transport:Transport and tractors, customs:Customs, commercial:Commercial, diplomatic:Diplomatic]
 /* [2. Letters and Numbers - الحروف والأرقام] */
 letters_count = 3; // [1:1 Letter (حرف واحد), 2:2 Letters (حرفان), 3:3 Letters (3 أحرف)]
-letter_1 = "N"; // [A:أ - A, B:ب - B, G:ج - G, D:د - D, R:ر - R, S:س - S, C:ص - C, T:ط - T, E:ع - E, F:ف - F, K:ق - K, L:ل - L, M:م - M, N:ن - N, H:ه - H, W:و - W, Y:ى - Y]
-letter_2 = "T"; // [A:أ - A, B:ب - B, G:ج - G, D:د - D, R:ر - R, S:س - S, C:ص - C, T:ط - T, E:ع - E, F:ف - F, K:ق - K, L:ل - L, M:م - M, N:ن - N, H:ه - H, W:و - W, Y:ى - Y]
-letter_3 = "B"; // [A:أ - A, B:ب - B, G:ج - G, D:د - D, R:ر - R, S:س - S, C:ص - C, T:ط - T, E:ع - E, F:ف - F, K:ق - K, L:ل - L, M:م - M, N:ن - N, H:ه - H, W:و - W, Y:ى - Y]
-digits_count = 3; // [1:1 Digit (رقم واحد), 2:2 Digits (رقمان), 3:3 Digits (3 أرقام), 4:4 Digits (4 أرقام)]
-digit_1 = 3; // [0:٠ - 0, 1:١ - 1, 2:٢ - 2, 3:٣ - 3, 4:٤ - 4, 5:٥ - 5, 6:٦ - 6, 7:٧ - 7, 8:٨ - 8, 9:٩ - 9]
-digit_2 = 9; // [0:٠ - 0, 1:١ - 1, 2:٢ - 2, 3:٣ - 3, 4:٤ - 4, 5:٥ - 5, 6:٦ - 6, 7:٧ - 7, 8:٨ - 8, 9:٩ - 9]
-digit_3 = 5; // [0:٠ - 0, 1:١ - 1, 2:٢ - 2, 3:٣ - 3, 4:٤ - 4, 5:٥ - 5, 6:٦ - 6, 7:٧ - 7, 8:٨ - 8, 9:٩ - 9]
+letter_1 = "M"; // [A:أ - A, B:ب - B, G:ج - G, D:د - D, R:ر - R, S:س - S, C:ص - C, T:ط - T, E:ع - E, F:ف - F, K:ق - K, L:ل - L, M:م - M, N:ن - N, H:ه - H, W:و - W, Y:ى - Y]
+letter_2 = "C"; // [A:أ - A, B:ب - B, G:ج - G, D:د - D, R:ر - R, S:س - S, C:ص - C, T:ط - T, E:ع - E, F:ف - F, K:ق - K, L:ل - L, M:م - M, N:ن - N, H:ه - H, W:و - W, Y:ى - Y]
+letter_3 = "R"; // [A:أ - A, B:ب - B, G:ج - G, D:د - D, R:ر - R, S:س - S, C:ص - C, T:ط - T, E:ع - E, F:ف - F, K:ق - K, L:ل - L, M:م - M, N:ن - N, H:ه - H, W:و - W, Y:ى - Y]
+digits_count = 4; // [1:1 Digit (رقم واحد), 2:2 Digits (رقمان), 3:3 Digits (3 أرقام), 4:4 Digits (4 أرقام)]
+digit_1 = 2; // [0:٠ - 0, 1:١ - 1, 2:٢ - 2, 3:٣ - 3, 4:٤ - 4, 5:٥ - 5, 6:٦ - 6, 7:٧ - 7, 8:٨ - 8, 9:٩ - 9]
+digit_2 = 0; // [0:٠ - 0, 1:١ - 1, 2:٢ - 2, 3:٣ - 3, 4:٤ - 4, 5:٥ - 5, 6:٦ - 6, 7:٧ - 7, 8:٨ - 8, 9:٩ - 9]
+digit_3 = 3; // [0:٠ - 0, 1:١ - 1, 2:٢ - 2, 3:٣ - 3, 4:٤ - 4, 5:٥ - 5, 6:٦ - 6, 7:٧ - 7, 8:٨ - 8, 9:٩ - 9]
 digit_4 = 0; // [0:٠ - 0, 1:١ - 1, 2:٢ - 2, 3:٣ - 3, 4:٤ - 4, 5:٥ - 5, 6:٦ - 6, 7:٧ - 7, 8:٨ - 8, 9:٩ - 9]
 show_english_row = true;
 /* [3. Size and Hanging - المقاس والتعليقة] */

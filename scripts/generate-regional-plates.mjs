@@ -130,7 +130,7 @@ else if(export_part=="part_2")color(text_color)translate([0,0,z_start])linear_ex
 `;
 const format = 'plate_format = "Wide"; // [Wide:Wide (مستطيلة طويلة), Compact:Compact (مستطيلة قصيرة)]\n';
 const data=[
- {id:'uae_plate',country:'UAE: Dubai and Abu Dhabi',setup:'emirate = "Dubai"; // [Dubai:Dubai (دبي), AbuDhabi:Abu Dhabi (أبوظبي)]\n'+format,input:'emirate_code = "AA";\nregion_number = "07";\n',serial:'100',text:'#202124',accent:'#0090D7',secondary:'#BA2C87',limit:5,ratio:'emirate=="AbuDhabi"&&plate_format=="Compact"?.50:.218',digitFont:'Bebas Neue',art:`
+ {id:'uae_plate',country:'UAE: Dubai and Abu Dhabi',setup:'emirate = "Dubai"; // [Dubai:Dubai (دبي), AbuDhabi:Abu Dhabi (أبوظبي)]\n'+format,input:'emirate_code = "AE";\nregion_number = "07";\n',serial:'1971',text:'#202124',accent:'#0090D7',secondary:'#BA2C87',limit:5,ratio:'emirate=="AbuDhabi"&&plate_format=="Compact"?.50:.218',digitFont:'Bebas Neue',art:`
  // Dubai and Abu Dhabi: supplied two-color SVGs in a shared normalized system.
  ${asset('dubai-logo.inc')}
  ${asset('abu-dhabi-logo.inc')}
@@ -175,7 +175,7 @@ const data=[
   }
  }
  `},
- {id:'bahrain_plate',country:'Bahrain',setup:format,input:'',serial:'371296',text:'#163A70',accent:'#CE2038',limit:6,ratio:'plate_format=="Wide"?.24:.48',digitFont:'Barlow Condensed:style=Bold',art:`
+ {id:'bahrain_plate',country:'Bahrain',setup:format,input:'',serial:'1612',text:'#163A70',accent:'#CE2038',limit:6,ratio:'plate_format=="Wide"?.24:.48',digitFont:'Barlow Condensed:style=Bold',art:`
  wide=plate_format=="Wide";
  fw=wide?cw*.15:cw*.14;
  fh=wide?body_h*.60:body_h*.24;
@@ -195,7 +195,7 @@ const data=[
   }
  }
  `},
- {id:'qatar_plate',country:'Qatar',setup:'qatar_style = "Classic"; // [Classic:Old generation (الجيل القديم), Modern:New generation (الجيل الجديد)]\n'+format.replace('= "Wide"','= "Compact"'),input:'qatar_series = "Q"; // [Q,T,R]\n',serial:'012345',text:'#202124',accent:'#89153D',limit:6,ratio:'plate_format=="Wide"?.213:.50',digitFont:'Bebas Neue',art:`
+ {id:'qatar_plate',country:'Qatar',setup:'qatar_style = "Classic"; // [Classic:Old generation (الجيل القديم), Modern:New generation (الجيل الجديد)]\n'+format.replace('= "Wide"','= "Compact"'),input:'qatar_series = "Q"; // [Q,T,R]\n',serial:'1812',text:'#202124',accent:'#89153D',limit:6,ratio:'plate_format=="Wide"?.213:.50',digitFont:'Bebas Neue',art:`
  classic=qatar_style=="Classic";
  wide=plate_format=="Wide";
  sw=cw*(wide?.10:.14);
@@ -233,7 +233,7 @@ const data=[
   }
  }
  `},
- {id:'kuwait_plate',country:'Kuwait',setup:format,input:'region_number = "01";\n',serial:'00000',text:'#202124',limit:5,ratio:'plate_format=="Wide"?.235:.50',digitFont:'Barlow Condensed:style=Bold',art:`
+ {id:'kuwait_plate',country:'Kuwait',setup:format,input:'region_number = "01";\n',serial:'2502',text:'#202124',limit:5,ratio:'plate_format=="Wide"?.235:.50',digitFont:'Barlow Condensed:style=Bold',art:`
  wide=plate_format=="Wide";
  code=cut_string(digit_string(region_number),2);
  module country_art(){
@@ -250,7 +250,7 @@ const data=[
   }
  }
  `},
- {id:'jordan_plate',country:'Jordan',setup:format,input:'region_number = "15";\n',serial:'11000',text:'#202124',limit:5,ratio:'plate_format=="Wide"?.235:.50',digitFont:'Barlow Condensed:style=Bold',art:`
+ {id:'jordan_plate',country:'Jordan',setup:format,input:'region_number = "15";\n',serial:'2505',text:'#202124',limit:5,ratio:'plate_format=="Wide"?.235:.50',digitFont:'Barlow Condensed:style=Bold',art:`
  wide=plate_format=="Wide";
  code=cut_string(digit_string(region_number),2);
  module country_art(){

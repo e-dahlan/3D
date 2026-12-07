@@ -24,6 +24,22 @@ test('Country plates remain distinct models and address presets stay unified',()
  for(const id of countries){const e=library.find(e=>e.id===id);assert.equal(e.section,'cars');assert.equal(e.variants.length,1);assert.match(e.ar,/^لوحة سيارة - /);assert.match(e.en,/^Vehicle plate - /);assert.equal(libraryId(id),id);assert.equal(displayTitle(catalog.find(m=>m.id===id),'ar'),e.ar);}
  assert.equal(visualStyles.national_address.length,5);assert.equal(visualStyles.qatar_plate.length,4);
 });
+test('Country-specific decorative examples survive every plate style without overwriting custom inputs',()=>{
+ const expected={
+  plate:{letter_1:'U',letter_2:'T',letter_3:'N',digits_count:4,digit_1:2,digit_2:0,digit_3:3,digit_4:0},
+  egypt_plate:{letter_1:'M',letter_2:'C',letter_3:'R',digits_count:4,digit_1:2,digit_2:0,digit_3:3,digit_4:0},
+  uae_plate:{emirate_code:'AE',plate_serial:'1971'},
+  bahrain_plate:{plate_serial:'1612'},qatar_plate:{plate_serial:'1812'},
+  kuwait_plate:{plate_serial:'2502'},jordan_plate:{plate_serial:'2505'}
+ };
+ for(const [id,fields] of Object.entries(expected)){
+  const params=defaults(samples[id]);
+  for(const [key,val] of Object.entries(fields)){
+   assert.equal(params[key],val,id+' '+key);
+   assert.ok(visualStyles[id].every(v=>!Object.hasOwn(v.params,key)),id+' styles must preserve user input '+key);
+  }
+ }
+});
 test('Folder navigation classifies every model exactly once and preserves country favorites',()=>{
  assert.equal(librarySections.length,10);
  assert.ok(library.every(e=>e.section!=='other'));

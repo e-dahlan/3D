@@ -90,8 +90,8 @@ test('Geographic mainland SVG is retained proportionally and Egyptian input pres
  assert.equal(normalizeEgyptDigits('٠۰٣٩'),'0039');
  assert.equal(Object.keys(egyptPlateColors).length,6);
  const p=defaults(source("egypt_plate"));
- assert.deepEqual([p.letter_1,p.letter_2,p.letter_3],["N","T","B"]);
- assert.deepEqual([p.digit_1,p.digit_2,p.digit_3],[3,9,5]);
+ assert.deepEqual([p.letter_1,p.letter_2,p.letter_3],["M","C","R"]);
+ assert.deepEqual([p.digit_1,p.digit_2,p.digit_3,p.digit_4],[2,0,3,0]);
  assert.equal(Object.hasOwn(egyptPlateColors,"police"),false);
  assert.doesNotMatch(source("egypt_plate"),/police|الشرطة/i);
 });
