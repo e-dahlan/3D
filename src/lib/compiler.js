@@ -4,7 +4,7 @@ import {hasArabic,preprocess} from './arabic.js';
 import {fittedTextModule} from './text-fit.js';
 import {allFontFiles} from './font-options.js';
 import {encodeQR,qrPayload} from './qr.js';
-import {stencilBridges,solidBridges} from './stencil-bridges.js';
+import {stencilBridges,solidBridges,latticePosts} from './stencil-bridges.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
 import {derivedLabData} from './lab-data.js';
 import {directNameLayout,removeCollapsedFaces} from './direct-name.js';
@@ -100,26 +100,26 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     const mesh=await compile(probe3d,fontData,log);
     source=source.replace(marker,()=>solidBridges(mesh,1.1));
   }
-  const arabicIllusionScene='// LAB_ILLUSION_ARABIC_SCENE';
-  if(source.includes(arabicIllusionScene)&&/\bconnect_arabic_dots\s*=\s*true/.test(source)&&!source.includes('export_part="base";')){
-    const pairs=JSON.parse(source.match(/\billusion_pairs\s*=\s*(\[.*?\]);/)?.[1]||'[]');
-    const marker='// LAB_ARABIC_PROFILE_LINKS',links=[];
-    const probe=source.slice(0,source.indexOf(arabicIllusionScene)).replace(marker,'');
-    for(let i=0;i<pairs.length;i++)if(pairs[i].some(hasArabic)){
-      for(let j=0;j<2;j++){
-        const b=await compile(probe+'\nlinear_extrude(1)art_profile('+i+','+j+');',fontData,log,true);
-        if(b){const l=stencilBridges(b,.8,1);if(l)links.push('if(i=='+i+'&&j=='+j+'){'+l+'}');}
-      }
+  const crossScene='// LAB_CROSS_SCENE';
+  if(source.includes(crossScene)&&!source.includes('export_part="base";')){
+    const marker='// LAB_CROSS_PROFILE_LINKS',links=[];
+    const probe=source.slice(0,source.indexOf(crossScene)).replace(marker,'');
+    if(/[\u0600-\u06ff]/u.test(source)&&/\bconnect_arabic_dots\s*=\s*true/.test(source))for(let j=0;j<2;j++){
+      const mesh=await compile(probe+'\nlinear_extrude(1)cross_profile('+j+');',fontData,log,true);
+      if(mesh){const link=stencilBridges(mesh,.75,1);if(link&&/[\u0600-\u06ff]/u.test(source))links.push('if(j=='+j+'){'+link+'}');}
     }
-    source=source.replace(marker,()=>links.join('\n')).replace(arabicIllusionScene,'');
+    source=source.replace(marker,()=>links.join('\n')).replace(crossScene,'');
+    const solidMarker='// LAB_CROSS_SOLID_LINKS';
+    const mesh=await compile(source.replace(solidMarker,'').replace(/export_part\s*=\s*"[^"]*";/,'export_part="sculpture";'),fontData,log);
+    const floor=Number(source.match(/\bthickness\s*=\s*([\d.]+)/)?.[1]??2);
+    source=source.replace(solidMarker,()=>latticePosts(mesh,floor,.95));
   }
-  const crazyScene='// LAB_CRAZY_REFERENCE_SCENE';
+  const crazyScene='// LAB_CRAZY_KINETIC_SCENE';
   if(source.includes(crazyScene)&&/\bconnect_art\s*=\s*true/.test(source)){
     const marker='// LAB_CRAZY_OPTIONAL_LINKS';
-    // Keep original glyphs, with an optional thin connection at the print bed.
     const probe=source.replace(/if\(total_width>0\)resize[^;]*;else connected_art\(\);/,'linear_extrude(1)projection()raw_art();');
     const mesh=await compile(probe.replace(crazyScene,'').replace(marker,''),fontData,log);
-    source=source.replace(marker,()=>stencilBridges(mesh,1.2,1)).replace(crazyScene,'');
+    source=source.replace(marker,()=>stencilBridges(mesh,1.5,1)).replace(crazyScene,'');
   }
   const directScene='// D3_DIRECT_NAME_SCENE';
   const directName=source.includes(directScene);

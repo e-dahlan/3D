@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import JSZip from 'jszip';
 import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
-import {defaults,partsOf} from '../src/lib/parser.js';
+import {defaults,partsOf,parseCustomizer} from '../src/lib/parser.js';
 import {LAB_IDS,LAB_MECHANICAL,crazyBlocks,decodeCrazyLayout,illusionPairs,shapedTextBlocks,normalizeSecret,wheelLetters,familyNodes,audioAmplitudes,decodeAudioData,mazeData,decodeMapData,demoMapData} from '../src/lib/lab-data.js';
 import {mercator,unmercator,footprints,areaBounds} from '../src/lib/lab-map.js';
 import {bounds,indexedMesh,makePrintPlan,exportThreeMF,stlFromPrintPlan} from '../src/lib/three-mf.js';
@@ -27,7 +27,7 @@ const fixtures={
  lab_cryptex:{housing:1,wheels:5,core:1,retainer:1},
  lab_shadow:{stand:1,mask:1},lab_family:{branches:3,plaques:6},
  lab_rose:{flower_base:1,cam:1,guide:1,petals:6},
- lab_maze:{maze_body:1,maze_cap:1},lab_map:{frame:1,map_tile:1},lab_illusion:{base:1}
+ lab_maze:{maze_body:1,maze_cap:1},lab_map:{frame:1,map_tile:1},lab_illusion:{base:1,sculpture:1}
 };
 test('Lab input algorithms preserve Arabic letters, family relationships, local audio and real geodata',()=>{
  assert.equal(normalizeSecret('أب ١٢'), 'اب12');const w=wheelLetters('دحلان');assert.equal(w.length,5);assert.equal(w.map(a=>a[0]).join(''),'دحلان');assert.ok(w.every(a=>new Set(a).size===12));
@@ -74,15 +74,18 @@ test('moving geometries remain distinct in alternate positions, and map/voice re
  }
 });
 
-test('Reference text artworks preserve original sizes and grow with font controls',async()=>{
- const expected={lab_sweep:[84.642,42.545,36.447],lab_illusion:[37,7.111,7.485],lab_crazy:[103.169,32.132,8.4]};
- for(const id of Object.keys(expected)){
+test('New text artworks are distinct, watertight and grow with font controls',async()=>{
+ const previous={lab_sweep:[84.642,42.545,36.447],lab_illusion:[37,7.111,7.485],lab_crazy:[103.169,32.132,8.4]};
+ const icons=parseCustomizer(source('lab_crazy')).find(p=>p.name==='crazy_icon').options;
+ assert.equal(icons.length,37);assert.equal(icons.find(o=>o.value==='robot').label,'Robot (روبوت)');
+ assert.ok(icons.every(o=>/[\u0600-\u06ff]/.test(o.label)&&!/^[a-f][1-6]$/.test(o.value)));
+ for(const id of Object.keys(previous)){
   const s=source(id),p=defaults(s),original=await compile(prepareSource(s,p),fontData),size=bounds([{buffer:original}]).size;
-  assert.ok(size.every((n,i)=>Math.abs(n-expected[id][i])<.15),id+' reference dimensions '+size);
-  assert.ok(stats(original).closed,id+' reference is watertight');
-  const larger=id==='lab_sweep'?{top_font_size:25,bottom_font_size:25}:{font_size:id==='lab_illusion'?14:35};
+  assert.ok(size.some((n,i)=>Math.abs(n-previous[id][i])>2),id+' distinct dimensions '+size);
+  assert.ok(stats(original).closed,id+' default is watertight');
+  const larger=id==='lab_sweep'?{top_font_size:30,bottom_font_size:30}:{font_size:id==='lab_illusion'?20:35};
   const bigger=await compile(prepareSource(s,{...p,...larger}),fontData),newSize=bounds([{buffer:bigger}]).size;
-  assert.ok(newSize[0]>size[0]*1.35,id+' real font enlargement');
+  assert.ok(newSize[0]>size[0]*1.25,id+' real font enlargement');
   const ar=id==='lab_sweep'?{label:'إدريس',caption:'دحلان'}:id==='lab_illusion'?{label:'دحلان',second_text:'إدريس'}:{label:'دحلان',crazy_icon:'none',connect_art:true};
   const arabic=await compile(prepareSource(s,{...p,...ar}),fontData);assert.ok(stats(arabic).closed,id+' Arabic mesh closed');
  }

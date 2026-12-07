@@ -114,12 +114,14 @@ export function decodeCrazyLayout(v){
  try{const d=typeof v==='string'?JSON.parse(v):v;if(d&&typeof d.label==='string'&&d.label.length<=65&&Array.isArray(d.items)&&d.items.length<=16&&d.items.every(x=>x===null||Array.isArray(x)&&(x.length===5||x.length===6)&&x.every(Number.isFinite)&&Math.abs(x[0])<=1&&Math.abs(x[1])<=1&&x[2]>=.45&&x[2]<=1.25&&x[3]>=.5&&x[3]<=1.5&&(x[4]===0||x[4]===1)&&Math.abs(x[5]??0)<=1))return d;}catch{}return null;
 }
 export function crazyBlocks(p){
- const value=clean(p.label)||'CRAZY',blocks=shapedTextBlocks(value),parts=balancedBlocks(blocks,Math.min(16,blocks.length));
+ const value=clean(p.label)||'DAHLAN',blocks=shapedTextBlocks(value),parts=balancedBlocks(blocks,Math.min(16,blocks.length));
  const weights=parts.map(x=>Math.max(1,Array.from(x).filter(c=>!/\p{M}/u.test(c)).length));
  const total=weights.reduce((a,b)=>a+b,0),random=rng(hash(value+':'+p.crazy_seed)),layout=decodeCrazyLayout(p.crazy_layout);let start=-.5;
- const original=value==='CRAZY'&&(!p.crazy_style||p.crazy_style==='reference');
- const rx=[4,-2.5,-6,-8,-13],ry=[-3,6,6,6,0],rr=[20,17,10,-20,15],rt=[1,1.3,.9,1.4,1];
- return parts.map((x,i)=>{const fraction=weights[i]/total,center=start+fraction/2;start+=fraction;const item=layout?.label===value?layout.items[i]:null,dy=original?ry[i]/20:Math.sin(i*1.7+.7)*.24,r=original?rr[i]/27:(random()-.5)*1.5;return [x,center,item?.[0]??dy,fraction,item?.[1]??r,item?.[4]??0,item?.[2]??1,item?.[3]??(original?rt[i]:.85+.35*Math.abs(dy)),item?.[5]??(original?rx[i]/20:0)];});
+ const mode=p.crazy_style||'wave';
+ return parts.map((x,i)=>{const fraction=weights[i]/total,center=start+fraction/2;start+=fraction;const item=layout?.label===value?layout.items[i]:null;
+ const dy=mode==='step'?(i%3-1)*.19:mode==='play'?(random()-.5)*.65:Math.sin(i*1.52)*.24;
+ const angle=mode==='step'?(i%2?-.3:.3):mode==='play'?(random()-.5)*1.8:Math.cos(i*1.52)*.5;
+ return [x,center,item?.[0]??dy,fraction,item?.[1]??angle,item?.[4]??0,item?.[2]??(mode==='play'?.9+random()*.22:1),item?.[3]??(.92+.28*(i%3)/2),item?.[5]??0];});
 }
 export function derivedLabData(source,p){
  let code='',strings=[];

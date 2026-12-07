@@ -36,3 +36,16 @@ export function solidBridges(buffer,width=1.2){
  }
  return links.join('\n');
 }
+
+// Root any disconnected upper lattice island on the thin sculpture floor.
+// Pick a low point of each connected shell, then overlap it with a vertical post.
+export function latticePosts(buffer,floor,width=.9){
+ const d=new DataView(buffer),count=d.getUint32(80,true),ids=new Map(),vertices=[],parent=[];
+ const vertex=p=>{const key=p.map(x=>Math.round(x*10000)).join(',');if(ids.has(key))return ids.get(key);const id=vertices.length;ids.set(key,id);vertices.push(p);parent.push(id);return id;};
+ const root=x=>{while(x!==parent[x]){parent[x]=parent[parent[x]];x=parent[x];}return x;};
+ for(let i=0;i<count;i++){const o=84+i*50+12,f=[0,1,2].map(j=>vertex([0,1,2].map(k=>d.getFloat32(o+j*12+k*4,true))));parent[root(f[1])]=root(f[0]);parent[root(f[2])]=root(f[0]);}
+ const groups=new Map();vertices.forEach((p,i)=>{const r=root(i);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(p);});
+ return [...groups.values()].filter(g=>g.reduce((z,p)=>Math.min(z,p[2]),Infinity)>floor+.03).map(g=>{const low=g.reduce((a,b)=>a[2]<b[2]?a:b),near=g.filter(p=>p[2]<low[2]+.25),x=near.reduce((n,p)=>n+p[0],0)/near.length,y=near.reduce((n,p)=>n+p[1],0)/near.length;
+ return `translate([${x.toFixed(5)},${y.toFixed(5)},${floor-.16}])cylinder(h=${(low[2]-floor+.85).toFixed(5)},d=${width},$fn=12);`;
+ }).join('\n');
+}

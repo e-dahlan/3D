@@ -322,24 +322,16 @@ bilingual controls, assembly guidance, and colored 3MF planning. Separate-color
 inlays have matching receiving sockets. Mechanical pieces are placed individually,
 grouped by material color; assembled multicolor parts remain aligned in AMS/CFS mode.
 
-The three text artwork models are now **reference-faithful adaptations of
-the supplied SCAD files**, with independent font-size controls and native Arabic
-shaping. The default Latin examples retain the reference layouts and dimensions:
-- Sweeping Name Plate VZX, MC Geisler, CC BY 4.0. Original sweep and icon code
-  preserved; adapted controls, Arabic font and scalable line sizes.
-- Supplied text-art.scad, author/license not specified. Original diagonal
-  per-letter intersection and flat base, adapted for Arabic glyph groups and size.
-- CrazyText 1.0, Clausevic: https://www.thingiverse.com/thing:2923589.
-  Original letter transform layout and supplied icon meshes; the planar icon
-  outline is re-extruded to fix coincident triangles, without changing its silhouette.
-  Arial is mapped to the bundled Liberation Sans Bold.
-CrazyText is listed by marketplace mirrors as CC BY-NC-SA; its adaptation
-is provided for noncommercial use under the same terms. The text-art source
-was supplied by the site owner; its author and license remain unspecified.
-Credits and attribution have been retained. The license for original app code
-does not override the third-party model terms. The original sweep and CrazyText do not
-have invented backing plates or assembly sockets. Text-art uses a flat base;
-separate-color printing requires bonding parts.
+Current text artwork models use new constructions: a segmented-shear curved
+terrace with raised lettering, a full-word orthogonal crossed lattice, and
+kinetic tapered letter tiles with independently drawn named geometric icons.
+Native Arabic shaping, scalable font controls, and editable style presets
+are supported. The crossed lattice uses a flat joining surface: separate
+colors require bonding. Inspect overhangs before printing.
+
+Historical attribution for the previous reference-based release remains in
+public/licenses/THIRD-PARTY.txt; it does not describe the new geometric icons
+or new text-art source files.
 
 Bangers Regular and Noto Sans Mono Black (static instance of the upstream
 variable font) are bundled with their OFL notices.
