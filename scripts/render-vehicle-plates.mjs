@@ -12,7 +12,8 @@ const colors=(id,p,part)=>{
  if(id==='plate')return ({White_Base:'#F1F1EF',Black_Details:'#202124',Strip_Color:'#F1F1EF',Emblem_Color:p.absher_logo==='Palm_Swords_Black'?'#202124':p.absher_logo==='Vision_2030'?'#00857C':'#006C35'})[part];
  return ({part_1:p.base_color,part_2:p.text_color,part_3:p.strip_color||p.accent_color,part_4:p.secondary_color})[part]||'#E9E7DF';
 };
-for(const id of models){
+const requested=process.argv.slice(2);
+for(const id of models.filter(id=>!requested.length||requested.includes(id))){
  const filename=id==='plate'?'Saudi_License_Plate_Generator':id;
  const source=fs.readFileSync('src/models/'+filename+'.scad','utf8');
  const presets=visualStyles[id];

@@ -382,11 +382,27 @@ module category_symbol_2d() {
         polygon([[1.8, -2.0], [1.8, 2.0], [-2.0, 0]]);
 }
 
-module strip_saudi_word_2d(txt_size = 2.1, x_scale = 0.95) {
-    scale([x_scale, 1.0])
-        text("السعودية", size = txt_size, font = full_strip_ar_font,
-             halign = "center", valign = "center",
-             direction = "rtl", language = "ar", script = "arab");
+// Fit the complete shaped country name inside the *clear* strip width,
+// excluding both the 1.1 mm divider and the inset decorative frame.
+// resize measures the actual glyph outline rather than assuming a font width;
+// the height is unchanged and it also works without experimental textmetrics.
+module strip_saudi_word_2d() {
+    center_strip = plate_layout == "Long_Euro";
+    short_strip = plate_layout == "Standard_Short";
+    left_edge = center_strip ? -6.75 + 0.55 :
+                plate_w / 2 - (short_strip ? 12.0 : 10.0) + 0.55;
+    right_edge = center_strip ? 6.75 - 0.55 :
+                 plate_w / 2 - 1.3 - 0.22 / active_scale;
+    // Leave clearance to the frame even on the smallest custom keychain.
+    margin = max(0.38, 0.18 / active_scale);
+    usable_w = right_edge - left_edge - 2 * margin;
+    txt_size = center_strip ? 2.15 : short_strip ? 2.05 : 1.65;
+    label_y = center_strip ? 1.1 : short_strip ? 8.4 : 3.6;
+    translate([(left_edge + right_edge) / 2, label_y])
+        resize([usable_w, 0, 0], auto = false)
+            text("السعودية", size = txt_size, font = full_strip_ar_font,
+                 halign = "center", valign = "center",
+                 direction = "rtl", language = "ar", script = "arab");
 }
 
 // ============================================================================
@@ -506,7 +522,7 @@ module black_raw_details_2d() {
             
             scx = plate_w / 2 - 6.0;
             translate([scx, 15.1]) official_saudi_emblem_2d(7.8);
-            translate([scx,  8.4]) strip_saudi_word_2d(2.05, 0.90);
+            strip_saudi_word_2d();
             translate([scx,  3.7]) text("K", size = 3.8, font = full_en_font, halign = "center", valign = "center");
             translate([scx, -0.9]) text("S", size = 3.8, font = full_en_font, halign = "center", valign = "center");
             translate([scx, -5.5]) text("A", size = 3.8, font = full_en_font, halign = "center", valign = "center");
@@ -522,7 +538,7 @@ module black_raw_details_2d() {
             draw_plate_letters_2d( 33.5, 6.5, -6.5, 8.2, 7.8, 13.5);
             
             translate([0,  7.2]) official_saudi_emblem_2d(7.5);
-            translate([0,  1.1]) strip_saudi_word_2d(2.15, 0.95);
+            strip_saudi_word_2d();
             translate([0, -3.2]) text("KSA", size = 3.5, font = full_en_font, halign = "center", valign = "center");
             translate([3.1, -8.8]) category_symbol_2d();
             
@@ -535,7 +551,7 @@ module black_raw_details_2d() {
             
             scx = plate_w / 2 - 5.0;
             translate([scx,  8.4]) official_saudi_emblem_2d(5.8);
-            translate([scx,  3.6]) strip_saudi_word_2d(1.65, 0.88);
+            strip_saudi_word_2d();
             translate([scx,  0.7]) text("K", size = 2.5, font = full_en_font, halign = "center", valign = "center");
             translate([scx, -2.2]) text("S", size = 2.5, font = full_en_font, halign = "center", valign = "center");
             translate([scx, -5.1]) text("A", size = 2.5, font = full_en_font, halign = "center", valign = "center");

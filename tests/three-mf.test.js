@@ -185,3 +185,35 @@ test('Saudi decorative plate hanging loops are exclusively base filament in ever
   }
  }
 });
+
+
+test('Complete Saudi country word fits within every plate strip and stays disconnected from the frame',async()=>{
+ const s=source('Saudi_License_Plate_Generator'),p=defaults(s);
+ const probe=s.slice(0,s.lastIndexOf('if (terms_agreement == "Agree") {'));
+ const withoutLabel=probe.replace(/\n[ \t]+strip_saudi_word_2d\(\);/g,'');
+ assert.notEqual(probe,withoutLabel);
+ for(const [plate_layout,width] of [['Long_Euro',122],['Standard_Short',84],['Absher_Special',128]]){
+  for(const custom_width_mm of [40,80,250]){
+   const values={...p,plate_layout,size_preset:'Custom',custom_width_mm,keychain_mode:'None'};
+   const sc=prepareSource(withoutLabel,values);
+   const word=await compile(sc+'\nlinear_extrude(1)strip_saudi_word_2d();',data);
+   const mesh=indexedMesh(word),scale=custom_width_mm/width;
+   const left=plate_layout==='Long_Euro'?-6.75+.55:width/2-(plate_layout==='Standard_Short'?12:10)+.55;
+   const right=plate_layout==='Long_Euro'?6.75-.55:width/2-1.3-.22/scale;
+   assert.ok(mesh.min[0]>left+.3,plate_layout+' '+custom_width_mm+' left gap');
+   assert.ok(mesh.max[0]<right-.3,plate_layout+' '+custom_width_mm+' right gap');
+   assert.ok(mesh.max[0]-mesh.min[0]>5,plate_layout+' word preserved');
+   const overlap=await compile(sc+'\nlinear_extrude(1)intersection(){strip_saudi_word_2d();black_borders_and_text_2d();}',data,()=>{},true);
+   assert.equal(overlap,null,plate_layout+' country word must not touch the frame or other letters');
+  }
+ }
+ let first;
+ for(const absher_logo of ['Vision_2030','Palm_Swords_Green','Palm_Swords_Black']){
+  const v={...p,plate_layout:'Absher_Special',absher_logo,export_part:'Black_Details'};
+  const black=await compile(prepareSource(s,v),data);
+  if(first)assert.deepEqual(new Uint8Array(black),new Uint8Array(first),'all emblems retain the complete Saudi word');
+  else first=black;
+  const full=await compile(prepareSource(s,{...v,export_part:'All'}),data);
+  assert.ok(full.byteLength>84);
+ }
+});

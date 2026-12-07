@@ -1,14 +1,16 @@
 # Blender headless studio rendering; meshes come from render-vehicle-plates.mjs.
-import bpy, json
+import bpy, json, os
 from mathutils import Vector
 from pathlib import Path
 root=Path('/tmp/d3-vehicle-plates')
+selected=set(os.environ.get('D3_RENDER_PLATES','').split(','))-{''}
 def rgba(hex):
     rgb=[int(hex[i:i+2],16)/255 for i in (1,3,5)]
     return tuple(v/12.92 if v<.04045 else ((v+.055)/1.055)**2.4 for v in rgb)+(1,)
 def material(name,hex):
     m=bpy.data.materials.new(name);m.diffuse_color=rgba(hex);return m
 for item in sorted(root.glob('*.json')):
+    if selected and item.stem not in selected: continue
     manifest=json.loads(item.read_text())
     for shot in manifest['shots']:
         bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
