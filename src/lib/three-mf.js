@@ -64,6 +64,12 @@ function rotatePrintX(mesh,angle){
  }
  return {...mesh,buffer};
 }
+function sweepPrintOrientation(model,params,mesh){
+ if(model!=='lab_sweep')return mesh;
+ // The new face parts are already aligned with the original sculpture.
+ // Flatten their rear bonding surface; preserve the base/body orientation.
+ return {...mesh,printRotationX:mesh.part==='caps'&&params.part_to_generate!=='text_caps'?-(params.sweep_direction==='down'?-1:1)*Number(params.sweep_angle??65):0};
+}
 function colorClusters(mesh){
  const explicit=Number.isFinite(mesh.printRotationX);
  if(explicit)mesh=rotatePrintX(mesh,mesh.printRotationX);
@@ -130,7 +136,7 @@ export function printGroups(model,params,meshes,{mode='ams',colors={},bed=[256,2
  }
  if(model.startsWith('lab_')&&mode==='separate'){
   const groups=new Map();
-  for(const mesh of meshes){const c=rgba(colors[mesh.part]);if(!groups.has(c))groups.set(c,[]);const p=model==='lab_sweep'&&mesh.part==='caps'?{...mesh,printRotationX:180-Number(params.sweep_angle||57)}:mesh;groups.get(c).push(...colorClusters(p).map(x=>x.meshes));}
+  for(const mesh of meshes){const c=rgba(colors[mesh.part]);if(!groups.has(c))groups.set(c,[]);const p=sweepPrintOrientation(model,params,mesh);groups.get(c).push(...colorClusters(p).map(x=>x.meshes));}
   return [...groups.values()].flatMap(gs=>packAssemblies(gs,bed));
  }
  if(mode==='separate'&&meshes.length>1){
@@ -187,7 +193,7 @@ export function makePrintPlan(model,params,meshes,{mode='ams',colors={},bed=[256
   const grouped=new Map();
   for(const set of all)for(const m of set){
    const color=rgba(colors[m.part]);if(!grouped.has(color))grouped.set(color,[]);
-   grouped.get(color).push(...colorClusters(model==='lab_sweep'&&m.part==='caps'?{...m,printRotationX:180-Number(params.sweep_angle||57)}:m).map(c=>c.meshes));
+   grouped.get(color).push(...colorClusters(sweepPrintOrientation(model,params,m)).map(c=>c.meshes));
   }
   return [...grouped.values()].flatMap(groups=>packAssemblies(groups,bed));
  }

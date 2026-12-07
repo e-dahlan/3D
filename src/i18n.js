@@ -162,3 +162,7 @@ Object.assign(dict.en,{
 Object.assign(dict.ar,{
  libraryFolders:'المجلدات',libraryFolder:'مجلد',libraryFoldersTitle:'مجلدات التصاميم',libraryFoldersHint:'افتح المجلد المناسب، ثم اختر النموذج والشكل الذي يناسبك.',libraryFolderCount:'{count} مجلدات',librarySourceCount:'{count} نموذج',libraryOpenFolder:'فتح المجلد',librarySwitchFolder:'التنقل بين المجلدات',librarySearchFolder:'ابحث داخل المجلد…'
 });
+
+// Independent material zones in the swept name sculpture.
+Object.assign(dict.ar,{sweep_color_mode:'طريقة تلوين النموذج',sweep_main_color:'لون النموذج الأساسي',lettering_color:'لون جسم الحروف',caps_color:'لون الوجه النهائي للحروف',lettering:'جسم الحروف',caps:'الوجه النهائي للحروف',letter_caps_thickness:'سماكة الوجه النهائي للحروف'});
+Object.assign(dict.en,{sweep_color_mode:'Model color mode',sweep_main_color:'Main model color',lettering_color:'Letter body color',caps_color:'Final letter face color',lettering:'Letter bodies',caps:'Final letter faces',letter_caps_thickness:'Final letter face thickness'});

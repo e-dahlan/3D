@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
 import {defaults,partsOf} from '../src/lib/parser.js';
+import {sweepPartColors} from '../src/lib/sweep-colors.js';
 import {LAB_IDS} from '../src/lib/lab-data.js';
 const dir='/tmp/d3-lab';fs.mkdirSync(dir,{recursive:true});
 const data=Object.fromEntries(fonts.map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')]));
@@ -16,7 +17,7 @@ for(const id of LAB_IDS.filter(i=>!requested.length||requested.includes(i))){
    const buffer=await compile(prepareSource(s,params),data,m=>logs.push(m),true);
    if(!buffer){console.log(id,part,'empty');continue;}
    const filename=id+suffix+'-'+part+'.stl';fs.writeFileSync(dir+'/'+filename,Buffer.from(buffer));
-   const color=p[part+'_color']||({unified:p.base_color,body:p.base_color,decor:p.text_color,accent:p.accent_color,base:p.base_color,art:p.text_color})[part]||'#DDDDDD';
+   const color=(id==='lab_sweep'?sweepPartColors(params)[part]:null)||p[part+'_color']||({unified:p.base_color,body:p.base_color,decor:p.text_color,accent:p.accent_color,base:p.base_color,art:p.text_color})[part]||'#DDDDDD';
    entries.push({filename,color,part});
    console.log(id+suffix,part,(buffer.byteLength-84)/50,'triangles',logs.filter(l=>/WARNING:/.test(l)).slice(0,2));
   }

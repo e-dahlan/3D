@@ -10,6 +10,12 @@ top_font_size=18; // [5:1:60]
 bottom_font_size=14; // [5:1:60]
 third_font_size=16; // [5:1:60]
 line_spacing=1.1; // [.7:.05:2.5]
+/* [Colors] */
+sweep_color_mode="face"; // [single:Single color (لون موحد للنموذج),face:Face only (الوجه فقط),base:Base only (القاعدة فقط),body:Letter bodies only (جسم الحروف فقط),all:Independent colors (كل جزء بلون مستقل)]
+sweep_main_color="#C88149";
+base_color="#40322D";
+lettering_color="#9E5832";
+caps_color="#E5AD78";
 /* [Dimensions] */
 sweep_radius=13; // [4:1:50]
 sweep_angle=65; // [15:1:85]
@@ -33,9 +39,8 @@ wiggle_magnet_depth=.4; // [0:.05:1]
 magnet_closing_layer=0; // [0:.1:1]
 part_to_generate="sweeping_text"; // [sweeping_text:Complete sculpture (المجسم الكامل),text_caps:Letter caps (واجهات الحروف)]
 letter_caps_thickness=1; // [.4:.2:3]
-/* [Colors] */
-base_color="#C88149";
 /* [Hidden] */
+export_part="all"; // [all:All parts (كل الأجزاء),base:Base (القاعدة),lettering:Letter bodies (جسم الحروف),caps:Final letter faces (الوجه النهائي للحروف)]
 $fn=48;
 // The profile lies in the XY printing plane. A circular sweep maps its
 // radial coordinate into height; each row shares the same center of curvature.
@@ -108,8 +113,33 @@ module support_base(){
   }
  }
 }
-if(part_to_generate=="text_caps")linear_extrude(letter_caps_thickness)glyphs();
-else union(){support_base();circular_letters();}
+// Cut the final face from the original swept solid using its terminal
+// tangent plane. Thickness is measured perpendicular to the face, not by
+// an angular slice; the amount is limited for very short/tight sweeps.
+cap_depth=min(letter_caps_thickness,max(.1,radius*sin(sweep_angle)*.8));
+cap_extent=4*(w+d+radius+thickness+10);
+module final_face_mask(){
+ translate([0,pivot-sign*radius,thickness-.035])
+ rotate([sign*sweep_angle,0,0])
+ translate([-cap_extent,-cap_extent,-cap_depth])
+ cube([2*cap_extent,2*cap_extent,cap_extent+cap_depth]);
+}
+function sweep_material(part)=
+ part_to_generate=="text_caps"?caps_color:
+ sweep_color_mode=="all"||sweep_color_mode=="base"&&part=="base"||sweep_color_mode=="body"&&part=="lettering"||sweep_color_mode=="face"&&part=="caps"?
+ (part=="base"?base_color:part=="lettering"?lettering_color:caps_color):sweep_main_color;
+module swept_above_base(){difference(){circular_letters();support_base();}}
+module letter_bodies(){difference(){swept_above_base();final_face_mask();}}
+module letter_faces(){intersection(){swept_above_base();final_face_mask();}}
+if(part_to_generate=="text_caps"){
+ // Keep the existing standalone flat cap generator available.
+ if(export_part=="all"||export_part=="caps")
+  color(caps_color)linear_extrude(letter_caps_thickness)glyphs();
+}
+else if(export_part=="all")union(){support_base();circular_letters();}
+else if(export_part=="base")color(sweep_material("base"))support_base();
+else if(export_part=="lettering")color(sweep_material("lettering"))letter_bodies();
+else if(export_part=="caps")color(sweep_material("caps"))letter_faces();
 module rr(d,r){offset(r=r)offset(delta=-r)square(d,center=true);}
 module star2(n,R,r){polygon([for(i=[0:2*n-1])let(a=90+i*180/n,t=i%2==0?R:r)[t*cos(a),t*sin(a)]]);}
 module named_icon(kind){$fn=40;

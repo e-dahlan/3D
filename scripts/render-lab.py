@@ -38,7 +38,7 @@ for item in sorted(root.glob('*.json')):
         elif item.stem.startswith('lab_shadow'):direction=Vector((1.05,-1.5,.8) if suffix!='-2' else (.1,-1.6,.48)).normalized()
         else:direction=Vector((.24,-.48,1.14) if suffix=='' else (0,-.001,1.3) if suffix=='-2' else (-.8,.45,1)).normalized()
         bpy.ops.object.camera_add(location=center+direction*size*3)
-        cam=bpy.context.object;cam.rotation_euler=(-direction).to_track_quat('-Z','Y').to_euler();cam.data.type='ORTHO'
+        cam=bpy.context.object;cam.rotation_euler=(0,0,0) if item.stem.startswith('lab_sweep') and suffix=='-2' else (-direction).to_track_quat('-Z','Y').to_euler();cam.data.type='ORTHO'
         q=cam.rotation_euler.to_quaternion().inverted()
         projected=[q@(v-center) for v in points]
         width=max(v.x for v in projected)-min(v.x for v in projected)

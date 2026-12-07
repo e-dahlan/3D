@@ -10,6 +10,7 @@ import {mercator,unmercator,footprints,areaBounds,fetchLocationData,tileRange,ve
 import {bounds,indexedMesh,makePrintPlan,exportThreeMF,stlFromPrintPlan} from '../src/lib/three-mf.js';
 import {binarySTL} from '../src/lib/mesh.js';
 import {settingsHash,readHashSettings,cleanSettings} from '../src/lib/design-settings.js';
+import {sweepColorKeys,sweepColorField,sweepPartColors,sweepColorControlVisible,migrateSweepParams} from '../src/lib/sweep-colors.js';
 const fontData=Object.fromEntries(fonts.map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')]));
 const source=id=>fs.readFileSync('src/models/'+id+'.scad','utf8');
 const bed=[220,215,245];
@@ -95,6 +96,75 @@ test('New text artworks are distinct, watertight and grow with font controls',as
  }
 });
 
+
+test('Sweep color modes expose only relevant controls and preserve independent settings',()=>{
+ const params={...defaults(source('lab_sweep')),sweep_main_color:'#112233',base_color:'#AA1111',lettering_color:'#11AA11',caps_color:'#1111AA'};
+ const cases={
+  single:[['#112233','#112233','#112233'],['sweep_color_mode','sweep_main_color']],
+  face:[['#112233','#112233','#1111AA'],['sweep_color_mode','sweep_main_color','caps_color']],
+  base:[['#AA1111','#112233','#112233'],['sweep_color_mode','sweep_main_color','base_color']],
+  body:[['#112233','#11AA11','#112233'],['sweep_color_mode','sweep_main_color','lettering_color']],
+  all:[['#AA1111','#11AA11','#1111AA'],['sweep_color_mode','base_color','lettering_color','caps_color']]
+ };
+ for(const [mode,[colors,fields]] of Object.entries(cases)){
+  const p={...params,sweep_color_mode:mode};
+  assert.deepEqual(Object.values(sweepPartColors(p)),colors);
+  assert.deepEqual(sweepColorKeys.filter(key=>sweepColorControlVisible(key,p)),fields);
+  const saved=cleanSettings(source('lab_sweep'),{params:p});
+  assert.equal(saved.params.sweep_color_mode,mode);
+  assert.deepEqual(sweepPartColors(saved.params),sweepPartColors(p));
+  for(const part of ['base','lettering','caps']){
+   const next={...p,[sweepColorField(part,p)]:'#DDAACC'};
+   assert.equal(sweepPartColors(next)[part],'#DDAACC');
+  }
+ }
+ assert.deepEqual(sweepPartColors({...params,part_to_generate:'text_caps'}),{caps:'#1111AA'});
+ assert.deepEqual(migrateSweepParams({base_color:'#123456'}),{base_color:'#123456',sweep_color_mode:'single',sweep_main_color:'#123456'});
+ assert.equal(migrateSweepParams({base_color:'#123456'},{unified:'#ABCDEF'}).sweep_main_color,'#ABCDEF');
+});
+
+test('Swept sculpture has independently colored base, letter bodies and exact terminal face caps',async()=>{
+ const id='lab_sweep',s=source(id);
+ assert.deepEqual(partsOf(s),['base','lettering','caps']);
+ const palette={base:'#14213D',lettering:'#C88149',caps:'#F7E7CE'};
+ for(const changes of [{},{label:'إدريس',caption:'دحلان',third_text:'2026',sweep_direction:'down',sweep_style:'pedestal',sweep_angle:45,letter_caps_thickness:1.8}]){
+  const {params,out}=await render(id,changes);
+  assert.equal(out.length,3);
+  for(const mesh of out){const st=stats(mesh.buffer);assert.ok(st.closed,mesh.part+' closed');assert.ok(st.volume>1,mesh.part+' volume');}
+  const unified=await compile(prepareSource(s,{...params,export_part:'all'}),fontData);
+  const whole=stats(unified);assert.ok(whole.closed);assert.equal(whole.components,1);
+  assert.ok(Math.abs(whole.volume-out.reduce((v,m)=>v+stats(m.buffer).volume,0))<.12,'the color volumes partition the original sculpture');
+  assert.deepEqual(bounds(out).size.map(n=>n.toFixed(3)),bounds([{buffer:unified}]).size.map(n=>n.toFixed(3)));
+  // The aligned 3MF contains the actual three selected filaments in one assembly.
+  const ams=makePrintPlan(id,params,out,{colors:palette,mode:'ams',bed});
+  assert.equal(ams.length,1);assert.equal(ams[0].length,3);
+  const zip=await JSZip.loadAsync(await exportThreeMF({model:id,params,meshes:out,groups:ams,colors:palette,bed,printMode:'ams'}));
+  const config=JSON.parse(await zip.file('Metadata/project_settings.config').async('string'));
+  assert.deepEqual(config.filament_colour,Object.values(palette));
+  if(!Object.keys(changes).length)for(const mode of ['single','face','base','body','all']){
+   const settings={...params,sweep_color_mode:mode,sweep_main_color:'#334455',base_color:palette.base,lettering_color:palette.lettering,caps_color:palette.caps};
+   const mapped=sweepPartColors(settings);
+   const archive=await JSZip.loadAsync(await exportThreeMF({model:id,params:settings,meshes:out,colors:mapped,bed,printMode:'ams'}));
+   const config=JSON.parse(await archive.file('Metadata/project_settings.config').async('string'));
+   assert.equal(config.filament_colour.length,mode==='single'?1:mode==='all'?3:2,mode+' filament count');
+   assert.deepEqual(config.filament_colour,[...new Set(Object.values(mapped))]);
+  }
+  const separate=makePrintPlan(id,params,out,{colors:palette,mode:'separate',bed});
+  assert.equal(separate.length,3,'one bed per color');
+  const faceBed=separate.find(g=>g.every(m=>m.part==='caps'));
+  const b=bounds(faceBed);
+  assert.ok(Math.abs(b.min[2])<.001);
+  assert.ok(Math.abs(b.size[2]-params.letter_caps_thickness)<.002,'face thickness preserved and caps laid flat');
+  const paramsWithColors={...params,base_color:palette.base,lettering_color:palette.lettering,caps_color:palette.caps};
+  const saved=cleanSettings(s,{params:paramsWithColors});
+  assert.deepEqual([saved.params.base_color,saved.params.lettering_color,saved.params.caps_color],Object.values(palette));
+ }
+ const {params,out}=await render(id,{part_to_generate:'text_caps',letter_caps_thickness:2});
+ assert.deepEqual(out.map(m=>m.part),['caps']);
+ assert.ok(Math.abs(bounds(out).size[2]-2)<.0001);
+ const flat=makePrintPlan(id,params,out,{colors:palette,mode:'separate',bed});
+ assert.ok(flat.every(g=>Math.abs(bounds(g).size[2]-2)<.0001));
+});
 
 test('Location source credits remain in exports without appearing in printable geometry',async()=>{
  const id='lab_map',s=source(id),map_data=JSON.stringify({...demoMapData(),source:'OpenStreetMap / Open-Meteo',elevationAvailable:true}),params={...defaults(s),map_data};
