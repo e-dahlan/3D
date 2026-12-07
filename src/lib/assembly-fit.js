@@ -10,8 +10,9 @@ export const fittedModels = new Set([
  'kuwait_plate','jordan_plate'
 ]);
 export const existingFitModels = new Set(['electronics','silica','modular_drawer','wax_stamp','ramadan_lantern','lab_cryptex','lab_shadow','lab_family','lab_heritage','lab_rose','lab_voice','lab_maze','lab_map']);
-// Text Art retains the supplied flat base; separate colors are bonded, not pocket-fitted.
-export const flatBondingModels = new Set(['lab_illusion']);
+// Text sculpture parts retain their precise visible geometry: the aligned
+// face/body/base surfaces can be bonded when printed separately, not pocket-fitted.
+export const flatBondingModels = new Set(['lab_illusion','lab_sweep']);
 export const fitClearance = n => Number.isFinite(+n) ? Math.min(.4,Math.max(.05,+n)) : .15;
 const replace=(source,needle,value)=>{
  if(!source.includes(needle))throw Error('Assembly fit: source geometry marker missing: '+needle.slice(0,60));
