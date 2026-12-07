@@ -4,7 +4,7 @@ import {hasArabic,preprocess} from './arabic.js';
 import {fittedTextModule} from './text-fit.js';
 import {allFontFiles} from './font-options.js';
 import {encodeQR,qrPayload} from './qr.js';
-import {stencilBridges,solidBridges,latticePosts} from './stencil-bridges.js';
+import {stencilBridges,latticePosts} from './stencil-bridges.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
 import {derivedLabData} from './lab-data.js';
 import {directNameLayout,removeCollapsedFaces} from './direct-name.js';
@@ -88,7 +88,7 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     const pairs=JSON.parse(source.match(/\billusion_pairs\s*=\s*(\[.*?\]);/)?.[1]||'[]');
     for(const [j,profile,marker] of [[0,'profileA','// LAB_ROW_A_LINKS'],[1,'profileB','// LAB_ROW_B_LINKS']]){
       const links=[];
-      for(let i=0;i<pairs.length;i++)if(/[\u0600-\u06ffij]/u.test(pairs[i][j])){
+      for(let i=0;i<pairs.length;i++)if(/\bconnect_arabic_dots\s*=\s*true/.test(source)&&/[\u0600-\u06ffij]/u.test(pairs[i][j])){
         const mesh=await compile(probe+'\nlinear_extrude(1)'+profile+'('+i+');',fontData,log,true);
         if(mesh){const b=stencilBridges(mesh,.65,1);if(b)links.push('if(i=='+i+'){'+b+'}');}
       }
@@ -98,7 +98,8 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     const marker='// LAB_ILLUSION_SOLID_LINKS';
     const probe3d=source.replace(marker,'').replace(/export_part\s*=\s*"[^"]*";/,'export_part="sculpture";');
     const mesh=await compile(probe3d,fontData,log);
-    source=source.replace(marker,()=>solidBridges(mesh,1.1));
+    const floor=Number(source.match(/\bthickness\s*=\s*([\d.]+)/)?.[1]??2);
+    source=source.replace(marker,()=>latticePosts(mesh,floor,.85));
   }
   const crossScene='// LAB_CROSS_SCENE';
   if(source.includes(crossScene)&&!source.includes('export_part="base";')){

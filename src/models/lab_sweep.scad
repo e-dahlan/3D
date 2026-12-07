@@ -1,4 +1,4 @@
-// DAHLAN LAB — curved terrace lettering with an original segmented shear construction.
+// DAHLAN LAB — circular-arc relief, generated from a radial text profile.
 /* [Text] */
 label="STUDIO";
 caption="DAHLAN";
@@ -12,19 +12,19 @@ third_font_size=16; // [5:1:60]
 line_spacing=1.1; // [.7:.05:2.5]
 /* [Dimensions] */
 sweep_radius=13; // [4:1:50]
-sweep_angle=40; // [15:1:85]
-thickness=3; // [.8:.2:10]
+sweep_angle=65; // [15:1:85]
+thickness=2; // [.8:.2:10]
 backing_padding=4; // [.5:.25:12]
 border_topdown=3; // [1:.5:15]
 border_side=5; // [1:.5:20]
 rounded_radius=3; // [.1:.1:8]
 /* [Details] */
-sweep_style="rounded"; // [rounded:Rounded terrace (قاعدة مستديرة),arc:Capsule (كبسولة),minimal:Compact (مدمجة),pedestal:Stepped plinth (قاعدة مدرجة),chamfered:Chamfered (مشطوفة),fan:Straight (مستقيمة)]
+sweep_style="rounded"; // [rounded:Contour base (قاعدة تتبع الحروف),arc:Capsule (كبسولة),minimal:Compact (مدمجة),pedestal:Stepped plinth (قاعدة مدرجة),chamfered:Chamfered (مشطوفة),fan:Straight (مستقيمة)]
 sweep_direction="up"; // [up:Top rises (الأعلى مرتفع),down:Bottom rises (الأسفل مرتفع)]
 side_icon="none"; // [none:None (بدون),left:Left (يسار),right:Right (يمين)]
 sweep_icon="heart"; // [robot:Robot (روبوت),rocket:Rocket (صاروخ),heart:Heart (قلب),star:Star (نجمة),key:Key (مفتاح),book:Book (كتاب),gift:Gift (هدية),clock:Clock (ساعة),thumbs:Thumbs up (إعجاب)]
 distance_special_char=.5; // [.2:.05:1.5]
-faces_segment=8; // [2:1:24]
+faces_segment=12; // [2:1:24]
 underside_font_size=4; // [2:1:15]
 magnettype="None"; // [None:None (بدون),Cube10x1,Cylinder8x3,Cylinder5x2c5,Cylinder8x1c7,Cylinder12x2c5]
 magnet_spacing=18; // [4:1:150]
@@ -37,30 +37,79 @@ letter_caps_thickness=1; // [.4:.2:3]
 base_color="#C88149";
 /* [Hidden] */
 $fn=48;
+// The profile lies in the XY printing plane. A circular sweep maps its
+// radial coordinate into height; each row shares the same center of curvature.
 function ar(s)=len([for(c=s) if(ord(c)>=1536&&ord(c)<=1791||ord(c)>=64336&&ord(c)<=65279)1])>0;
 function face(s)=ar(s)?arabic_font:font_name;
-input_words=[for(t=[[label,top_font_size],[caption,bottom_font_size],[third_text,third_font_size]])if(t[0]!="")t];
-words=len(input_words)>0?input_words:[["DAHLAN",top_font_size]];
-rows=len(words);
-function size(i)=words[i][1];
-function width(i)=textmetrics(words[i][0],size=size(i),font=face(words[i][0]),direction=ar(words[i][0])?"rtl":"ltr").size.x;
-function row_y(i)=i<1?0:row_y(i-1)-(size(i-1)+size(i))*.52*line_spacing;
-function rise(i)=max(3,sweep_radius*(.55+.45*(sweep_direction=="up"?rows-i:i+1)/rows)+size(i)*.2);
-function drift(i,t)=(sweep_direction=="up"?1:-1)*rise(i)*tan(sweep_angle/2)*t*t;
-maxw=max(concat([12],[for(i=[0:rows-1])width(i)]));
-icon_size=max(top_font_size,bottom_font_size)*.8;
-icon_x=(side_icon=="left"?-1:1)*(maxw/2+icon_size*(.45+distance_special_char));
-xlo=-maxw/2-(side_icon=="left"?icon_size*(1+distance_special_char):0)-border_side-backing_padding;
-xhi=maxw/2+(side_icon=="right"?icon_size*(1+distance_special_char):0)+border_side+backing_padding;
-ylo=min([for(i=[0:rows-1])row_y(i)-size(i)*.65+min(0,drift(i,1))])-border_topdown-backing_padding;
-yhi=max([for(i=[0:rows-1])row_y(i)+size(i)*.65+max(0,drift(i,1))])+border_topdown+backing_padding;
-w=xhi-xlo;d=yhi-ylo;
-module profile(i){s=words[i][0];translate([0,row_y(i)])text(s,size=size(i),font=face(s),direction=ar(s)?"rtl":"ltr",halign="center",valign="center");}
-module row3(i){h=rise(i);for(j=[0:faces_segment-1]){t=j/faces_segment;t2=(j+1)/faces_segment;z=h*t;step=h/faces_segment;slope=(drift(i,t2)-drift(i,t))/step;translate([0,drift(i,t),thickness-.015+z])multmatrix([[1,0,0,0],[0,1,slope,0],[0,0,1,0],[0,0,0,1]])linear_extrude(step+.03)profile(i);}}
-module sole2(){translate([(xlo+xhi)/2,(ylo+yhi)/2])if(sweep_style=="fan")square([w,d],center=true);else if(sweep_style=="chamfered")offset(delta=2,chamfer=true) square([w-4,d-4],center=true);else rr([w,d],sweep_style=="arc"?min(w,d)/2-.1:sweep_style=="minimal"?1:min(rounded_radius,min(w,d)/2-.1));}
-module base3(){difference(){union(){linear_extrude(thickness)sole2();if(sweep_style=="pedestal")translate([0,0,thickness-.3])linear_extrude(1.2)offset(delta=-1.5)sole2();}if(underside_text!="")translate([(xlo+xhi)/2,(ylo+yhi)/2,-.01])linear_extrude(min(.7,thickness*.4))mirror([1,0])text(underside_text,size=min(underside_font_size,w/6),font=face(underside_text),direction=ar(underside_text)?"rtl":"ltr",halign="center",valign="center");if(magnettype!="None")for(x=[-1,1])translate([x*min(magnet_spacing/2,w/3),(ylo+yhi)/2,magnet_closing_layer-.02]){h=min(thickness-magnet_closing_layer-.5,(magnettype=="Cylinder8x3"?3:magnettype=="Cylinder12x2c5"||magnettype=="Cylinder5x2c5"?2.5:1)+wiggle_magnet_depth);if(h>0)if(magnettype=="Cube10x1")linear_extrude(h)square([10+wiggle_around_magnet,10+wiggle_around_magnet],center=true);else cylinder(h=h,d=(magnettype=="Cylinder12x2c5"?12:magnettype=="Cylinder5x2c5"?5:8)+wiggle_around_magnet);}}}
-if(part_to_generate=="text_caps")linear_extrude(letter_caps_thickness)for(i=[0:rows-1])translate([0,drift(i,1)])profile(i);
-else union(){base3();for(i=[0:rows-1])row3(i);if(side_icon!="none")translate([icon_x,(ylo+yhi)/2,thickness-.02])linear_extrude(max(3,sweep_radius*.5))scale(icon_size/20)named_icon(sweep_icon);}
+lines0=[for(t=[[label,top_font_size],[caption,bottom_font_size],[third_text,third_font_size]])if(t[0]!="")t];
+lines=len(lines0)>0?lines0:[["DAHLAN",top_font_size]];
+n=len(lines);
+function metric(i)=textmetrics(lines[i][0],size=lines[i][1],font=face(lines[i][0]),direction=ar(lines[i][0])?"rtl":"ltr",halign="center",valign="center");
+function row(i)=i==n-1?0:row(i+1)+(metric(i).size.y+metric(i+1).size.y)*.5*line_spacing+1;
+function ybottom(i)=row(i)-metric(i).size.y/2;
+function ytop(i)=row(i)+metric(i).size.y/2;
+low=min([for(i=[0:n-1])ybottom(i)]);
+high=max([for(i=[0:n-1])ytop(i)]);
+span=max([for(i=[0:n-1])metric(i).size.x]);
+sign=sweep_direction=="up"?1:-1;
+pivot=sweep_direction=="up"?low:high;
+radius=sweep_radius;
+icon_size=max([for(i=[0:n-1])lines[i][1]])*.8;
+icon_x=(side_icon=="left"?-1:1)*(span/2+icon_size*(.5+distance_special_char));
+left=-span/2-(side_icon=="left"?icon_size*(1+distance_special_char):0);
+right=span/2+(side_icon=="right"?icon_size*(1+distance_special_char):0);
+w=right-left+2*(border_side+backing_padding);
+d=high-low+2*(border_topdown+backing_padding);
+cx=(left+right)/2;
+cy=(low+high)/2;
+module glyphs(){
+ for(i=[0:n-1]){
+  m=metric(i);translate([-m.position.x-m.size.x/2,row(i)-m.position.y-m.size.y/2])text(lines[i][0],size=lines[i][1],font=face(lines[i][0]),direction=ar(lines[i][0])?"rtl":"ltr",halign="center",valign="center");
+ }
+ if(side_icon!="none")translate([icon_x,cy])scale(icon_size/20)named_icon(sweep_icon);
+}
+module circular_letters(){
+ // Transform planar text coordinates (x,y) to cylindrical (radius,axis),
+ // revolve through the requested angle, then return to printer coordinates.
+ translate([0,pivot-sign*radius,thickness-.035])
+ multmatrix([[0,0,1,0],[sign,0,0,0],[0,1,0,0],[0,0,0,1]])
+ rotate_extrude(angle=sweep_angle,$fn=max(24,ceil(faces_segment*360/sweep_angle)),convexity=12)
+ translate([radius-sign*pivot,0])scale([sign,1])rotate(90)mirror([0,1])glyphs();
+}
+module outline(){
+ if(sweep_style=="rounded"){
+  // A contour-following base; closing small gaps connects nearby glyphs.
+  offset(r=max(1,backing_padding))union(){
+   glyphs();
+   // Continuous thin ribs below the glyphs ensure that detached dots and
+   // a decorative symbol still belong to the same printable backing.
+   for(i=[0:n-1])hull(){
+    translate([-metric(i).size.x/2+.3,row(i)])circle(r=.7);
+    translate([metric(i).size.x/2-.3,row(i)])circle(r=.7);
+   }
+   if(side_icon!="none")hull(){translate([icon_x,cy])circle(r=.9);translate([0,cy])circle(r=.9);}
+   if(n>1)for(i=[0:n-2])hull(){translate([0,row(i)])circle(r=.8);translate([0,row(i+1)])circle(r=.8);}
+  }
+ } else if(sweep_style=="minimal")offset(r=max(.5,backing_padding/2))hull()glyphs();
+ else translate([cx,cy])if(sweep_style=="fan")square([w,d],center=true);
+ else if(sweep_style=="chamfered")offset(delta=min(2,d/8),chamfer=true)square([w-2*min(2,d/8),d-2*min(2,d/8)],center=true);
+ else rr([w,d],sweep_style=="arc"?min(w,d)/2-.1:min(rounded_radius,min(w,d)/2-.1));
+}
+module support_base(){
+ difference(){
+  union(){
+   linear_extrude(thickness)outline();
+   if(sweep_style=="pedestal")translate([0,0,thickness-.3])linear_extrude(1.2)offset(delta=-1.5)outline();
+  }
+  if(underside_text!="")translate([cx,cy,-.01])linear_extrude(min(.7,thickness*.4))mirror([1,0])text(underside_text,size=min(underside_font_size,w/6),font=face(underside_text),direction=ar(underside_text)?"rtl":"ltr",halign="center",valign="center");
+  if(magnettype!="None")for(x=[-1,1])translate([x*min(magnet_spacing/2,w/3),cy,magnet_closing_layer-.02]){
+   h=min(thickness-magnet_closing_layer-.5,(magnettype=="Cylinder8x3"?3:magnettype=="Cylinder12x2c5"||magnettype=="Cylinder5x2c5"?2.5:1)+wiggle_magnet_depth);
+   if(h>0)if(magnettype=="Cube10x1")linear_extrude(h)square([10+wiggle_around_magnet,10+wiggle_around_magnet],center=true);else cylinder(h=h,d=(magnettype=="Cylinder12x2c5"?12:magnettype=="Cylinder5x2c5"?5:8)+wiggle_around_magnet);
+  }
+ }
+}
+if(part_to_generate=="text_caps")linear_extrude(letter_caps_thickness)glyphs();
+else union(){support_base();circular_letters();}
 module rr(d,r){offset(r=r)offset(delta=-r)square(d,center=true);}
 module star2(n,R,r){polygon([for(i=[0:2*n-1])let(a=90+i*180/n,t=i%2==0?R:r)[t*cos(a),t*sin(a)]]);}
 module named_icon(kind){$fn=40;

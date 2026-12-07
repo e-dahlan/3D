@@ -323,10 +323,10 @@ inlays have matching receiving sockets. Mechanical pieces are placed individuall
 grouped by material color; assembled multicolor parts remain aligned in AMS/CFS mode.
 
 Current text artwork models use new constructions: a segmented-shear curved
-terrace with raised lettering, a full-word orthogonal crossed lattice, and
+circular-arc lettering swept from a planar glyph profile, a single rail of paired dual-view glyph solids, and
 kinetic tapered letter tiles with independently drawn named geometric icons.
 Native Arabic shaping, scalable font controls, and editable style presets
-are supported. The crossed lattice uses a flat joining surface: separate
+are supported. The dual-view rail uses a flat joining surface: separate
 colors require bonding. Inspect overhangs before printing.
 
 Historical attribution for the previous reference-based release remains in
@@ -348,3 +348,5 @@ node scripts/render-lab.mjs
 blender -b --python scripts/render-lab.py
 ```
 The render script writes PNGs under /tmp/d3-lab; convert to WebP for thumbnails.
+
+The library opens with ten use-based folders. Vehicle plates retain seven independent country model IDs and presets, with consistent display names. Office decor and home signs are separate categories.

@@ -21,7 +21,7 @@ import {egyptPlateColors} from './lib/egypt-plate.js';
 import {isRegionalPlate,serialLimit,normalizePlateNumbers,normalizePlateCode,validRegionalPlate} from './lib/regional-plates.js';
 import {dict} from './i18n.js';
 import {samples,catalog} from './models/catalog.js';
-import {familyFor,variantLabel,recentModels} from './models/library.js';
+import {familyFor,variantLabel,recentModels,sectionFor,displayTitle} from './models/library.js';
 import {stylesFor,styleMatches} from './models/visual-styles.js';
 import {nationalAddressPresets,findAddressPreset,applyAddressPreset} from './models/national-address-presets.js';
 const routeFromHash=()=>{
@@ -228,7 +228,7 @@ export default function App(){
     splitTimer.current=setTimeout(()=>{if(splitWorker.current!==worker)return;finish();setSplitError(t.splitError);},180000);
     worker.postMessage({plan:basePlan,bed,clearance:joinClearance});
   };
-  const currentTitle=selected?.[lang]||t.model,desc=selected?.[lang==='ar'?'descAr':'descEn']||'';
+  const currentFolder=sectionFor(model),currentTitle=displayTitle(selected,lang)||t.model,desc=selected?.[lang==='ar'?'descAr':'descEn']||'';
   const displayStatus=status==='ready'&&!currentExact?'waiting':status;
   const statusLabel=t[displayStatus]||t.idle;
   const statusIcon=displayStatus==='loading'?<LoaderCircle className="spin" size={14}/>:displayStatus==='ready'?<CheckCircle2 size={14}/>:['error','invalid'].includes(displayStatus)?<AlertTriangle size={14}/>:<span className="status-dot"/>;
@@ -245,7 +245,7 @@ export default function App(){
     </header>
     {page==='gallery'?<Gallery lang={lang} t={t} onOpen={openModel} onNames={openNameStudio}/>:page==='names'?<NameStudio lang={lang} t={t} onOpen={openModel}/>:<main className="workspace">
       <section className="left-panel">
-        <div className="workspace-intro"><div><div className="breadcrumb"><button className="breadcrumb-link" onClick={openGallery}>{t.model}</button><ChevronRight size={12}/><span>{isReadyModel?t.readyModels:t.customize}</span></div><h1>{currentTitle}</h1><p>{desc}</p>{isLab&&<small className="lab-title-tag">DAHLAN LAB · {t.labExperimental}</small>}</div><div className="local-tag"><Lock size={13}/>{t.offline}</div></div>
+        <div className="workspace-intro"><div><div className="breadcrumb"><button className="breadcrumb-link" onClick={openGallery}>{t.model}</button><ChevronRight size={12}/>{currentFolder&&<><button className="breadcrumb-link" onClick={()=>{try{sessionStorage.setItem('dahlan-library-view',JSON.stringify({version:2,query:'',section:currentFolder.id,scope:'folders'}))}catch{};openGallery()}}>{currentFolder[lang]}</button><ChevronRight size={12}/></>}<span>{isReadyModel?t.readyModels:t.customize}</span></div><h1>{currentTitle}</h1><p>{desc}</p>{isLab&&<small className="lab-title-tag">DAHLAN LAB · {t.labExperimental}</small>}</div><div className="local-tag"><Lock size={13}/>{t.offline}</div></div>
         <div className="printer-bar"><div className="printer-title"><Printer size={18}/><span>{t.printer}</span></div><select aria-label={t.printer} value={printer} onChange={e=>setPrinter(e.target.value)}><option value="custom">{t.customPrinter}</option>{printerGroups.map(g=><optgroup key={g.brand} label={g.brand}>{g.models.map(([id,name,x,y,z])=><option value={id} key={id}>{name} · {x} × {y} × {z}</option>)}</optgroup>)}</select><div className="bed-size" dir="ltr">{bed.join(' × ')} mm</div><button className="nav-button bed-fit" title={t.fitBed} onClick={()=>setView({type:'bed'})}><Maximize2 size={15}/><span>{t.fitBed}</span></button>{printer==='custom'&&<div className="custom-bed"> {['X','Y','Z'].map((axis,i)=><BedLength key={axis} axis={axis} value={customBed[i]} change={v=>setCustomBed(old=>old.map((n,j)=>j===i?v:n))} t={t}/>)}</div> }</div>
         <div className="viewport-panel">
           <div className="viewport-header"><div className="viewport-title"><div className="icon-square"><Box size={17}/></div><div><strong>{t.viewport}</strong><small>{t.units} · {currentExact?t.exact:previewKind==='custom'?t.waiting:t.approx}</small></div></div>

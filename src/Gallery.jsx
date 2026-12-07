@@ -1,12 +1,12 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {Box,Search,ArrowUpRight,Printer,Lock,ChevronRight,ChevronLeft,Expand,Images,X,Heart,Clock,LayoutGrid,Sparkles,ArrowDown,CheckCircle2} from 'lucide-react';
+import {Box,Search,ArrowUpRight,Printer,Lock,ChevronRight,ChevronLeft,Expand,Images,X,Heart,Clock,LayoutGrid,Sparkles,ArrowDown,Folder,FolderOpen,CarFront,KeyRound,Armchair,House,Gift,Archive,CookingPot,Plug,Gamepad2} from 'lucide-react';
 import {catalog} from './models/catalog.js';
-import {buildLibrary,librarySections,featuredIds,filterLibrary,libraryId,variantLabel} from './models/library.js';
+import {buildLibrary,librarySections,featuredIds,filterLibrary,libraryId,variantLabel,sectionFor,normalizeFavorites,displayTitle} from './models/library.js';
 import {stylesFor} from './models/visual-styles.js';
 const url=path=>new URL(import.meta.env.BASE_URL+path,location.href).href;
 const photosOf=m=>m.photos?.length?m.photos:m.thumbnail?[m.thumbnail]:[];
 const angleName=(i,t,m)=>t[m?.photoKinds?.[i]]||[t.anglePerspective,t.angleFront,t.angleAlternate][i]||t.photo+' '+(i+1);
-const titleOf=(m,lang)=>m[lang];
+const titleOf=(m,lang)=>displayTitle(m,lang);
 function Photo({path,alt,lazy=true,className=''}){return path?<img className={className} loading={lazy?'lazy':'eager'} decoding="async" src={url(path)} alt={alt} onError={e=>{e.currentTarget.hidden=true}}/>:<Box size={52} className="fallback-art"/>}
 function AngleStrip({model,angle,setAngle,t,lang,large=false}){
  const photos=photosOf(model);
@@ -19,13 +19,13 @@ const library=buildLibrary(catalog);
 const catalogModel=id=>catalog.find(m=>m.id===id);
 const countText=(t,n)=>t.libraryCount.replace('{count}',String(n));
 export function readList(key){try{const v=JSON.parse(localStorage.getItem(key));return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]}catch{return []}}
-const getBrowse=()=>{try{const v=JSON.parse(sessionStorage.getItem('dahlan-library-view'));return v&&typeof v==='object'?v:{}}catch{return {}}};
+const getBrowse=()=>{try{const v=JSON.parse(sessionStorage.getItem('dahlan-library-view'));return v&&v.version===2?v:{}}catch{return {}}};
 function variantsOf(entry,lang){
  if(entry.variants.length>1)return entry.variants.map(m=>({key:m.id,id:m.id,photo:m.thumbnail,label:variantLabel(m.id,lang,catalog),model:m}));
  const m=entry.variants[0],styles=stylesFor(m.id);
- return styles.map(p=>({key:p.key,id:m.id,params:p.params,photo:p.photo,label:p[lang],model:{...m,photos:p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?photosOf(m):p.photo===m.thumbnail&&m.id!=='qatar_plate'?[p.photo,...photosOf(m).slice(1,2)]:[p.photo],photoKinds:p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?m.photoKinds:['libraryStyle','angleFront']}}));
+ return styles.map(p=>({key:p.key,id:m.id,params:p.params,photo:p.photo,label:p[lang],model:{...m,photos:m.id==='lab_illusion'?(p.key==='arabic'?['lab_illusion-arabic','lab_illusion-arabic-2','lab_illusion-arabic-3'].map(n=>'thumbnails/'+n+'.webp'):photosOf(m).slice(0,3)):p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?photosOf(m):p.photo===m.thumbnail&&m.id!=='qatar_plate'?[p.photo,...photosOf(m).slice(1,2)]:[p.photo],photoKinds:m.id==='lab_illusion'?['anglePerspective','angleFront','angleSide']:p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?m.photoKinds:['libraryStyle','angleFront']}}));
 }
-function ModelCard({entry,lang,t,onOpen,onPreview,favorite,onFavorite}){
+function ModelCard({entry,lang,t,onOpen,onPreview,favorite,onFavorite,showFolder=false}){
  const variants=variantsOf(entry,lang),initial=variants.find(v=>v.id===entry.openId)||variants[0];
  const [choice,setChoice]=useState(null),[angle,setAngle]=useState(0);
  const active=variants.find(v=>v.key===choice)||initial;
@@ -46,7 +46,7 @@ function ModelCard({entry,lang,t,onOpen,onPreview,favorite,onFavorite}){
      {variants.length>1?<div className="library-variants" aria-label={t.libraryChooseStyle}>
        {variants.map(v=><button key={v.key} className={'library-variant '+(active?.key===v.key?'selected':'')} type="button" onClick={()=>{setChoice(v.key);setAngle(0)}} aria-pressed={active?.key===v.key} aria-label={v.label} title={v.label}><Photo path={v.photo} alt=""/><span>{v.label}</span></button>)}
      </div>:null}
-     <div className="card-copy"><button type="button" className="card-title" onClick={open}><h3>{entry[lang]}</h3></button><p>{entry[lang==='ar'?'descAr':'descEn']}</p><button type="button" className="card-action" onClick={open}><span>{entry.type==='ready'?t.viewModel:t.customize}</span><ChevronRight size={17}/></button></div>
+     <div className="card-copy">{showFolder&&sectionFor(entry.id)&&<span className="card-folder"><Folder size={12}/>{sectionFor(entry.id)[lang]}</span>}<button type="button" className="card-title" onClick={open}><h3>{entry[lang]}</h3></button><p>{entry[lang==='ar'?'descAr':'descEn']}</p><button type="button" className="card-action" onClick={open}><span>{entry.type==='ready'?t.viewModel:t.customize}</span><ChevronRight size={17}/></button></div>
    </div>
  </article>;
 }
@@ -56,8 +56,8 @@ function PhotoDialog({preview,onClose,onAngle,onOpen,t,lang}){
  useEffect(()=>{const dialog=ref.current;dialog.showModal();const prior=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{dialog.close();document.body.style.overflow=prior}},[]);
  return <dialog className="photo-dialog" ref={ref} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===ref.current)onClose()}} onKeyDown={e=>{if(photos.length<2)return;if(e.key==='ArrowRight'){e.preventDefault();move(lang==='ar'?-1:1)}else if(e.key==='ArrowLeft'){e.preventDefault();move(lang==='ar'?1:-1)}}} aria-labelledby="photo-title">
     <div className="photo-dialog-inner">
-      <div className="photo-dialog-head"><div><div className="eyebrow">{t.modelPreview}</div><h2 id="photo-title">{m[lang]}</h2></div><button className="photo-close" onClick={onClose} aria-label={t.closePhotos} autoFocus><X size={23}/></button></div>
-      <div className="photo-stage"><Photo key={photos[angle]} path={photos[angle]} alt={m[lang]+' · '+angleName(angle,t,m)} lazy={false}/>
+      <div className="photo-dialog-head"><div><div className="eyebrow">{t.modelPreview}</div><h2 id="photo-title">{titleOf(m,lang)}</h2></div><button className="photo-close" onClick={onClose} aria-label={t.closePhotos} autoFocus><X size={23}/></button></div>
+      <div className="photo-stage"><Photo key={photos[angle]} path={photos[angle]} alt={titleOf(m,lang)+' · '+angleName(angle,t,m)} lazy={false}/>
         {photos.length>1&&<><button className="photo-arrow previous" onClick={()=>move(-1)} title={t.previousPhoto} aria-label={t.previousPhoto}><ChevronLeft size={24}/></button><button className="photo-arrow next" onClick={()=>move(1)} title={t.nextPhoto} aria-label={t.nextPhoto}><ChevronRight size={24}/></button><span className="photo-stage-caption">{angleName(angle,t,m)} <span dir="ltr">{angle+1}/{photos.length}</span></span></>}
       </div>
       <div className="photo-dialog-footer"><AngleStrip model={m} angle={angle} setAngle={onAngle} t={t} lang={lang} large/><button className="hero-button" onClick={()=>{onClose();onOpen(m.id,preview.params)}}>{m.type==='ready'?t.viewModel:t.customize}<ArrowUpRight size={18}/></button></div>
@@ -65,12 +65,21 @@ function PhotoDialog({preview,onClose,onAngle,onOpen,t,lang}){
     </div>
  </dialog>;
 }
+const folderIcons={cars:CarFront,names:KeyRound,desk:Armchair,signs:House,gifts:Gift,storage:Archive,kitchen:CookingPot,printing:Printer,tools:Plug,lab:Gamepad2,other:Folder};
+const folderSummary=(entries)=>({models:entries.length,variants:entries.reduce((n,e)=>n+e.variants.length,0)});
+function FolderCard({section,entries,lang,t,onClick}){
+ const Icon=folderIcons[section.id]||Folder,summary=folderSummary(entries);
+ return <button className="library-folder" type="button" onClick={onClick} aria-label={section[lang]+' · '+countText(t,summary.models)}>
+  <div className="folder-preview"><Photo path={catalogModel(section.cover)?.thumbnail} alt=""/><span className="folder-badge"><Folder size={15}/>{t.libraryFolder}</span></div>
+  <div className="folder-body"><div className="folder-title"><span className="folder-symbol"><Icon size={20}/></span><strong>{section[lang]}</strong><ChevronRight className="folder-chevron" size={18}/></div><p>{section[lang==='ar'?'descAr':'descEn']}</p><div className="folder-meta"><span>{countText(t,summary.models)}</span>{summary.variants>summary.models&&<span>{t.librarySourceCount.replace('{count}',String(summary.variants))}</span>}</div></div>
+ </button>;
+}
 export default function Gallery({lang,t,onOpen,onNames}){
-  const [initial]=useState(getBrowse),[query,setQuery]=useState(initial.query||''),[section,setSection]=useState(initial.section||'all'),[scope,setScope]=useState(initial.scope||'featured'),[limit,setLimit]=useState(12),[preview,setPreview]=useState(null);
-  const [favorites,setFavorites]=useState(()=>readList('dahlan-favorites')),[recent]=useState(()=>readList('dahlan-recent-models'));
-  const resultsRef=useRef(null),queryRef=useRef(null);
-  const searching=!!query.trim();
-  const visibleScope=searching?'search':scope;
+  const [initial]=useState(getBrowse),[query,setQuery]=useState(initial.query||''),[section,setSection]=useState(librarySections.some(s=>s.id===initial.section)||initial.section==='other'?initial.section:'all'),[scope,setScope]=useState(['folders','all','featured','new','favorites','recent'].includes(initial.scope)?initial.scope:'folders'),[limit,setLimit]=useState(12),[preview,setPreview]=useState(null);
+  const [favorites,setFavorites]=useState(()=>normalizeFavorites(readList('dahlan-favorites'))),[recent]=useState(()=>readList('dahlan-recent-models'));
+  const resultsRef=useRef(null),queryRef=useRef(null),jumpPending=useRef(false);
+  const searching=!!query.trim(),foldersView=!searching&&section==='all'&&scope==='folders';
+  const visibleScope=searching?'search':section!=='all'?'folders':scope;
   const sectionList=[...librarySections,...(library.some(e=>e.section==='other')?[{id:'other',ar:t.libraryOther,en:t.libraryOther,descAr:'',descEn:'',cover:library.find(e=>e.section==='other').id}]:[])];
   const categories=sectionList.filter(s=>library.some(e=>e.section===s.id));
   const cards=useMemo(()=>{
@@ -82,14 +91,15 @@ export default function Gallery({lang,t,onOpen,onNames}){
    if(scope==='new')return found.filter(e=>e.isNew);
    return found;
   },[query,section,scope,favorites,recent,searching]);
-  useEffect(()=>{setLimit(12);try{sessionStorage.setItem('dahlan-library-view',JSON.stringify({query,section,scope}))}catch{}},[query,section,scope]);
+  useEffect(()=>{setLimit(12);try{sessionStorage.setItem('dahlan-library-view',JSON.stringify({version:2,query,section,scope}))}catch{};if(jumpPending.current){jumpPending.current=false;resultsRef.current?.scrollIntoView({behavior:'smooth',block:'start'})}},[query,section,scope]);
   const jump=()=>resultsRef.current?.scrollIntoView({behavior:'smooth',block:'start'});
-  const selectSection=id=>{setSection(id);setScope('all');setQuery('');jump()};
-  const selectScope=id=>{setScope(id);setQuery('');setSection('all');jump()};
-  const toggleFavorite=id=>setFavorites(old=>{const next=old.includes(id)?old.filter(x=>x!==id):[...old,id];try{localStorage.setItem('dahlan-favorites',JSON.stringify(next))}catch{}return next;});
+  const selectSection=id=>{jumpPending.current=true;setSection(id);setScope('folders');setQuery('');if(section===id&&!searching)jump()};
+  const selectScope=id=>{jumpPending.current=true;setScope(id);setQuery('');setSection('all');if(section==='all'&&scope===id&&!searching)jump()};
+  const toggleFavorite=id=>setFavorites(old=>{const canonical=libraryId(id),next=old.includes(canonical)?old.filter(x=>x!==canonical):[...old,canonical];try{localStorage.setItem('dahlan-favorites',JSON.stringify(next))}catch{}return next;});
   const currentSection=categories.find(s=>s.id===section);
   const heading=searching?t.librarySearchResults:scope==='favorites'?t.libraryFavorites:scope==='recent'?t.libraryRecent:scope==='new'?t.libraryNew:currentSection?.[lang]||(scope==='featured'?t.libraryFeatured:t.libraryAll);
   const showPreview=(model,angle=0,params)=>setPreview({model,angle,params});
+  const renderCard=e=><ModelCard key={e.id+':'+(e.openId||'')} entry={e} lang={lang} t={t} onOpen={onOpen} onPreview={showPreview} favorite={favorites.includes(e.id)} onFavorite={toggleFavorite} showFolder={!currentSection&&(searching||scope!=='all')}/>;
   return <main className="gallery-page library-page">
     <div className="gallery-wrap">
       <section className="library-hero">
@@ -97,26 +107,24 @@ export default function Gallery({lang,t,onOpen,onNames}){
           <div className="library-benefits"><span><Lock size={14}/>{t.libraryPrivacy}</span><span><Printer size={14}/>{t.libraryFormat}</span></div>
         </div>
         <div className="library-hero-actions">
-          <div className="gallery-search library-search"><Search size={22}/><input ref={queryRef} value={query} onChange={e=>{setQuery(e.target.value);setSection('all')}} onKeyDown={e=>{if(e.key==='Enter')jump()}} placeholder={t.librarySearch} aria-label={t.librarySearch}/>{query&&<button type="button" onClick={()=>{setQuery('');queryRef.current?.focus()}} title={t.libraryClearSearch} aria-label={t.libraryClearSearch}><X size={18}/></button>}</div>
+          <div className="gallery-search library-search"><Search size={22}/><input ref={queryRef} value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')jump()}} placeholder={currentSection?t.librarySearchFolder:t.librarySearch} aria-label={currentSection?t.librarySearchFolder:t.librarySearch}/>{query&&<button type="button" onClick={()=>{setQuery('');queryRef.current?.focus()}} title={t.libraryClearSearch} aria-label={t.libraryClearSearch}><X size={18}/></button>}</div>
           <button className="library-name-cta" onClick={onNames}><span><Sparkles size={19}/><strong>{t.libraryQuickStart}</strong></span><ArrowUpRight size={19}/></button>
         </div>
       </section>
-      <section className="library-categories" aria-labelledby="browse-title">
-        <div className="library-section-heading"><div><h2 id="browse-title">{t.libraryBrowse}</h2><p>{t.librarySectionHint}</p></div><button className="text-action" onClick={()=>selectScope('all')}>{t.libraryShowAll}<ChevronRight size={16}/></button></div>
-        <div className="library-category-grid">
-          {categories.map(s=><button key={s.id} className={'library-category '+(s.id==='lab'?'library-lab-category ':'')+(section===s.id?'selected':'')} type="button" aria-pressed={section===s.id} onClick={()=>selectSection(s.id)}><div className="category-photo"><Photo path={catalogModel(s.cover)?.thumbnail} alt=""/></div><div className="category-copy"><strong>{s[lang]}</strong><small>{countText(t,library.filter(e=>e.section===s.id).length)}</small></div><ChevronRight size={16}/></button>)}
-          <button className={'library-category library-category-all '+(section==='all'&&scope==='all'&&!searching?'selected':'')} type="button" onClick={()=>selectScope('all')}><div className="category-photo category-icon"><LayoutGrid size={29}/></div><div className="category-copy"><strong>{t.libraryAll}</strong><small>{countText(t,library.length)}</small></div><ChevronRight size={16}/></button>
-        </div>
-      </section>
-      <section ref={resultsRef} id="catalog" className="catalog-section library-results">
+      <section ref={resultsRef} id="catalog" className="catalog-section library-results folder-library">
         <div className="library-filter-bar" role="group" aria-label={t.model}>
-          {[['featured',t.libraryFeatured,Sparkles],['all',t.libraryAll,LayoutGrid],['new',t.libraryNew,Box],['favorites',t.libraryFavorites,Heart],['recent',t.libraryRecent,Clock]].map(([id,label,Icon])=><button type="button" key={id} aria-pressed={visibleScope===id&&section==='all'} className={visibleScope===id&&section==='all'?'selected':''} onClick={()=>selectScope(id)}><Icon size={15}/>{label}{id==='favorites'&&favorites.length>0&&<span>{favorites.length}</span>}</button>)}
+          {[['folders',t.libraryFolders,FolderOpen],['all',t.libraryAll,LayoutGrid],['featured',t.libraryFeatured,Sparkles],['new',t.libraryNew,Box],['favorites',t.libraryFavorites,Heart],['recent',t.libraryRecent,Clock]].map(([id,label,Icon])=><button type="button" key={id} aria-pressed={visibleScope===id} className={visibleScope===id?'selected':''} onClick={()=>selectScope(id)}><Icon size={16}/>{label}{id==='favorites'&&favorites.length>0&&<span>{favorites.length}</span>}</button>)}
         </div>
-        <div className="library-section-heading results-heading"><div><h2>{heading}</h2>{!searching&&scope==='featured'&&section==='all'&&<p>{t.libraryFeaturedHint}</p>}</div><span className="results-count" aria-live="polite">{countText(t,cards.length)}</span></div>
-        <div className="model-grid library-grid">{cards.slice(0,limit).map(e=><ModelCard key={e.id+':'+(e.openId||'')} entry={e} lang={lang} t={t} onOpen={onOpen} onPreview={showPreview} favorite={favorites.includes(e.id)} onFavorite={toggleFavorite}/>)}</div>
-        {!cards.length&&<div className="gallery-empty"><Box size={30}/><strong>{!searching&&scope==='favorites'?t.libraryNoFavorites:!searching&&scope==='recent'?t.libraryNoRecent:t.noResults}</strong><button className="nav-button" onClick={()=>selectScope('all')}>{t.libraryAll}</button></div>}
-        {cards.length>limit&&<button className="library-more" onClick={()=>setLimit(n=>n+12)}>{t.libraryMore}<ArrowDown size={16}/></button>}
-        {scope==='featured'&&!searching&&section==='all'&&<button className="library-more" onClick={()=>selectScope('all')}>{t.libraryShowAll}<ChevronRight size={17}/></button>}
+        {foldersView?<div className="library-folders">
+          <div className="library-section-heading"><div><h2>{t.libraryFoldersTitle}</h2><p>{t.libraryFoldersHint}</p></div><span className="results-count folder-total">{t.libraryFolderCount.replace('{count}',String(categories.length))} · {t.librarySourceCount.replace('{count}',String(catalog.length))}</span></div>
+          <div className="library-folder-grid">{categories.map(s=><FolderCard key={s.id} section={s} entries={library.filter(e=>e.section===s.id)} lang={lang} t={t} onClick={()=>selectSection(s.id)}/>)}</div>
+        </div>:<>
+          {currentSection&&<div className="folder-navigation"><div className="folder-breadcrumb"><button onClick={()=>selectScope('folders')}><FolderOpen size={16}/>{t.libraryFolders}</button><ChevronRight size={14}/><span>{currentSection[lang]}</span></div><select aria-label={t.librarySwitchFolder} value={section} onChange={e=>selectSection(e.target.value)}>{categories.map(s=><option key={s.id} value={s.id}>{s[lang]}</option>)}</select></div>}
+          <div className={'library-section-heading results-heading '+(currentSection?'folder-results-heading':'')}><div><h2>{currentSection&&!searching&&<FolderOpen size={24}/>} {heading}</h2>{currentSection&&!searching?<p>{currentSection[lang==='ar'?'descAr':'descEn']}</p>:!searching&&scope==='featured'?<p>{t.libraryFeaturedHint}</p>:searching&&currentSection?<button className="text-action" onClick={()=>{setSection('all');setScope('all')}}>{t.librarySearchAll}</button>:null}</div><span className="results-count" aria-live="polite">{countText(t,cards.length)}</span></div>
+          {!searching&&scope==='all'&&section==='all'?<div className="all-folder-groups">{categories.map(s=>{const group=cards.filter(e=>e.section===s.id);return <section className="all-folder-group" key={s.id}><div className="group-folder-heading"><h3><Folder size={19}/>{s[lang]}</h3><button className="text-action" onClick={()=>selectSection(s.id)}>{t.libraryOpenFolder}<ChevronRight size={16}/></button></div><div className="model-grid library-grid">{group.map(renderCard)}</div></section>})}</div>:<div className="model-grid library-grid">{cards.slice(0,limit).map(renderCard)}</div>}
+          {!cards.length&&<div className="gallery-empty"><Box size={30}/><strong>{!searching&&scope==='favorites'?t.libraryNoFavorites:!searching&&scope==='recent'?t.libraryNoRecent:t.noResults}</strong><button className="nav-button" onClick={()=>selectScope('folders')}>{t.libraryFolders}</button></div>}
+          {cards.length>limit&&(searching||scope!=='all'||section!=='all')&&<button className="library-more" onClick={()=>setLimit(n=>n+12)}>{t.libraryMore}<ArrowDown size={16}/></button>}
+        </>}
       </section>
       <footer className="gallery-footer"><span><Lock size={15}/>{t.private}</span><span><Printer size={15}/>{t.printerSupport}</span><span>DAHLAN 3D · dahlan.dev</span></footer>
     </div>

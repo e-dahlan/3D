@@ -155,3 +155,10 @@ Object.assign(dict.en,{third_font_size:'Third line font size',letter_spacing:'Le
 Object.assign(dict.ar,{third_font_size:'حجم خط السطر الثالث',letter_spacing:'المسافة بين الحروف (مم)',auto_spacing:'زيادة التباعد تلقائيًا عند تكبير النص',side_icon:'موضع الرمز الجانبي',border_topdown:'هامش أعلى وأسفل',border_side:'الهامش الجانبي',rounded_radius:'نصف قطر الزوايا',distance_special_char:'مسافة الرمز',faces_segment:'عدد أجزاء الانحناء',underside_font_size:'حجم خط النقش السفلي',magnettype:'نوع تجويف المغناطيس',magnet_spacing:'تباعد المغناطيس',wiggle_around_magnet:'خلوص المغناطيس الجانبي',wiggle_magnet_depth:'خلوص عمق المغناطيس',magnet_closing_layer:'طبقة إغلاق المغناطيس',part_to_generate:'الجزء المطلوب',letter_caps_thickness:'سماكة واجهات الحروف',view_distance:'مسافة النظر (مم)',outline_offset:'زيادة سماكة حدود الحروف',total_width:'العرض المطلوب (٠ = تلقائي)',connect_art:'ربط الأجزاء المنفصلة بوصلات رفيعة'});
 
 Object.assign(dict.en,{connect_arabic_dots:'Connect detached Arabic dots'});Object.assign(dict.ar,{connect_arabic_dots:'وصل نقاط الحروف العربية المنفصلة'});
+
+Object.assign(dict.en,{
+ libraryFolders:'Folders',libraryFolder:'Folder',libraryFoldersTitle:'Design library',libraryFoldersHint:'Open a folder to find related designs and their variants.',libraryFolderCount:'{count} folders',librarySourceCount:'{count} models',libraryOpenFolder:'Open folder',librarySwitchFolder:'Switch folder',librarySearchFolder:'Search this folder…'
+});
+Object.assign(dict.ar,{
+ libraryFolders:'المجلدات',libraryFolder:'مجلد',libraryFoldersTitle:'مجلدات التصاميم',libraryFoldersHint:'افتح المجلد المناسب، ثم اختر النموذج والشكل الذي يناسبك.',libraryFolderCount:'{count} مجلدات',librarySourceCount:'{count} نموذج',libraryOpenFolder:'فتح المجلد',librarySwitchFolder:'التنقل بين المجلدات',librarySearchFolder:'ابحث داخل المجلد…'
+});

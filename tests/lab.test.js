@@ -85,11 +85,13 @@ test('New text artworks are distinct, watertight and grow with font controls',as
   const s=source(id),p=defaults(s),original=await compile(prepareSource(s,p),fontData),size=bounds([{buffer:original}]).size;
   assert.ok(size.some((n,i)=>Math.abs(n-previous[id][i])>2),id+' distinct dimensions '+size);
   assert.ok(stats(original).closed,id+' default is watertight');
+  if(id==='lab_illusion')assert.ok(size[0]>size[1]*2.5,'dual-view cells must form one rail, not a square word lattice');
+  if(id==='lab_sweep')assert.equal(stats(original).components,1,'swept letters and contour base must form one piece');
   const larger=id==='lab_sweep'?{top_font_size:30,bottom_font_size:30}:{font_size:id==='lab_illusion'?20:35};
   const bigger=await compile(prepareSource(s,{...p,...larger}),fontData),newSize=bounds([{buffer:bigger}]).size;
   assert.ok(newSize[0]>size[0]*1.25,id+' real font enlargement');
   const ar=id==='lab_sweep'?{label:'إدريس',caption:'دحلان'}:id==='lab_illusion'?{label:'دحلان',second_text:'إدريس'}:{label:'دحلان',crazy_icon:'none',connect_art:true};
-  const arabic=await compile(prepareSource(s,{...p,...ar}),fontData);assert.ok(stats(arabic).closed,id+' Arabic mesh closed');
+  const arabic=await compile(prepareSource(s,{...p,...ar}),fontData);assert.ok(stats(arabic).closed,id+' Arabic mesh closed');if(id==='lab_sweep')assert.equal(stats(arabic).components,1,id+' Arabic letters and base remain connected');
  }
 });
 

@@ -1,8 +1,8 @@
-// DAHLAN LAB — orthogonal full-word lattice sculpture.
+// DAHLAN LAB — paired silhouette geometry arranged along a single display rail.
 /* [Text] */
 label="NOVA";
 second_text="MUSE";
-font_name="Liberation Sans:style=Bold"; // ["Liberation Sans:style=Bold","Montserrat:style=Bold","Barlow Condensed:style=Bold","Cairo:style=Bold"]
+font_name="Noto Sans Mono:style=Black"; // ["Noto Sans Mono:style=Black","Liberation Sans:style=Bold","Montserrat:style=Bold","Barlow Condensed:style=Bold"]
 arabic_font="Cairo:style=Bold"; // ["Cairo:style=Bold","Noto Kufi Arabic:style=Bold","Amiri:style=Bold"]
 /* [Dimensions] */
 font_size=12; // [3:1:40]
@@ -18,27 +18,52 @@ base_color="#324759";
 sculpture_color="#E9A957";
 /* [Hidden] */
 export_part="all"; // ["all","base","sculpture"]
-$fn=40;
+/* D3_LAB_DATA_BEGIN */
+illusion_pairs=[["N","M"],["O","U"],["V","S"],["A","E"]];
+/* D3_LAB_DATA_END */
+$fn=32;
 function arabic(s)=len([for(c=s)if(ord(c)>=1536&&ord(c)<=1791||ord(c)>=64336&&ord(c)<=65279)1])>0;
-function f(s)=arabic(s)?arabic_font:font_name;
-function txt(j)=j==0?(label==""?"?":label):(second_text==""?"?":second_text);
-spacing=max(.45,min(2,auto_spacing?letter_spacing/12:letter_spacing/font_size));
-function metrics(j)=textmetrics(txt(j),size=font_size,font=f(txt(j)),direction=arabic(txt(j))?"rtl":"ltr",halign="center",valign="bottom",spacing=spacing);
-function width(j)=max(1,metrics(j).size.x);
-function height(j)=max(.1,metrics(j).size.y);
-H=max(height(0),height(1));
-module cross_profile(j){m=metrics(j);translate([-m.position.x-width(j)/2,-m.position.y*H/height(j)])scale([1,H/height(j)])text(txt(j),size=font_size,font=f(txt(j)),direction=arabic(txt(j))?"rtl":"ltr",halign="center",valign="bottom",spacing=spacing);
-// LAB_CROSS_PROFILE_LINKS
+function face(s)=arabic(s)?arabic_font:font_name;
+function measure(s)=textmetrics(s,size=font_size,font=face(s),direction=arabic(s)?"rtl":"ltr",halign="center",valign="bottom");
+function size_x(s)=max(.3,measure(s).size.x);
+function size_y(s)=max(.3,measure(s).size.y);
+H=font_size*.77;
+n=len(illusion_pairs);
+widths=[for(i=[0:n-1])max(size_x(illusion_pairs[i][0]),size_x(illusion_pairs[i][1]))];
+function pitch(i)=auto_spacing?max(letter_spacing,(widths[i]+.9)*sqrt(2)):max(letter_spacing,2);
+function start(i)=i<=0?0:start(i-1)+pitch(i-1);
+total=start(n);
+function center(i)=start(i)+pitch(i)/2-total/2;
+function projected_width(i)=min(widths[i],pitch(i)/sqrt(2)*.91);
+module normalized(s,i){
+ m=measure(s);xscale=min(1,projected_width(i)/size_x(s));
+ scale([xscale,H/size_y(s)])translate([-m.position.x-m.size.x/2,-m.position.y])text(s,size=font_size,font=face(s),direction=arabic(s)?"rtl":"ltr",halign="center",valign="bottom");
 }
-module cross_lattice(){intersection(){rotate([90,0,0])linear_extrude(width(1)+4,center=true)cross_profile(0);rotate([90,0,90])linear_extrude(width(0)+4,center=true)cross_profile(1);}}
+module profileA(i){normalized(illusion_pairs[i][0],i);
+ // LAB_ROW_A_LINKS
+}
+module profileB(i){normalized(illusion_pairs[i][1],i);
+ // LAB_ROW_B_LINKS
+}
+// Orthographic projection onto one of two diagonals: the same stacked volume
+// obeys both silhouette constraints, but each viewing direction reveals a
+// different glyph. Cells do not share an intersecting full-word lattice.
+module projected_solid(i,j){
+ k=1/sqrt(2);sign=j==0?-1:1;
+ multmatrix([[k,0,-k*sign,0],[k*sign,0,k,0],[0,1,0,0],[0,0,0,1]])
+ linear_extrude(pitch(i)*2,center=true,convexity=10)if(j==0)profileA(i);else profileB(i);
+}
 shear=1/tan(tilt_angle);
-module art3(){translate([0,0,thickness-.03])multmatrix([[1,0,shear,0],[0,1,shear,0],[0,0,1,0],[0,0,0,1]])cross_lattice();}
-module plinth(){translate([H*shear/2,H*shear/2,0])linear_extrude(thickness)offset(r=max(.5,min(frame_width+1,3)))square([width(0)+H*shear+max(.2,frame_width),width(1)+H*shear+max(.2,frame_width)],center=true);}
-module art_floor(){rotate([0,0,-45])translate([H*shear/2,H*shear/2,thickness-.025])linear_extrude(.58)offset(r=.6)square([width(0)+H*shear+.1,width(1)+H*shear+.1],center=true);}
-module connected_lattice(){union(){rotate([0,0,-45])art3();art_floor();
- // LAB_CROSS_SOLID_LINKS
+rail_depth=max([for(i=[0:n-1])projected_width(i)*sqrt(2)])+2*frame_width+H*shear;
+rail_width=total+2*frame_width;
+module rail2(){translate([0,H*shear/2])offset(r=min(2,max(.35,frame_width)))square([max(1,rail_width-2*min(2,max(.35,frame_width))),max(1,rail_depth-2*min(2,max(.35,frame_width)))],center=true);}
+module plate(){linear_extrude(thickness)rail2();}
+module letters(){translate([0,0,thickness+.44])multmatrix([[1,0,0,0],[0,1,shear,0],[0,0,1,0],[0,0,0,1]])for(i=[0:n-1])translate([center(i),0,0])intersection(){projected_solid(i,0);projected_solid(i,1);}}
+module art_floor(){translate([0,0,thickness])linear_extrude(.48)offset(delta=-min(.6,frame_width*.3))rail2();}
+module assembly(){union(){art_floor();letters();
+ // LAB_ILLUSION_SOLID_LINKS
 }}
-// LAB_CROSS_SCENE
-if(export_part=="base")rotate([0,0,-45])plinth();
-else if(export_part=="sculpture")difference(){connected_lattice();translate([-10000,-10000,-20000+thickness])cube([20000,20000,20000]);}
-else union(){rotate([0,0,-45])plinth();connected_lattice();}
+// LAB_ILLUSION_ROW_SCENE
+if(export_part=="base")plate();
+else if(export_part=="sculpture")difference(){assembly();translate([-10000,-10000,-10000+thickness])cube([20000,20000,10000]);}
+else union(){plate();assembly();}

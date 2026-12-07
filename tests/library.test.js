@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createServer} from 'vite';
-import {buildLibrary,librarySections,libraryFamilies,featuredIds,filterLibrary,libraryId,recentModels} from '../src/models/library.js';
+import {buildLibrary,librarySections,libraryFamilies,featuredIds,filterLibrary,libraryId,recentModels,displayTitle,sectionFor,normalizeFavorites} from '../src/models/library.js';
 import {visualStyles,styleMatches} from '../src/models/visual-styles.js';
 import {defaults} from '../src/lib/parser.js';
 import {cleanSettings,settingsHash,readHashSettings} from '../src/lib/design-settings.js';
@@ -10,19 +10,32 @@ const server=await createServer({server:{middlewareMode:true},appType:'custom',c
 const {catalog,samples}=await server.ssrLoadModule('/src/models/catalog.js');
 await server.close();
 const library=buildLibrary(catalog);
-test('Every source remains reachable exactly once through 46 library cards',()=>{
- assert.equal(catalog.length,59);assert.equal(library.length,46);
+test('Every source remains reachable exactly once through 47 library cards',()=>{
+ assert.equal(catalog.length,59);assert.equal(library.length,47);
  assert.equal(library.flatMap(e=>e.variants).length,catalog.length);
  assert.deepEqual(library.flatMap(e=>e.variants.map(v=>v.id)).sort(),catalog.map(m=>m.id).sort());
- assert.equal(new Set(library.map(e=>e.id)).size,46);
+ assert.equal(new Set(library.map(e=>e.id)).size,47);
  assert.equal(featuredIds.length,8);
  assert.ok(featuredIds.every(id=>library.some(e=>e.id===id)));
  assert.ok(librarySections.every(s=>library.some(e=>e.section===s.id)));
 });
 test('Country plates remain distinct models and address presets stay unified',()=>{
  const countries=['plate','egypt_plate','uae_plate','bahrain_plate','qatar_plate','kuwait_plate','jordan_plate'];
- for(const id of countries){const e=library.find(e=>e.id===id);assert.equal(e.section,'cars');assert.equal(e.variants.length,1);}
+ for(const id of countries){const e=library.find(e=>e.id===id);assert.equal(e.section,'cars');assert.equal(e.variants.length,1);assert.match(e.ar,/^لوحة سيارة - /);assert.match(e.en,/^Vehicle plate - /);assert.equal(libraryId(id),id);assert.equal(displayTitle(catalog.find(m=>m.id===id),'ar'),e.ar);}
  assert.equal(visualStyles.national_address.length,5);assert.equal(visualStyles.qatar_plate.length,4);
+});
+test('Folder navigation classifies every model exactly once and preserves country favorites',()=>{
+ assert.equal(librarySections.length,10);
+ assert.ok(library.every(e=>e.section!=='other'));
+ assert.equal(sectionFor('house_sign').id,'signs');
+ assert.equal(sectionFor('office_sign').id,'desk');
+ assert.equal(sectionFor('phone_stand').id,'desk');
+ assert.equal(sectionFor('dual').id,'names');
+ assert.equal(sectionFor('lab_illusion').id,'names');
+ assert.deepEqual(normalizeFavorites(['plate','qatar_plate','keychain','dual']),['plate','qatar_plate','keychain']);
+ assert.equal(filterLibrary(library,'','cars').length,8);
+ assert.equal(filterLibrary(library,'ميداليات','names').length,6);
+ assert.ok(filterLibrary(library,'desk decor').some(e=>e.id==='desk_sign'));
 });
 test('Arabic and English search finds variants without duplicate cards',()=>{
  assert.deepEqual(filterLibrary(library,'لوحة قطر').map(e=>e.id),['qatar_plate']);
