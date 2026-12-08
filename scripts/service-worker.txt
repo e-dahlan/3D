@@ -13,10 +13,12 @@ let working=null;
 self.addEventListener('message',event=>{
  const port=event.ports[0];if(!port)return;
  const send=x=>{try{port.postMessage(x)}catch{}};
- if(event.data?.type==='STATUS'){event.waitUntil((async()=>{const cache=await caches.open(CACHE),ready=!!await cache.match(url('__offline-complete__'));send({type:'status',ready,total:FILES.length,bytes:BYTES});})());return;}
+ if(event.data?.type==='STATUS'){event.waitUntil((async()=>{const cache=await caches.open(CACHE),ready=!!await cache.match(url('__offline-complete__'));send({type:'status',ready,total:OFFLINE_FILES.length,bytes:BYTES});})());return;}
  if(event.data?.type==='CACHE_ALL'){
   if(working){send({type:'error',message:'download-in-progress'});return;}
-  working=(async()=>{const cache=await caches.open(CACHE);let done=0;for(let i=0;i<FILES.length;i+=8){await Promise.all(FILES.slice(i,i+8).map(async p=>{const key=url(p);if(!await cache.match(key)){const r=await fetch(key,{cache:'no-cache'});if(!r.ok)throw Error(p);await cache.put(key,r);}done++;}));send({type:'progress',done,total:FILES.length});}
+  working=(async()=>{const cache=await caches.open(CACHE);let done=0;
+   async function save(p){const key=url(p);if(await cache.match(key))return;let failure;for(let attempt=0;attempt<3;attempt++){try{const r=await fetch(p==='index.html'?scope.href:key,{cache:'reload'});if(!r.ok||r.status===206)throw Error('HTTP '+r.status);await cache.put(key,r);return;}catch(e){failure=e;await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));}}throw Error(p+': '+failure.message);}
+   for(let i=0;i<OFFLINE_FILES.length;i+=4){await Promise.all(OFFLINE_FILES.slice(i,i+4).map(async p=>{await save(p);done++;}));send({type:'progress',done,total:OFFLINE_FILES.length});}
    await cache.put(url('__offline-complete__'),new Response(VERSION));send({type:'complete'});
   })().catch(e=>send({type:'error',message:e.message})).finally(()=>{working=null});event.waitUntil(working);
  }

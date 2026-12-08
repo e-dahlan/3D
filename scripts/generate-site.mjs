@@ -35,8 +35,10 @@ await writeFile(join(root,'index.html'),index);
 // fonts and preview images. The full cache is only downloaded on request.
 async function collect(dir){let list=[];for(const e of await readdir(join(root,dir),{withFileTypes:true})){const p=join(dir,e.name).replaceAll('\\','/');if(e.isDirectory())list.push(...await collect(p));else if(!p.startsWith('.')&&!['_headers','sw.js','robots.txt','sitemap.xml'].includes(p))list.push(p);}return list;}
 const files=(await collect('')).sort(),entries=await Promise.all(files.map(async path=>({path,bytes:(await stat(join(root,path))).size})));
-const version=createHash('sha256').update(index).update(JSON.stringify(entries)).digest('hex').slice(0,12);
+const workerSource=await readFile('scripts/service-worker.txt','utf8');
+const version=createHash('sha256').update(index).update(JSON.stringify(entries)).update(workerSource).digest('hex').slice(0,12);
 const initial=[...new Set(['index.html','favicon.svg','fonts/Inter.ttf','fonts/Cairo.ttf',...index.matchAll(/(?:src|href)="\.\/([^"]+\.(?:js|css))"/g)].map(x=>typeof x==='string'?x:x[1]))].filter(x=>files.includes(x));
-const sw='const VERSION='+JSON.stringify(version)+',CACHE="dahlan-offline-"+VERSION,FILES='+JSON.stringify(files)+',INITIAL='+JSON.stringify(initial)+',BYTES='+entries.reduce((s,x)=>s+x.bytes,0)+';\n'+await readFile('scripts/service-worker.txt','utf8');
+const offlineFiles=files.filter(p=>p==='index.html'||!/\/index\.html$/.test(p));
+const sw='const VERSION='+JSON.stringify(version)+',OFFLINE_FILES='+JSON.stringify(offlineFiles)+',CACHE="dahlan-offline-"+VERSION,FILES='+JSON.stringify(files)+',INITIAL='+JSON.stringify(initial)+',BYTES='+entries.filter(x=>offlineFiles.includes(x.path)).reduce((s,x)=>s+x.bytes,0)+';\n'+workerSource;
 await writeFile(join(root,'sw.js'),sw);
 console.log('Generated '+(urls.length-1)+' localized model/category pages; offline bundle '+(entries.reduce((s,x)=>s+x.bytes,0)/1024/1024).toFixed(1)+' MB.');
