@@ -34,7 +34,7 @@ const fixtures={
 };
 test('Lab input algorithms preserve Arabic letters, family relationships, local audio and real geodata',()=>{
  assert.equal(normalizeSecret('أب ١٢'), 'اب12');const w=wheelLetters('دحلان');assert.equal(w.length,5);assert.equal(w.map(a=>a[0]).join(''),'دحلان');assert.ok(w.every(a=>new Set(a).size===12));
- const crazy=crazyBlocks({label:'أهلاً دحلان',crazy_seed:7});assert.deepEqual(crazy.map(x=>x[0]),['ن','حلا','د','هلاً','أ']);assert.deepEqual(shapedTextBlocks('دحلان').map(x=>x.text),['ن','حلا','د']);assert.equal(illusionPairs({label:'DAHLAN',second_text:'EDREES'}).length,6);assert.ok(illusionPairs({label:'دحلان',second_text:'إدريس'}).length>=2);assert.equal(crazyBlocks({label:'HELLO',crazy_seed:7}).length,5);assert.ok(decodeCrazyLayout(JSON.stringify({label:'HELLO',items:[[0,0,1,1,1]]})));
+ const crazy=crazyBlocks({label:'أهلاً دحلان',crazy_seed:7});assert.deepEqual(crazy.map(x=>x[0]),['ن','حلا','د','هلاً','أ']);assert.deepEqual(shapedTextBlocks('دحلان').map(x=>x.text),['ن','حلا','د']);assert.equal(illusionPairs({label:'DAHLAN',second_text:'EDREES'}).length,6);assert.deepEqual(illusionPairs({label:'دحلان',second_text:'إدريس'}),[['D','N'],['U','A'],['A','M'],['L','E']]);assert.equal(crazyBlocks({label:'HELLO',crazy_seed:7}).length,5);assert.ok(decodeCrazyLayout(JSON.stringify({label:'HELLO',items:[[0,0,1,1,1]]})));
  const n=familyNodes('الجد\nالأب | الجد\nالابن | الأب\nالبنت | الأب');assert.deepEqual(n.map(v=>v[2]),[0,1,2,2]);assert.throws(()=>familyNodes('س | ص\nص | س'));
  const a=audioAmplitudes([Float32Array.from({length:400},(_,i)=>i<200?.15:.9)]);assert.ok(decodeAudioData(JSON.stringify(a)));assert.ok(a.slice(0,20).every(v=>v<.2));assert.ok(a.slice(20).every(v=>v>.99));
  const m=mazeData({label:'محمد',maze_seed:4,maze_difficulty:4});assert.deepEqual(m,mazeData({label:'محمد',maze_seed:4,maze_difficulty:4}));assert.notDeepEqual(m,mazeData({label:'محمد',maze_seed:5,maze_difficulty:4}));assert.equal(m.points.at(-1)[1],0);
@@ -63,7 +63,7 @@ test('eleven Lab models: watertight parts, matching geometry, no positive solid 
 });
 test('moving geometries remain distinct in alternate positions, and map/voice respond to actual inputs',async()=>{
  for(const [id,changes] of [
-  ['lab_crazy',{label:'HELLO',crazy_style:'play',crazy_icon:'heart'}],['lab_illusion',{label:'نور',second_text:'محمد'}],['lab_sweep',{caption:'عربي',third_text:'2026',underside_text:'ذكرى',sweep_icon:'heart',sweep_style:'fan',sweep_angle:69}],
+  ['lab_crazy',{label:'HELLO',crazy_style:'play',crazy_icon:'heart'}],['lab_illusion',{label:'NOVA',second_text:'MUSE'}],['lab_sweep',{caption:'عربي',third_text:'2026',underside_text:'ذكرى',sweep_icon:'heart',sweep_style:'fan',sweep_angle:69}],
  ['lab_rose',{open_angle:30,flower_diameter:90}],['lab_rose',{open_angle:15,flower_diameter:128}],
   ['lab_cryptex',{secret_word:'أمل',locked_preview:false,compartment_diameter:18,wheel_width:11}],
   ['lab_maze',{maze_preview:'open',height:48,maze_difficulty:6}],
@@ -91,7 +91,8 @@ test('New text artworks are distinct, watertight and grow with font controls',as
   const larger=id==='lab_sweep'?{top_font_size:30,bottom_font_size:30}:{font_size:id==='lab_illusion'?20:35};
   const bigger=await compile(prepareSource(s,{...p,...larger}),fontData),newSize=bounds([{buffer:bigger}]).size;
   assert.ok(newSize[0]>size[0]*1.25,id+' real font enlargement');
-  const ar=id==='lab_sweep'?{label:'إدريس',caption:'دحلان'}:id==='lab_illusion'?{label:'دحلان',second_text:'إدريس'}:{label:'دحلان',crazy_icon:'none',connect_art:true};
+  if(id==='lab_illusion')continue;
+  const ar=id==='lab_sweep'?{label:'إدريس',caption:'دحلان'}:{label:'دحلان',crazy_icon:'none',connect_art:true};
   const arabic=await compile(prepareSource(s,{...p,...ar}),fontData);assert.ok(stats(arabic).closed,id+' Arabic mesh closed');if(id==='lab_sweep')assert.equal(stats(arabic).components,1,id+' Arabic letters and base remain connected');
  }
 });

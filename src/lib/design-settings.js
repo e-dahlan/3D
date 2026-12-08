@@ -1,12 +1,17 @@
 import {parseCustomizer} from './parser.js';
 import {fitClearance} from './assembly-fit.js';
-import {decodeAudioData,decodeMapData,decodeCrazyLayout} from './lab-data.js';
+import {decodeAudioData,decodeMapData,decodeCrazyLayout,normalizeIllusionName} from './lab-data.js';
+import {englishFamilies} from './font-options.js';
 import {decodeGrid} from './image-models.js';
 export function cleanParams(source,incoming={}){
  const result={};
  for(const p of parseCustomizer(source)){
   if(!Object.hasOwn(incoming,p.name))continue;
   const v=incoming[p.name];
+  if(source.includes('illusion_pairs=[')){
+   if(['label','second_text'].includes(p.name)&&typeof v==='string'){const name=normalizeIllusionName(v).trim();if(name)result[p.name]=name;continue;}
+   if(p.name==='font_name'&&!englishFamilies.includes(String(v).split(':')[0]))continue;
+  }
   if(p.hidden&&!['image_data','export_part','audio_data','map_data','wheel_turns','crazy_layout'].includes(p.name))continue;
   if(p.name==='crazy_layout'){if(decodeCrazyLayout(v))result[p.name]=v;continue;}
   if(p.name==='audio_data'){if(decodeAudioData(v))result[p.name]=v;continue;}

@@ -25,9 +25,9 @@ export function fontFilesForParams(params={}){
  const selected=new Set(Object.entries(params).filter(([k,v])=>/font/i.test(k)&&typeof v==='string').map(([,v])=>v.split(':')[0]));
  return [...coreFonts,...(selected.has('Liberation Serif')?['LiberationSerif-BoldItalic']:[]),...extraFonts.filter(f=>selected.has(f.family)).map(f=>f.file)];
 }
-export function expandFontParameter(p){
+export function expandFontParameter(p,englishOnly=false){
  if(p.hidden||!['font_name','arabic_font','arabic_font_preset','english_font','initial_font'].includes(p.name))return p;
- const generic=p.name==='font_name',arabic=p.name.startsWith('arabic'),families=generic?[...arabicFamilies,...englishFamilies]:arabic?arabicFamilies:englishFamilies;
+ const generic=p.name==='font_name',arabic=p.name.startsWith('arabic'),families=generic?(englishOnly===true?englishFamilies:[...arabicFamilies,...englishFamilies]):arabic?arabicFamilies:englishFamilies;
  const pattern=p.name==='arabic_font_preset'||String(p.value).includes(':style=');
  const original=p.options||[{value:p.value,label:String(p.value)}];
  const options=[...original];

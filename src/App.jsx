@@ -6,7 +6,7 @@ import NameStudio from './NameStudio.jsx';
 import ModelWorkshop from "./ModelWorkshop.jsx";
 import PrintTools from './PrintTools.jsx';
 import LabTools from './LabTools.jsx';
-import {LAB_IDS,LAB_MECHANICAL,normalizeSecret,familyNodes,mapExportCredits} from './lib/lab-data.js';
+import {LAB_IDS,LAB_MECHANICAL,normalizeSecret,familyNodes,mapExportCredits,normalizeIllusionName} from './lib/lab-data.js';
 import {imageModels,imageGrid,decodeGrid} from './lib/image-models.js';
 import {assemblyPreview,defaultPreviewMode} from './lib/assembly-preview.js';
 import {fittedModels,fitClearance} from './lib/assembly-fit.js';
@@ -59,6 +59,7 @@ const paramLabel=(p,t,lang,model)=>model==='calligraphy_name'&&t['calligraphy_'+
 function Control({p,value,change,t,lang,model}){
   const label=paramLabel(p,t,lang,model);
   if(p.name==='family_members')return <div className="lab-family-editor"><textarea dir="auto" aria-label={label} rows={7} maxLength={1000} value={value} onChange={e=>change(e.target.value)}/><small>{lang==='ar'?'كل سطر: الاسم | اسم الوالد. اكتب اسم الجذر وحده. حتى 18 فردًا؛ استخدم أسماء مميزة.':'One line: name | parent. Root name alone. Up to 18 unique names.'}</small></div>;
+  if(model==='lab_illusion'&&['label','second_text'].includes(p.name))return <input dir="ltr" lang="en" aria-label={label} maxLength={65} value={value} onChange={e=>change(normalizeIllusionName(e.target.value))}/>;
   if(model==='lab_crazy'&&p.name==='label')return <input dir="auto" aria-label={label} maxLength={65} value={value} onChange={e=>change(e.target.value)}/>;
   if(p.name==='secret_word')return <input dir="auto" type="text" aria-label={label} value={value} onChange={e=>change(normalizeSecret(e.target.value))} maxLength={6} aria-invalid={String(value).length<3}/>;
   if(p.name==='petal_messages')return <div className="lab-family-editor"><textarea dir="auto" aria-label={label} rows={2} maxLength={390} value={value} onChange={e=>change(e.target.value)}/><small>{lang==='ar'?'ست عبارات مفصولة بالرمز |':'Six messages separated by |'}</small></div>;
@@ -97,13 +98,12 @@ export default function App(){
   const splitWorker=useRef(null),splitTimer=useRef(null);
   const [wire,setWire]=useState(false),[rotate,setRotate]=useState(false),[reset,setReset]=useState(0),[view,setView]=useState({}),[dims,setDims]=useState(null),[colorsOverride,setColorsOverride]=useState(()=>initialSettings().colors),[visibility,setVisibility]=useState({}),[webglFail,setWebglFail]=useState(false);
   const job=useRef(null),timer=useRef(null),exportJob=useRef(null),toastTimer=useRef(null);
-  const parsed=useMemo(()=>parseCustomizer(source).map(expandFontParameter),[source]);
+  const parsed=useMemo(()=>parseCustomizer(source).map(p=>expandFontParameter(p,model==='lab_illusion')),[source,model]);
   const parts=useMemo(()=>partsOf(source),[source]);
   const alternate=isAlternateAssembly(params.export_part);
   const renderParts=model==='calligraphy_name'&&(!params.show_second_name||!params.sub_text?.trim())?['part_1']:model==='lab_sweep'&&params.part_to_generate==='text_caps'?['caps']:model==='monogram'&&alternate?['SnapFit_Initial','SnapFit_Name']:parts.length&&!alternate?parts:['unified'];
   const partLabel=part=>model==='calligraphy_name'&&['part_1','part_2'].includes(part)?t['calligraphy_'+part]:part==='part_4'&&model==='uae_plate'?t.regionalSecondaryPart:part==='part_3'&&(model==='egypt_plate'||isRegionalPlate(model))?(isRegionalPlate(model)?t.regionalAccentPart:t.egyptStripPart):part==='part_2'&&['electronics','silica'].includes(model)?t.lid:t[part]||localized(parsed.find(p=>p.name==='export_part')?.options?.find(o=>o.value===part)?.label||titleCase(part),lang);
-  const illusionArabic=model==='lab_illusion'&&(hasArabic(params.label)||hasArabic(params.second_text));
-  const sections=useMemo(()=>parsed.filter(p=>!p.hidden&&(!illusionArabic||!['letter_spacing','auto_spacing','connect_arabic_dots'].includes(p.name))&&(model!=='calligraphy_name'||(p.name!=='display_mode'&&(params.display_mode==='stand'?!['height','base_thickness'].includes(p.name):!['stand_height','stand_thickness','auto_balance','foot_contact_width'].includes(p.name))))&&(model!=='calligraphy_name'||params.show_second_name||!['sub_text','secondary_font','text_height','secondary_width','secondary_height','secondary_x','secondary_y','secondary_tilt','secondary_boldness','secondary_fit','support_margin','text_color'].includes(p.name))&&(model!=='lab_sweep'||sweepColorControlVisible(p.name,params))&&!(model==='national_address'&&p.name==='address_style')&&(
+  const sections=useMemo(()=>parsed.filter(p=>!p.hidden&&(model!=='calligraphy_name'||(p.name!=='display_mode'&&(params.display_mode==='stand'?!['height','base_thickness'].includes(p.name):!['stand_height','stand_thickness','auto_balance','foot_contact_width'].includes(p.name))))&&(model!=='calligraphy_name'||params.show_second_name||!['sub_text','secondary_font','text_height','secondary_width','secondary_height','secondary_x','secondary_y','secondary_tilt','secondary_boldness','secondary_fit','support_margin','text_color'].includes(p.name))&&(model!=='lab_sweep'||sweepColorControlVisible(p.name,params))&&!(model==='national_address'&&p.name==='address_style')&&(
       model!=='qr_sign'||(!['qr_text','wifi_ssid','wifi_password','wifi_security','contact_name','contact_phone'].includes(p.name)
       ||(params.qr_type==='link'&&p.name==='qr_text')||(params.qr_type==='wifi'&&p.name.startsWith('wifi_'))||(params.qr_type==='contact'&&p.name.startsWith('contact_')))
     )&&(model!=='battery'||p.name!=='custom_diameter'||params.battery_type==='custom')&&(model!=='egypt_plate'||(
@@ -117,7 +117,7 @@ export default function App(){
        (model!=='qatar_plate'||p.name!=='qatar_series'||params.qatar_style==='Modern')&&
        (model!=='uae_plate'||((p.name!=='emirate_code'||params.emirate!=='AbuDhabi')&&
         (!['region_number','plate_format'].includes(p.name)||params.emirate==='AbuDhabi')))
-    ))).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type,params.size_preset,params.keychain_mode,params.letters_count,params.digits_count,params.qatar_style,params.emirate,params.part_to_generate,params.sweep_color_mode,params.show_second_name,params.display_mode,illusionArabic]);
+    ))).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type,params.size_preset,params.keychain_mode,params.letters_count,params.digits_count,params.qatar_style,params.emirate,params.part_to_generate,params.sweep_color_mode,params.show_second_name,params.display_mode]);
   const colorFields=parsed.filter(p=>p.type==='color').map(p=>p.name);
   const colorMap=useMemo(()=>model==='lab_sweep'?sweepPartColors(params):Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||(part==='body'?params.base_color:part==='decor'?params.text_color:part==='art'?params.text_color:null)||(part==='part_4'&&model==='uae_plate'?params.secondary_color:null)||(part==='part_3'?(isRegionalPlate(model)?params.accent_color:model==='egypt_plate'?params.strip_color:null):null)||params[i===0?'base_color':['bin','gridfinity'].includes(model)?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
   const nameField=batchField(model);

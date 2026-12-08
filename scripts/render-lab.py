@@ -12,7 +12,7 @@ def material(name,hex):
 for item in sorted(root.glob('*.json')):
     if selected and not any(item.stem==m or item.stem.startswith(m+'-') for m in selected): continue
     entries=json.loads(item.read_text())
-    suffixes=['','-2','-3'] if '-' not in item.stem or item.stem=='lab_illusion-arabic' else ['']
+    suffixes=['','-2','-3'] if '-' not in item.stem else ['']
     for suffix in suffixes:
         bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
         points=[]

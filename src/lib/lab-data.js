@@ -106,8 +106,9 @@ export function shapedTextBlocks(value){
 }
 function mergeBlock(blocks){return blocks.every(b=>b.dir==='rtl')?blocks.slice().reverse().map(b=>b.text).join(''):blocks.map(b=>b.text).join('');}
 function balancedBlocks(blocks,n){return Array.from({length:n},(_,i)=>mergeBlock(blocks.slice(Math.floor(i*blocks.length/n),Math.floor((i+1)*blocks.length/n))));}
+export const normalizeIllusionName=value=>String(value??'').normalize('NFKC').replace(/[^A-Za-z0-9 '-]/g,'').slice(0,65);
 export function illusionPairs(p){
- const a=shapedTextBlocks(p.label),b=shapedTextBlocks(p.second_text),n=Math.min(24,a.length,b.length);const left=balancedBlocks(a,n),right=balancedBlocks(b,n);
+ const a=shapedTextBlocks(normalizeIllusionName(p.label).trim()||'DUAL'),b=shapedTextBlocks(normalizeIllusionName(p.second_text).trim()||'NAME'),n=Math.min(24,a.length,b.length);const left=balancedBlocks(a,n),right=balancedBlocks(b,n);
  return left.map((v,i)=>[v,right[i]]);
 }
 export function decodeCrazyLayout(v){
@@ -127,9 +128,8 @@ export function derivedLabData(source,p){
  let code='',strings=[];
  if(source.includes('wheel_letters=')){const wheels=wheelLetters(p.secret_word);strings=wheels.flat();const a=String(p.wheel_turns||'').split(',').map(Number);const steps=wheels.map((_,i)=>a.length===wheels.length&&Number.isFinite(a[i])?((Math.trunc(a[i])%12)+12)%12:i%3+1);code='wheel_letters='+JSON.stringify(wheels)+'; wheel_steps='+JSON.stringify(steps)+';';}
  else if(source.includes('illusion_pairs=[')){
-  const a=illusionPairs(p),words=[clean(p.label)||'NOVA',clean(p.second_text)||'MUSE'];
-  const continuous=words.some(w=>/\p{Script=Arabic}/u.test(w));
-  strings=[...a.flat(),...words];code='illusion_pairs='+JSON.stringify(a)+'; illusion_words='+JSON.stringify(words)+'; illusion_continuous='+continuous+';';
+  const a=illusionPairs(p);
+  strings=a.flat();code='illusion_pairs='+JSON.stringify(a)+';';
  }
  else if(source.includes('crazy_blocks=[')){const b=crazyBlocks(p);strings=b.map(x=>x[0]);code='crazy_blocks='+JSON.stringify(b)+';';}
  else if(source.includes('nodes=[')){const nodes=familyNodes(p.family_members);strings=nodes.map(n=>n[0]);code='nodes='+JSON.stringify(nodes)+';';}

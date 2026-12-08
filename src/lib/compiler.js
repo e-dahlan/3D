@@ -2,13 +2,11 @@ import {createOpenSCAD} from 'openscad-wasm-prebuilt';
 import {rewriteSource} from './parser.js';
 import {hasArabic,preprocess} from './arabic.js';
 import {fittedTextModule} from './text-fit.js';
-import {allFontFiles} from './font-options.js';
+import {allFontFiles,englishFamilies} from './font-options.js';
 import {encodeQR,qrPayload} from './qr.js';
-import {stencilBridges,latticePosts,sculptureMeshCheck} from './stencil-bridges.js';
+import {stencilBridges,latticePosts} from './stencil-bridges.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
-import {derivedLabData} from './lab-data.js';
-import {groupedIllusionLayout} from './illusion-layout.js';
-import {directSculpturePlacement} from './illusion-ground.js';
+import {derivedLabData,normalizeIllusionName} from './lab-data.js';
 import {calligraphyLayout} from './calligraphy-layout.js';
 import {directNameLayout,removeCollapsedFaces} from './direct-name.js';
 export const fonts=allFontFiles;
@@ -18,6 +16,11 @@ export const config='<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd
 // Native HarfBuzz is preferred for fonts without Unicode presentation-form glyphs.
 // An explicit legacy mode produces visual contextual Unicode for LTR-only scripts.
 export function prepareSource(source,values,mode='auto'){
+  if(source.includes('illusion_pairs=[')){
+    values={...values,label:normalizeIllusionName(values.label).trim()||'DUAL',second_text:normalizeIllusionName(values.second_text).trim()||'NAME'};
+    if(!englishFamilies.includes(String(values.font_name||'').split(':')[0]))values.font_name='Noto Sans Mono:style=Black';
+    delete values.arabic_font;delete values.connect_arabic_dots;
+  }
   const arabic=Object.values(values).some(hasArabic);
   const useVisual=mode==='visual'&&!source.includes('// DAHLAN LAB');
   const effective={...values};
@@ -88,59 +91,22 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
   const illusionScene='// LAB_ILLUSION_ROW_SCENE';
   if(source.includes(illusionScene)){
     const probe=source.slice(0,source.indexOf(illusionScene));
-    const continuous=/\billusion_continuous\s*=\s*true/.test(source);
-    if(continuous){
-      const profiles=await compile(probe+'\nlinear_extrude(1)whole_raw(0);\ntranslate([0,0,3])linear_extrude(1)whole_raw(1);',fontData,log);
-      const layout=groupedIllusionLayout(profiles);
-      source=source.replace('compact_grounded=false; // LAB_ILLUSION_GROUNDED','compact_grounded=true;').replace('compact_rows=[]; // LAB_ILLUSION_ROWS',()=> 'compact_rows='+JSON.stringify(layout.rows)+';')
-        .replace('compact_width=0; // LAB_ILLUSION_WIDTH','compact_width='+layout.width+';')
-        .replace('compact_depth=0; // LAB_ILLUSION_DEPTH','compact_depth='+layout.depth+';')
-        .replace('compact_y=0; // LAB_ILLUSION_Y','compact_y='+layout.cy+';')
-        .replace('compact_height_scale=1; // LAB_ILLUSION_HEIGHT_SCALE','compact_height_scale='+layout.heightScale+';')
-        .replace('// LAB_ILLUSION_PROFILE_CONTOURS',()=>layout.profileCode)
-        .replace(illusionScene,'');
-      if(!source.includes('export_part="base";')){
-        const floor=Number(source.match(/\bthickness\s*=\s*([\d.]+)/)?.[1]??2);
-        const isAll=!source.includes('export_part="sculpture";');
-        const rawSource=source.replace(/export_part\s*=\s*"[^"]*";/,'export_part="sculpture";');
-        // Retry a local 2D corner tolerance when float32 STL creates an
-        // incidental edge contact. Never repair using connector solids.
-        let result=null,check=null;
-        for(const round of [.055,.09,.025,.12]){
-          const candidate=rawSource.replace('compact_round=.055; // LAB_ILLUSION_ROUND','compact_round='+round+';');
-          try{result=await compile(candidate,fontData,log);check=sculptureMeshCheck(result);if(!check.bad.length)break;}catch(e){log(String(e.message).slice(0,180));}
+    if(!source.includes('export_part="base";')){
+      const pairs=JSON.parse(source.match(/\billusion_pairs\s*=\s*(\[.*?\]);/)?.[1]||'[]');
+      for(const [j,profile,marker] of [[0,'profileA','// LAB_ROW_A_LINKS'],[1,'profileB','// LAB_ROW_B_LINKS']]){
+        const links=[];
+        for(let i=0;i<pairs.length;i++)if(/[ij]/u.test(pairs[i][j])){
+          const mesh=await compile(probe+'\nlinear_extrude(1)'+profile+'('+i+');',fontData,log,true);
+          if(mesh){const b=stencilBridges(mesh,.65,1);if(b)links.push('if(i=='+i+'){'+b+'}');}
         }
-        if(!result||check?.bad.length)throw Error('Choose a different Arabic font for these names / جرّب خطًا عربيًا مختلفًا لهذا الاسمين');
-        for(let attempt=0;check.components!==1&&attempt<3;attempt++){
-          const repair=directSculpturePlacement(result,floor,attempt);
-          if(!repair)break;
-          result=await compile(repair.code,{},log,false,repair.files);
-          check=sculptureMeshCheck(result);
-          if(check.bad.length)break;
-        }
-        if(check.bad.length||check.components!==1)throw Error('These letter shapes need a different font / اختر خطًا مختلفًا حتى تتصل الحروف بالقاعدة دون وصلات');
-        if(!isAll)return result;
-        // Assemble the exact same corrected sculpture and its matching plate.
-        return compile(source.slice(0,source.indexOf('if(export_part=="base")plate();'))+'\nunion(){plate();import("ground-sculpture.stl");}',fontData,log,false,{'ground-sculpture.stl':result});
+        source=source.replace(marker,()=>links.join('\n'));
       }
-    }else{
-      if(!source.includes('export_part="base";')){
-        const pairs=JSON.parse(source.match(/\billusion_pairs\s*=\s*(\[.*?\]);/)?.[1]||'[]');
-        for(const [j,profile,marker] of [[0,'profileA','// LAB_ROW_A_LINKS'],[1,'profileB','// LAB_ROW_B_LINKS']]){
-          const links=[];
-          for(let i=0;i<pairs.length;i++)if(/\bconnect_arabic_dots\s*=\s*true/.test(source)&&/[ij]/u.test(pairs[i][j])){
-            const mesh=await compile(probe+'\nlinear_extrude(1)'+profile+'('+i+');',fontData,log,true);
-            if(mesh){const b=stencilBridges(mesh,.65,1);if(b)links.push('if(i=='+i+'){'+b+'}');}
-          }
-          source=source.replace(marker,()=>links.join('\n'));
-        }
-      }
-      source=source.replace(illusionScene,'');
-      if(!source.includes('export_part="base";')){
-        const marker='// LAB_ILLUSION_SOLID_LINKS',probe3d=source.replace(marker,'').replace(/export_part\s*=\s*"[^"]*";/,'export_part="sculpture";');
-        const mesh=await compile(probe3d,fontData,log),floor=Number(source.match(/\bthickness\s*=\s*([\d.]+)/)?.[1]??2);
-        source=source.replace(marker,()=>latticePosts(mesh,floor,.85));
-      }
+    }
+    source=source.replace(illusionScene,'');
+    if(!source.includes('export_part="base";')){
+      const marker='// LAB_ILLUSION_SOLID_LINKS',probe3d=source.replace(marker,'').replace(/export_part\s*=\s*"[^"]*";/,'export_part="sculpture";');
+      const mesh=await compile(probe3d,fontData,log),floor=Number(source.match(/\bthickness\s*=\s*([\d.]+)/)?.[1]??2);
+      source=source.replace(marker,()=>latticePosts(mesh,floor,.85));
     }
   }
   const crossScene='// LAB_CROSS_SCENE';
