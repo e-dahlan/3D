@@ -4,10 +4,10 @@ import {hasArabic,preprocess} from './arabic.js';
 import {fittedTextModule} from './text-fit.js';
 import {allFontFiles} from './font-options.js';
 import {encodeQR,qrPayload} from './qr.js';
-import {stencilBridges,latticePosts,solidBridges} from './stencil-bridges.js';
+import {stencilBridges,latticePosts,solidBridges,groundedBridges,sculptureMeshCheck,sculptureContactRepair} from './stencil-bridges.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
 import {derivedLabData} from './lab-data.js';
-import {continuousIllusionLayout} from './illusion-layout.js';
+import {continuousIllusionLayout,groupedIllusionLayout} from './illusion-layout.js';
 import {calligraphyLayout} from './calligraphy-layout.js';
 import {directNameLayout,removeCollapsedFaces} from './direct-name.js';
 export const fonts=allFontFiles;
@@ -90,9 +90,20 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     const continuous=/\billusion_continuous\s*=\s*true/.test(source);
     if(continuous){
       const profiles=await compile(probe+'\nlinear_extrude(1)whole_raw(0);\ntranslate([0,0,3])linear_extrude(1)whole_raw(1);',fontData,log);
-      const layout=continuousIllusionLayout(profiles,/\bconnect_arabic_dots\s*=\s*true/.test(source));
+      const connect=/\bconnect_arabic_dots\s*=\s*true/.test(source);
+      if(/\barabic_layout\s*=\s*"compact"/.test(source)){
+        const layout=groupedIllusionLayout(profiles,connect);
+        source=source.replace('compact_rows=[]; // LAB_ILLUSION_ROWS',()=> 'compact_rows='+JSON.stringify(layout.rows)+';')
+          .replace('compact_width=0; // LAB_ILLUSION_WIDTH','compact_width='+layout.width+';')
+          .replace('compact_depth=0; // LAB_ILLUSION_DEPTH','compact_depth='+layout.depth+';')
+          .replace('compact_y=0; // LAB_ILLUSION_Y','compact_y='+layout.cy+';')
+          .replace('compact_height_scale=1; // LAB_ILLUSION_HEIGHT_SCALE','compact_height_scale='+layout.heightScale+';')
+          .replace('// LAB_ILLUSION_GROUP_LINKS',()=>layout.links);
+      }else{
+      const layout=continuousIllusionLayout(profiles,connect);
       source=source.replace(/continuous_band=[^;]*; \/\/ LAB_ILLUSION_BAND/,'continuous_band='+layout.band+';')
         .replace('// LAB_ILLUSION_WHOLE_LINKS',()=>layout.links);
+      }
     }else if(!source.includes('export_part="base";')){
     const pairs=JSON.parse(source.match(/\billusion_pairs\s*=\s*(\[.*?\]);/)?.[1]||'[]');
     for(const [j,profile,marker] of [[0,'profileA','// LAB_ROW_A_LINKS'],[1,'profileB','// LAB_ROW_B_LINKS']]){
@@ -110,7 +121,19 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     const probe3d=source.replace(marker,'').replace(/export_part\s*=\s*"[^"]*";/,'export_part="sculpture";');
     const mesh=await compile(probe3d,fontData,log);
     const floor=Number(source.match(/\bthickness\s*=\s*([\d.]+)/)?.[1]??2);
-    source=source.replace(marker,()=>continuous?solidBridges(mesh,.7):latticePosts(mesh,floor,.85));
+    const compact=continuous&&/\barabic_layout\s*=\s*"compact"/.test(source);
+    source=source.replace(marker,()=>continuous?(compact?groundedBridges(mesh,floor,.65):solidBridges(mesh,.7)):latticePosts(mesh,floor,.85));
+    if(compact){
+      const repairMarker='// LAB_ILLUSION_REPAIR';
+      for(let attempt=0;attempt<3;attempt++){
+        const result=await compile(source,fontData,log,allowEmpty,meshFiles),check=sculptureMeshCheck(result);
+        if(!check.bad.length&&check.components===1)return result;
+        const repair=sculptureContactRepair(check.bad,.14+attempt*.08)+(check.components>1?groundedBridges(result,floor,.8):'');
+        if(!repair)break;
+        source=source.replace(repairMarker,()=>repair+'\n'+repairMarker);
+      }
+      throw Error('Compact lettering needs a different font or Original lettering mode / جرّب خطًا آخر أو نمط شكل الخط الأصلي');
+    }
     }
   }
   const crossScene='// LAB_CROSS_SCENE';

@@ -227,3 +227,5 @@ const calligraphyToolsTranslations={
  calligraphy_foot_contact_width:['عرض نقاط الارتكاز (مم، 0 تلقائي)','Contact patch width (mm, 0 automatic)'],
 };
 for(const [key,[ar,en]] of Object.entries(calligraphyToolsTranslations)){dict.ar[key]=ar;dict.en[key]=en;}
+
+Object.assign(dict.en,{arabic_layout:'Arabic letter arrangement'});Object.assign(dict.ar,{arabic_layout:'توزيع الحروف العربية'});
