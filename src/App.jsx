@@ -148,6 +148,7 @@ export default function App({initialProjectsOpen=false}={}){
   const platePreview=useMemo(()=>effectivePreview==='beds'?bedPreview(printPlan,bed,bedIndex):null,[effectivePreview,printPlan,bed,bedIndex]);
   const previewExact=effectivePreview==='beds'?platePreview?.meshes||null:assembledExact;
   const batchProject=batchNames.length>0||copies>1||splitResult?.base===basePlan;
+  const transferNeedsBed=(batchProject||effectivePrintMode==='separate')&&printPlan.length>1&&bedIndex<0;
   const displayDims=effectivePreview==='beds'&&printPlan.length?(bedIndex<0?bed:meshDimensions(printPlan[Math.min(bedIndex,printPlan.length-1)])):originalDims;
   const onBed=currentExact?printPlan.length>0&&printPlan.every(g=>meshDimensions(g).every((n,i)=>n<=bed[i]+.01)):displayDims?fitsBed(displayDims,bed):null;
   const printPlateCount=printPlan.length;
@@ -219,11 +220,10 @@ export default function App({initialProjectsOpen=false}={}){
     finally{setBusy(false);}
   }
   async function transferToWorkshop(){
-    if(!ready||busy||splitBusy)return;
+    if(!ready||busy||splitBusy||transferNeedsBed)return;
     setBusy(true);const key=currentKey;
     try{
-      let meshes=batchProject||effectivePrintMode==='separate'?(bedIndex<0?null:printPlan[Math.min(bedIndex,printPlan.length-1)]):assembledExact;
-      if((batchProject||effectivePrintMode==='separate')&&bedIndex<0){const b=stlFromPrintPlan(printPlan,bed);meshes=[{part:'source',buffer:b}];}
+      let meshes=batchProject||effectivePrintMode==='separate'?printPlan[Math.min(Math.max(0,bedIndex),printPlan.length-1)]:assembledExact;
       if(!batchProject&&effectivePrintMode!=='separate'&&parts.length&&!LAB_MECHANICAL.has(model))meshes=await run(exportJob,['unified'],setProgress);
       if(latest.current!==key||!meshes?.length)return;
       if(model==='calligraphy_name'&&params.display_mode==='stand'&&!batchProject&&effectivePrintMode!=='separate')meshes=makePrintPlan(model,params,meshes,{mode:'ams',bed}).flat();
@@ -398,8 +398,8 @@ export default function App({initialProjectsOpen=false}={}){
           <button className="export-button primary" disabled={!ready||busy||splitBusy} onClick={()=>exportModel(true)} title={t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>3MF</strong><small>{printPlateCount>1?t.multiPlates.replace("{count}",String(printPlateCount)):t.multiShort}</small></div><ChevronRight size={17}/></button>
           <button className="export-button secondary stl-download" title={t.single} disabled={!ready||busy||splitBusy||batchProject} onClick={()=>exportModel(false)}><div className="export-icon"><Download size={20}/></div><div><strong>STL</strong><small>{t.singleShort}</small></div>{busy?<LoaderCircle className="spin" size={17}/>:<ChevronRight size={17}/>}</button>
           </div>
-          <button className="nav-button workshop-transfer" disabled={!ready||busy||splitBusy} onClick={transferToWorkshop}><Settings2 size={17}/>{lang==='ar'?'فتح في أدوات الطباعة':'Open in Print Tools'}</button>
-          <small className="transfer-note">{batchProject||effectivePrintMode==='separate'?(lang==='ar'?'يتم إرسال سرير الطباعة المحدد فقط.':'Transfers the selected print plate only.'):(lang==='ar'?'إرسال المجسم الحالي مباشرة دون تنزيل أو رفع. الألوان تصبح شبكة هندسية واحدة.':'Transfer the current mesh directly, without downloading or uploading. Colors become a single mesh.')}</small>
+          <button className="nav-button workshop-transfer" disabled={!ready||busy||splitBusy||transferNeedsBed} onClick={transferToWorkshop}><Settings2 size={17}/>{lang==='ar'?'فتح في أدوات الطباعة':'Open in Print Tools'}</button>
+          <small className="transfer-note">{transferNeedsBed?(lang==='ar'?'حدد سريرًا واحدًا من المعاينة لنقله إلى أدوات الطباعة.':'Select a single print bed to transfer to Print Tools.'):batchProject||effectivePrintMode==='separate'?(lang==='ar'?'يتم إرسال سرير الطباعة المحدد فقط.':'Transfers the selected print plate only.'):(lang==='ar'?'إرسال المجسم الحالي مباشرة دون تنزيل أو رفع. الألوان تصبح شبكة هندسية واحدة.':'Transfer the current mesh directly, without downloading or uploading. Colors become a single mesh.')}</small>
           {batchProject&&<p className="notice">{t.batchOnly3MF}</p>}<details className="model-info export-help"><summary>{t.exportHelp}<ChevronDown size={15}/></summary><div><p>{LAB_MECHANICAL.has(model)?t.labSingleSub:t.singleSub}</p><p>{t.compatHint}</p></div></details>
         </section>
           <PrintTools t={t} lang={lang} plan={printPlan} ready={ready} onBed={onBed} copies={copies} setCopies={v=>{setBatchNames([]);setCopies(v);}} names={batchNames} setNames={v=>{setCopies(1);setBatchNames(v);}} nameField={nameField} onSave={saveDesign} onRestore={restoreDesign} onShare={shareDesign} onShareModel={shareModelPage} split={splitResult?.base===basePlan?splitResult:null} onSplit={LAB_MECHANICAL.has(model)&&model!=='lab_family'?undefined:startSplit} onUndo={()=>setSplitResult(null)} splitBusy={splitBusy} splitError={splitError} clearance={joinClearance} setClearance={setJoinClearance}/>
