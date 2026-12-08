@@ -62,3 +62,34 @@ test('sliced 3MF plate data and quote escaping',()=>{
 test('raster logo emboss is a united solid on planar surface',async()=>{
  const buffer=cube(40,30,8),logo=JSON.stringify({w:3,h:3,p:[255,0,255,0,0,0,255,0,255]}),r=await geometryOperation({operation:'mark',buffer,logo,width:12,height:12,depth:1},fonts);assert.equal(independentSolids(r.buffer).length,1);assert.ok(signedVolume(r.buffer)>signedVolume(buffer));
 });
+
+import {meshBuffer,triangles,testMesh,prepareClosed} from '../src/lib/advanced-geometry.js';
+import {transformModel,parseSTL} from '../src/lib/uploaded-model.js';
+test('mesh operations correct reversed winding and duplicate facets, but reject real openings',async()=>{
+ const original=testMesh(),f=triangles(original),reversed=meshBuffer(f.map(([a,b,c])=>[a,c,b]));
+ const fixed=prepareClosed(reversed);assert.ok(fixed.repaired);assert.equal(signedVolume(fixed.buffer),signedVolume(original));
+ const duplicate=meshBuffer([...f,f[0]]),d=await geometryOperation({operation:'walls',buffer:duplicate});assert.ok(d.repaired);assert.equal(d.coverage,1);
+ const opening=meshBuffer(f.slice(1));await assert.rejects(geometryOperation({operation:'hollow',buffer:opening,wall:2}),/closed-solid/);
+});
+test('separation actually extracts independent solids, including an oversized part, and preserves voids',async()=>{
+ const a=testMesh(),b=moved({buffer:testMesh(true)},2,[100,0,0]).buffer,original=combineBuffers([a,b]);
+ const r=await geometryOperation({operation:'separate',buffer:original,bed:[10,10,10]});assert.equal(r.groups.length,2);assert.ok(r.groups.every(g=>g.length===1));assert.equal(r.groups.map(g=>signedVolume(g[0].buffer)).reduce((x,y)=>x+y),signedVolume(original));assert.deepEqual(bounds(r.groups[0]).size,[60,40,24]);
+ await assert.rejects(geometryOperation({operation:'separate',buffer:a,bed:[100,100,100]}),/one-solid/);
+});
+test('mark auto-fit reduces oversized artwork, locates flat patches and maintains valid geometry after upload transform',async()=>{
+ const buffer=transformModel(testMesh()),r=await geometryOperation({operation:'mark',buffer,label:'اختبار DAHLAN',side:'z+',width:100,height:40,depth:1,autoFit:true},fonts);
+ assert.ok(r.placement.width<100);assert.ok(signedVolume(r.buffer)>signedVolume(buffer));requireClosed(transformModel(parseSTL(r.buffer).buffer));
+ const merged=await geometryOperation({operation:'merge',buffer,second:testMesh(true),offset:[0,0,23]},fonts);
+ const r2=await geometryOperation({operation:'mark',buffer:merged.buffer,label:'A',side:'z+',width:32,height:18,depth:1,autoFit:true},fonts);assert.ok(r2.placement.width<=32);requireClosed(r2.buffer);
+});
+test('fine hollowing grid handles long thin solids, and hollow STL remains valid on reimport',async()=>{
+ const buffer=transformModel(cube(100,7,9)),r=await geometryOperation({operation:'hollow',buffer,wall:1});assert.ok(r.removed>0);assert.deepEqual(bounds([{buffer:r.buffer}]).size,[100,7,9]);requireClosed(transformModel(parseSTL(r.buffer).buffer));
+});
+test('diagonal raster logos emboss without point-only contact at pixel corners',async()=>{
+ const buffer=testMesh(),logo=JSON.stringify({w:3,h:3,p:[0,255,255,255,0,255,255,255,0]});const r=await geometryOperation({operation:'mark',buffer,logo,width:18,height:18,depth:1},{});requireClosed(r.buffer);assert.equal(independentSolids(r.buffer).length,1);
+});
+test('separate reversed shell is repaired without reversing a real cavity',async()=>{
+ const a=testMesh(),b=moved({buffer:testMesh(true)},2,[100,0,0]).buffer,negative=meshBuffer(triangles(b).map(([x,y,z])=>[x,z,y]));
+ const r=await geometryOperation({operation:'separate',buffer:combineBuffers([a,negative])});assert.ok(r.repaired);assert.equal(r.groups.length,2);assert.ok(r.groups.every(g=>signedVolume(g[0].buffer)>0));
+ const c=await geometryOperation({operation:'hollow',buffer:cube(20,16,12),wall:1.5});assert.ok(c.section.inner.length>0);assert.ok(c.section.outer.length>0);assert.equal(prepareClosed(c.buffer).repaired,false);
+});

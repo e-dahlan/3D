@@ -1,6 +1,7 @@
 import {Vector3,Triangle} from 'three';
 import {bounds,moved,splitIndependentMesh} from './three-mf.js';
 import {inspectTopology} from './print-analysis.js';
+import {prepareMesh} from './mesh-preparation.js';
 const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,k)=>a.map(x=>x*k),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>mul(a,1/(Math.hypot(...a)||1));
 export const triangleCount=b=>new DataView(b).getUint32(80,true);
 export function triangles(buffer){
@@ -15,10 +16,37 @@ export function combineBuffers(buffers){
  for(const b of buffers){bytes.set(new Uint8Array(b,84),at);at+=b.byteLength-84;}return out;
 }
 export function signedVolume(buffer){let v=0;for(const [a,b,c] of triangles(buffer))v+=dot(a,cross(b,c))/6;return v;}
-export function requireClosed(buffer){
- if(triangleCount(buffer)>350000)throw Error('mesh-limit');
- const t=inspectTopology([[{buffer}]],350000);
+export function requireClosed(buffer,limit=350000){
+ if(triangleCount(buffer)>limit)throw Error('mesh-limit');
+ const t=inspectTopology([[{buffer}]],limit);
  if(!t?.closed||signedVolume(buffer)<=0)throw Error('closed-solid');
+}
+// If a mesh contains a separately inverted solid, correct that shell only;
+// a negative shell enclosed by a positive one is a real cavity, not a defect.
+function orientDetachedShells(buffer){
+ const shells=splitIndependentMesh({buffer});if(shells.length<2)return {buffer,repaired:false};
+ const items=shells.map(s=>({...s,...bounds([s]),volume:signedVolume(s.buffer)})),positive=items.filter(s=>s.volume>0);let repaired=false;
+ for(const item of items){if(item.volume>=0)continue;const p=triangles(item.buffer)[0][0],owners=positive.filter(s=>s.min.every((x,k)=>item.min[k]>=x-1e-5&&item.max[k]<=s.max[k]+1e-5));
+  if(owners.some(s=>spatialMesh(s.buffer).inside(p)))continue;
+  item.buffer=meshBuffer(triangles(item.buffer).map(([a,b,c])=>[a,c,b]));repaired=true;
+ }
+ return {buffer:repaired?combineBuffers(items.map(s=>s.buffer)):buffer,repaired};
+}
+// Repair only recoverable export defects: duplicate triangles, inconsistent
+// winding, tiny coordinate seams. Never close actual holes or simplify silently.
+export function prepareClosed(buffer){
+ try{requireClosed(buffer);return orientDetachedShells(buffer);}catch(e){if(e.message!=='closed-solid')throw e;}
+ const orient=b=>signedVolume(b)<0?meshBuffer(triangles(b).map(([a,c,d])=>[a,d,c])):b;
+ const tryBuffer=b=>{const out=orient(b);try{requireClosed(out);return out;}catch(e){if(e.message!=='closed-solid')throw e;return null;}};
+ let fixed=tryBuffer(buffer);
+ for(const tolerance of [0,.001]){if(fixed)break;const r=prepareMesh(buffer,{operation:'repair',tolerance,maxHole:0});fixed=tryBuffer(r.buffer);}
+ if(!fixed)throw Error('closed-solid');return {...orientDetachedShells(fixed),repaired:true};
+}
+// Built-in diagnostic meshes use the same binary STL pipeline as uploads.
+export function testMesh(second=false){
+ const vertices=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]],faces=[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]];
+ const box=(size,offset)=>meshBuffer(faces.map(f=>f.map(i=>vertices[i].map((x,k)=>x*size[k]+offset[k]))));
+ return second?box([20,20,12],[-10,-10,0]):box([60,40,24],[-30,-20,0]);
 }
 const range=f=>[0,1,2].map(k=>[Math.min(...f.map(p=>p[k])),Math.max(...f.map(p=>p[k]))]);
 export function spatialMesh(buffer){
@@ -51,7 +79,7 @@ export function independentSolids(buffer){
 export function arrangeMeshes(buffer,bed,{copies=1,gap=4,separate=false}={}){
  if(!bed.every(x=>Number.isFinite(x)&&x>0)||!Number.isFinite(gap)||gap<0||gap>50||!Number.isInteger(copies)||copies<1||copies>100)throw Error('invalid-values');
  const base=separate?independentSolids(buffer):[{part:'source',buffer}];
- if(base.length*copies>200||triangleCount(buffer)*copies>1000000)throw Error('mesh-limit');
+ if(base.length*copies>200||triangleCount(buffer)*copies>2000000)throw Error('mesh-limit');
  const items=Array.from({length:copies},()=>base).flat().map(m=>({m,...bounds([m])})).sort((a,b)=>b.size[0]*b.size[1]-a.size[0]*a.size[1]);
  const plates=[];
  for(const item of items){const [w,h,z]=item.size;
@@ -67,7 +95,7 @@ export function arrangeMeshes(buffer,bed,{copies=1,gap=4,separate=false}={}){
  return plates.map(p=>p.meshes);
 }
 export function wallSamples(buffer,limit=3500){
- if(triangleCount(buffer)>120000)throw Error('mesh-limit');requireClosed(buffer);const m=spatialMesh(buffer),total=m.faces.reduce((s,f)=>s+f.area,0),samples=[];let accum=0,i=0;
+ requireClosed(buffer);const m=spatialMesh(buffer),total=m.faces.reduce((s,f)=>s+f.area,0),samples=[];let accum=0,i=0;
  for(let j=0;j<limit;j++){
   const a=(j+.5)*total/limit;while(i<m.faces.length-1&&accum+m.faces[i].area<a)accum+=m.faces[i++].area;
   const {f,normal}=m.faces[i],r=Math.sqrt(((j*.61803398875)%1)),s=(j*.754877666)%1,p=add(add(mul(f[0],1-r),mul(f[1],r*(1-s))),mul(f[2],r*s)),d=mul(normal,-1),h=m.hits(add(p,mul(d,.0001)),d)[0];
@@ -80,9 +108,8 @@ export function wallSamples(buffer,limit=3500){
 // edge interpolation and a margin for grid discretization.
 export function cavityMesh(buffer,wall,progress=()=>{}){
  requireClosed(buffer);if(!Number.isFinite(wall)||wall<.6||wall>30)throw Error('invalid-values');
- if(triangleCount(buffer)>120000)throw Error('mesh-limit');
  const {min,size}=bounds([{buffer}]);if(Math.min(...size)<=wall*2)throw Error('no-cavity');
- const mesh=spatialMesh(buffer);let step=Math.max(.25,wall/3,Math.max(...size)/90),n;
+ const mesh=spatialMesh(buffer);let step=Math.max(.15,wall/3,Math.max(...size)/1000),n;
  do{n=size.map(s=>Math.ceil(s/step)+1);if(n.reduce((a,b)=>a*b,1)<=200000)break;step*=1.15;}while(true);
  const margin=Math.sqrt(3)*step,threshold=wall+margin+step*.00031;if(Math.min(...size)<=threshold*2)throw Error('no-cavity');
  const [nx,ny,nz]=n,idx=(x,y,z)=>x+nx*(y+ny*z),pos=i=>[min[0]+i%nx*step,min[1]+Math.floor(i/nx)%ny*step,min[2]+Math.floor(i/(nx*ny))*step],values=new Float32Array(nx*ny*nz);
@@ -101,4 +128,15 @@ export function cavityMesh(buffer,wall,progress=()=>{}){
   }
  }
  if(!faces.length)throw Error('no-cavity');const result=meshBuffer(faces);requireClosed(result);progress(75);return {buffer:result,step,margin};
+}
+
+export function hollowSection(exterior,cavity){
+ const outer=bounds([{buffer:exterior}]),inner=bounds([{buffer:cavity}]);
+ const z=inner.min[2]+inner.size[2]*.5+.000017;
+ function segments(buffer){const result=[],v=new DataView(buffer);for(let i=0;i<triangleCount(buffer);i++){
+  const p=Array.from({length:3},(_,j)=>[0,1,2].map(k=>v.getFloat32(96+i*50+j*12+k*4,true))),line=[];
+  for(let j=0;j<3;j++){const a=p[j],b=p[(j+1)%3];if((a[2]<z)===(b[2]<z))continue;const f=(z-a[2])/(b[2]-a[2]);line.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);}
+  if(line.length===2)result.push(line);
+ }return result;}
+ return {bounds:outer,z,outer:segments(exterior),inner:segments(cavity)};
 }
