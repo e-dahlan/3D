@@ -7,7 +7,7 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 export default function SoftwarePreview({meshes,colors,view,wire,bed,lang,visibility={}}){
  const ref=useRef();
  const visible=meshes.filter(m=>visibility[m.part]!==false);
- const total=meshes.reduce((n,m)=>n+new DataView(m.buffer).getUint32(80,true),0),limit=30000;
+ const total=meshes.reduce((n,m)=>n+new DataView(m.buffer).getUint32(80,true),0),limit=100000;
  useEffect(()=>{
   const canvas=ref.current;if(!canvas)return;const ctx=canvas.getContext('2d');
   const draw=()=>{
