@@ -101,6 +101,7 @@ def scene_for(data):
  elif ident=='calligraphy_name':
   photo={'calligraphy_name':'keys1-0','calligraphy_name--arabic-pair':'personal-3','calligraphy_name--arabic-only':'keys2-0'}.get(output,'personal-3')
   direction=Vector((.12,-.35,1.55));coverage=.68;screen_x=.50;screen_y=.56
+  if p.get('display_mode')=='stand':photo='desk-2';direction=Vector((.20,-1.4,.62));coverage=.60;screen_y=.61
  elif ident in desk_ids:
   photo='desk-'+str(seed%4);direction=Vector((rng.uniform(-.45,.45),-1.35,.64));coverage=.57;screen_y=.64
   if ident in ('lab_sweep','lab_illusion','lab_crazy','name','standalone_name'):photo='desk-'+str((seed+1)%4);direction=Vector((.25,-1.45,.52));coverage=.58

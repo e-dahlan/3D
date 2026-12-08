@@ -65,6 +65,7 @@ function rotatePrintX(mesh,angle){
  return {...mesh,buffer};
 }
 function sweepPrintOrientation(model,params,mesh){
+ if(model==='calligraphy_name'&&params.display_mode==='stand')return {...mesh,printRotationX:-90};
  if(model!=='lab_sweep')return mesh;
  // The new face parts are already aligned with the original sculpture.
  // Fitted caps are printed face-down with their insertion tongues up.
@@ -124,6 +125,13 @@ function packColor(clusters,bed){
  });
 }
 export function printGroups(model,params,meshes,{mode='ams',colors={},bed=[256,256,256]}={}){
+ if(model==='calligraphy_name'&&params.display_mode==='stand'&&meshes.length){
+  if(mode==='separate'&&meshes.length>1)meshes=meshes.map(m=>({...m,printRotationX:-90}));
+  else {
+   const flat=meshes.map(m=>rotatePrintX(m,-90)),z=bounds(flat).min[2];
+   return [flat.map(m=>moved(m,2,[0,0,-z]))];
+  }
+ }
  if(LAB_MECHANICAL.has(model)){
   const physical=meshes.flatMap(m=>splitIndependentMesh(m).map(p=>{
    const angle=(model==='lab_rose'&&p.part==='petals'||model==='lab_maze'&&p.part==='maze_cap')?180:model==='lab_shadow'&&p.part==='mask'?-90:0;

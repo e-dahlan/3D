@@ -5,7 +5,7 @@ const epsilon=1e-5;
 const sq=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2;
 const key=p=>p.map(x=>Math.round(x*100000)).join(',');
 const bounds=ps=>ps.reduce((b,p)=>[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])],[Infinity,Infinity,-Infinity,-Infinity]);
-function caps(buffer,z){
+export function caps(buffer,z){
  const d=new DataView(buffer),n=d.getUint32(80,true),vertices=[],ids=new Map(),parents=[],triangles=[];
  function vertex(p){const k=key(p);if(!ids.has(k)){ids.set(k,vertices.length);parents.push(vertices.length);vertices.push(p);}return ids.get(k);}
  function root(i){while(i!==parents[i]){parents[i]=parents[parents[i]];i=parents[i];}return i;}
@@ -24,7 +24,7 @@ function caps(buffer,z){
   return {points,edges:[...edges.values()].map(e=>e.map(i=>vertices[i])),box:bounds(points)};
  });
 }
-function contains(p,g){
+export function contains(p,g){
  const [x,y]=p,[l,b,r,t]=g.box;if(x<l||x>r||y<b||y>t)return false;
  let inside=false;
  for(const [a,c] of g.edges){
@@ -40,12 +40,12 @@ function projection(p,a,b){
 function edgeDistance(p,g){
  let d=Infinity;for(const [a,b] of g.edges)d=Math.min(d,sq(p,projection(p,a,b)));return d;
 }
-function overlap(a,b){
+export function overlap(a,b){
  if(a.box[2]<b.box[0]||b.box[2]<a.box[0]||a.box[3]<b.box[1]||b.box[3]<a.box[1])return false;
  // Require a positive-area bite, not mere contact along an edge.
  return a.points.some(p=>contains(p,b)&&edgeDistance(p,b)>.09)||b.points.some(p=>contains(p,a)&&edgeDistance(p,a)>.09);
 }
-function nearest(a,b){
+export function nearest(a,b){
  let best={d:Infinity,a:null,b:null};
  for(const p of a.points)for(const [x,y] of b.edges){
   const q=projection(p,x,y),d=sq(p,q);if(d<best.d)best={d,a:p,b:q};
@@ -55,7 +55,7 @@ function nearest(a,b){
  }
  return best;
 }
-function translate(g,s){
+export function translate(g,s){
  const move=p=>[p[0]+s[0],p[1]+s[1]];
  return {points:g.points.map(move),edges:g.edges.map(e=>e.map(move)),box:[g.box[0]+s[0],g.box[1]+s[1],g.box[2]+s[0],g.box[3]+s[1]]};
 }

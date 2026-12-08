@@ -7,6 +7,7 @@ import {encodeQR,qrPayload} from './qr.js';
 import {stencilBridges,latticePosts} from './stencil-bridges.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
 import {derivedLabData} from './lab-data.js';
+import {calligraphyLayout} from './calligraphy-layout.js';
 import {directNameLayout,removeCollapsedFaces} from './direct-name.js';
 export const fonts=allFontFiles;
 // Commercial system fonts are not distributed. Open substitutes are bundled.
@@ -134,11 +135,15 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
   }
 
   const calligraphyScene='// D3_CALLIGRAPHY_SCENE';
-  if(source.includes(calligraphyScene)&&!source.includes('export_part="part_2";')){
-    const probe=source.slice(0,source.indexOf(calligraphyScene))+'\nlinear_extrude(1)calligraphy_outline();';
-    const width=Number(source.match(/\bbridge_width\s*=\s*([\d.]+)/)?.[1]??1.6);
-    const links=stencilBridges(await compile(probe,fontData,log),width,1);
-    source=source.replace('// D3_CALLIGRAPHY_LINKS',()=>links).replace(calligraphyScene,'');
+  if(source.includes(calligraphyScene)){
+    const probe=source.slice(0,source.indexOf(calligraphyScene))+'\nlinear_extrude(1)primary_raw();\ntranslate([0,0,3])linear_extrude(1)secondary_raw();\ntranslate([0,0,6])linear_extrude(1)offset(delta=support_margin)secondary_raw();';
+    const number=(name,fallback)=>Number(source.match(new RegExp('\\b'+name+'\\s*=\\s*([\\d.]+)'))?.[1]??fallback);
+    const stand=/\bdisplay_mode\s*=\s*"stand"/.test(source);
+    const layout=calligraphyLayout(await compile(probe,fontData,log),{width:number('width',140),height:stand?number('stand_height',85):number('height',60),bite:Math.max(stand?.95:.45,number('join_overlap',.75)),stand});
+    for(const [marker,code] of [['PRIMARY',layout.primary],['SECONDARY',layout.secondary],['BACKING',layout.backing]]){
+      source=source.replace(new RegExp('// D3_CALLIGRAPHY_'+marker+'[^\\n]*\\n[^}]*?\\n}'),()=>code+'\n}');
+    }
+    source=source.replace(/stand_floor\s*=\s*0;\s*\/\/ D3_CALLIGRAPHY_FLOOR/,'stand_floor='+layout.floor+';').replace(calligraphyScene,'');
   }
   const topperScene='// D3_TOPPER_CONTOUR_SCENE';
   const contourTopper=source.includes(topperScene);

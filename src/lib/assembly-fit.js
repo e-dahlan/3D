@@ -30,13 +30,13 @@ module d3_socket(z,d){translate([0,0,z-d])linear_extrude(d+.06)offset(delta=d3_c
 module d3_peg(z,d){translate([0,0,z-d])linear_extrude(d+.06)children();}
 module d3_layer(z,h){translate([0,0,z])linear_extrude(h)children();}
 `;
-function flatScene(source,marker,{base,art,thick='thickness',height='text_height',basePart='part_1',artPart='part_2',safe,safeMargin=.18,baseColor='base_color',artColor='text_color'}){
+function flatScene(source,marker,{base,art,thick='thickness',height='text_height',basePart='part_1',artPart='part_2',safe,safeMargin=.18,baseColor='base_color',artColor='text_color',pose=''}){
  return after(source,marker,`
 module d3_art(){${art}}
 module d3_foot(){${safe?'intersection(){d3_art();offset(delta=-(d3_clearance+'+safeMargin+'))'+safe+';}':'d3_art();'}}
 d3_inset=d3_depth(${thick});
-if(export_part=="${basePart}")color(${baseColor})difference(){union(){${base}}d3_socket(${thick},d3_inset)d3_foot();d3_layer(${thick},${height}+.06)offset(delta=d3_clearance)d3_art();}
-if(export_part=="${artPart}")color(${artColor})union(){d3_layer(${thick},${height})d3_art();d3_peg(${thick},d3_inset)d3_foot();}
+if(export_part=="${basePart}")color(${baseColor})${pose}difference(){union(){${base}}d3_socket(${thick},d3_inset)d3_foot();d3_layer(${thick},${height}+.06)offset(delta=d3_clearance)d3_art();}
+if(export_part=="${artPart}")color(${artColor})${pose}union(){d3_layer(${thick},${height})d3_art();d3_peg(${thick},d3_inset)d3_foot();}
 `);
 }
 const mainScene='if(export_part=="all"||export_part=="part_1")';
@@ -77,7 +77,7 @@ export function assemblySource(model,source,clearance=.15){
  case 'lab_sweep': // Native sweep joints use the actual cross sections and shared clearance.
   break;
  case 'calligraphy_name':
-  s=flatScene(s,mainScene,{base:'calligraphy_body();',art:'secondary_art();',thick:'base_thickness',safe:'calligraphy_outline()',safeMargin:.08});
+  s=flatScene(s,mainScene,{base:'calligraphy_body();',art:'secondary_art();',thick:'body_depth',safe:'calligraphy_outline()',safeMargin:.08,pose:'calligraphy_pose()'});
   break;
  case 'keychain':
   s=flatScene(s,'if(export_part=="all" || export_part=="part_1")',{base:'base();',art:`difference(){union(){if(border>0)difference(){outline(.5);outline(.5+border);}translate([label_x,0])ff_fit_label(label,font_name,text_size,safe_w,safe_h,direction="rtl" /* AUTO_DIRECTION */);}if(add_hole)translate([hole_x,0])circle(d=hole_diameter);}`,height:'raised_height',safe:'difference(){outline();if(add_hole)translate([hole_x,0])circle(d=hole_diameter);}'});
@@ -150,6 +150,7 @@ else if(export_part=="part_3")color(part_3_color)numbers();
 // Exact print-plane orientation of intentionally tilted/underside inserts.
 // No visual transformation in assembled preview; only in separate bed layout.
 export function fitPrintRotation(model,part,params){
+ if(model==='calligraphy_name'&&params.display_mode==='stand')return -90;
  if(model==='lab_sweep')return part==='caps'&&params.part_to_generate!=='text_caps'?180-(params.sweep_direction==='down'?-1:1)*Number(params.sweep_angle??65):0;
  if(model==='desk_sign'&&part==='part_2')return 110;
  if(model==='parking'&&part==='Raised_Text')return 112;

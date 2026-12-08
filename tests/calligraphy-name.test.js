@@ -41,3 +41,40 @@ test('Name Studio opens a personalized single name without adding a sample secon
  const p=namePreset('calligraphy_name','فاطمة','Aref Ruqaa','F','#384B65','#ECC16D');
  assert.equal(p.main_name,'فاطمة');assert.equal(p.sub_text,'');assert.equal(p.show_second_name,false);
 });
+
+test('freestanding names use flat contact patches of their own lower strokes, without a separate base',async()=>{
+ for(const change of [{},{main_name:'روح',sub_text:'خالد',secondary_font:'Aref Ruqaa:style=Bold'},{main_name:'إدريس',show_second_name:false},{main_name:'عبدالرحمن',sub_text:'محمد',secondary_font:'Amiri:style=Bold'},{main_name:'فاطمة',show_second_name:false,width:65,stand_height:45},{main_name:'نورة',show_second_name:false,arabic_font:'Cairo:style=Bold'}]){
+  const p={...base,display_mode:'stand',...change},b=await render(p),d=bounds([{buffer:b}]),m=indexedMesh(b);
+  assert.deepEqual(topology(b),{closed:true,components:1},p.main_name);
+  assert.ok(Math.abs(d.min[2])<.001&&d.size[2]>p.stand_height-1&&d.size[1]>=p.stand_thickness,p.main_name);
+  // Integrate the solid's centroid and genuine floor-triangle area. Two
+  // lower strokes straddle the center of mass, with full body depth.
+  const floor=[],floorXs=[];let volume=0,cx=0,cy=0,floorArea=0;
+  for(const tri of m.triangles){
+   const [a,c,e]=tri.map(i=>m.vertices[i]);
+   const v=(a[0]*(c[1]*e[2]-c[2]*e[1])+a[1]*(c[2]*e[0]-c[0]*e[2])+a[2]*(c[0]*e[1]-c[1]*e[0]))/6;
+   volume+=v;cx+=v*(a[0]+c[0]+e[0])/4;cy+=v*(a[1]+c[1]+e[1])/4;
+   if([a,c,e].every(q=>Math.abs(q[2])<.001)){
+    floor.push(a,c,e);floorXs.push(a[0],c[0],e[0]);floorArea+=Math.abs((c[0]-a[0])*(e[1]-a[1])-(c[1]-a[1])*(e[0]-a[0]))/2;
+   }
+  }
+  assert.ok(floorArea>p.stand_thickness*2,p.main_name+' bearing area');
+  assert.ok(cx/volume>Math.min(...floorXs)&&cx/volume<Math.max(...floorXs),p.main_name+' center inside contact span');
+  assert.ok(cy/volume>Math.min(...floor.map(q=>q[1]))&&cy/volume<Math.max(...floor.map(q=>q[1])),p.main_name+' center across depth');
+ }
+});
+test('standing color geometry stays aligned when laid onto its back, and fitted text has matching pockets',async()=>{
+ const p={...base,display_mode:'stand'},colors={part_1:p.base_color,part_2:p.text_color},bed=[220,215,245];
+ for(const fit of [false,true]){
+  const body=await render(p,'part_1',fit),detail=await render(p,'part_2',fit),meshes=[{part:'part_1',buffer:body},{part:'part_2',buffer:detail}];
+  assert.deepEqual(topology(body),{closed:true,components:1});
+  assert.ok(topology(detail).closed);
+  const hit=await compile('intersection(){import("/body.stl");import("/face.stl");}',{},()=>{},true,{'body.stl':body,'face.stl':detail});
+  assert.equal(hit,null);
+  const groups=makePrintPlan('calligraphy_name',p,meshes,{mode:fit?'separate':'ams',colors,bed});
+  assert.equal(groups.length,fit?2:1);
+  assert.ok(groups.every(g=>Math.abs(bounds(g).min[2])<.001));
+  assert.ok(Math.abs(bounds(groups[0]).size[2]-(p.stand_thickness+(fit?0:p.text_height)))<.02);
+  if(fit)assert.ok(bounds(groups[1]).size[2]<3);
+ }
+});
