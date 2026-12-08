@@ -16,7 +16,9 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setClearColor(0x11151b,1);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
     node.appendChild(renderer.domElement);
-    const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(39,1,.1,15000);camera.up.set(0,0,1);
+    const scene=new THREE.Scene(),orthographic=modelId==='lab_illusion',camera=orthographic?new THREE.OrthographicCamera(-50,50,50,-50,.1,15000):new THREE.PerspectiveCamera(39,1,.1,15000);camera.up.set(0,0,1);
+    let aspect=1,orthoHeight=100;
+    const updateFrustum=()=>{if(orthographic){camera.left=-orthoHeight*aspect/2;camera.right=orthoHeight*aspect/2;camera.top=orthoHeight/2;camera.bottom=-orthoHeight/2;}else camera.aspect=aspect;camera.updateProjectionMatrix();};
     const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=10;controls.maxDistance=12000;controls.maxPolarAngle=Math.PI-.0001;controls.autoRotateSpeed=1.1;
     scene.add(new THREE.HemisphereLight(0xeaf1ff,0x4c4b43,2.3));
     for(const [pos,intensity,color] of [[[90,-80,130],3.5,0xffedd7],[[-60,80,100],1.8,0x92b8ff],[[0,110,120],1.4,0xffffff]]){const l=new THREE.DirectionalLight(color,intensity);l.position.set(...pos);scene.add(l);}
@@ -30,11 +32,12 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       if(wholeBed||box.isEmpty())box.union(new THREE.Box3().setFromObject(platform));
       const center=box.isEmpty()?new THREE.Vector3():box.getCenter(new THREE.Vector3());
       const size=box.isEmpty()?new THREE.Vector3(80,80,40):box.getSize(new THREE.Vector3());
-      const d=Math.max(size.length(),24)*1.45/Math.min(1,camera.aspect||1);
+      const d=Math.max(size.length(),24)*1.45/Math.min(1,aspect);
+      if(orthographic){orthoHeight=Math.max(size.length(),24)*1.12/Math.min(1,aspect);camera.zoom=1;updateFrustum();}
       controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(...direction).normalize().multiplyScalar(d));camera.near=Math.max(.03,d/3000);camera.updateProjectionMatrix();controls.update();
     };
     state.current={renderer,camera,controls,group,platform,axes,dimensionGroup,cutGroup,fit,model:null};
-    const resize=()=>{const w=node.clientWidth,h=node.clientHeight;if(!w||!h)return;renderer.setSize(w,h);const old=camera.aspect;camera.aspect=w/h;camera.updateProjectionMatrix();};
+    const resize=()=>{const w=node.clientWidth,h=node.clientHeight;if(!w||!h)return;renderer.setSize(w,h);aspect=w/h;updateFrustum();};
     const ro=new ResizeObserver(resize);ro.observe(node);resize();fit();
     let frame;const draw=()=>{frame=requestAnimationFrame(draw);controls.update();
       // The build plate is a guide, not an occluding object. Keep it visible

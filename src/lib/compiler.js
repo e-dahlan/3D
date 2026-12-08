@@ -4,9 +4,10 @@ import {hasArabic,preprocess} from './arabic.js';
 import {fittedTextModule} from './text-fit.js';
 import {allFontFiles} from './font-options.js';
 import {encodeQR,qrPayload} from './qr.js';
-import {stencilBridges,latticePosts} from './stencil-bridges.js';
+import {stencilBridges,latticePosts,solidBridges} from './stencil-bridges.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
 import {derivedLabData} from './lab-data.js';
+import {continuousIllusionLayout} from './illusion-layout.js';
 import {calligraphyLayout} from './calligraphy-layout.js';
 import {directNameLayout,removeCollapsedFaces} from './direct-name.js';
 export const fonts=allFontFiles;
@@ -84,8 +85,15 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     }
   }
   const illusionScene='// LAB_ILLUSION_ROW_SCENE';
-  if(source.includes(illusionScene)&&!source.includes('export_part="base";')){
+  if(source.includes(illusionScene)){
     const probe=source.slice(0,source.indexOf(illusionScene));
+    const continuous=/\billusion_continuous\s*=\s*true/.test(source);
+    if(continuous){
+      const profiles=await compile(probe+'\nlinear_extrude(1)whole_raw(0);\ntranslate([0,0,3])linear_extrude(1)whole_raw(1);',fontData,log);
+      const layout=continuousIllusionLayout(profiles,/\bconnect_arabic_dots\s*=\s*true/.test(source));
+      source=source.replace(/continuous_band=[^;]*; \/\/ LAB_ILLUSION_BAND/,'continuous_band='+layout.band+';')
+        .replace('// LAB_ILLUSION_WHOLE_LINKS',()=>layout.links);
+    }else if(!source.includes('export_part="base";')){
     const pairs=JSON.parse(source.match(/\billusion_pairs\s*=\s*(\[.*?\]);/)?.[1]||'[]');
     for(const [j,profile,marker] of [[0,'profileA','// LAB_ROW_A_LINKS'],[1,'profileB','// LAB_ROW_B_LINKS']]){
       const links=[];
@@ -95,12 +103,15 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
       }
       source=source.replace(marker,()=>links.join('\n'));
     }
+    }
     source=source.replace(illusionScene,'');
+    if(!source.includes('export_part="base";')){
     const marker='// LAB_ILLUSION_SOLID_LINKS';
     const probe3d=source.replace(marker,'').replace(/export_part\s*=\s*"[^"]*";/,'export_part="sculpture";');
     const mesh=await compile(probe3d,fontData,log);
     const floor=Number(source.match(/\bthickness\s*=\s*([\d.]+)/)?.[1]??2);
-    source=source.replace(marker,()=>latticePosts(mesh,floor,.85));
+    source=source.replace(marker,()=>continuous?solidBridges(mesh,.7):latticePosts(mesh,floor,.85));
+    }
   }
   const crossScene='// LAB_CROSS_SCENE';
   if(source.includes(crossScene)&&!source.includes('export_part="base";')){

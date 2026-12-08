@@ -362,3 +362,5 @@ html[dir=rtl] .workshop-kicker{letter-spacing:0}
 .calligraphy-inspection dl div{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .calligraphy-inspection dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
 .calligraphy-adjust{border-color:#e6a16f;color:#eab68e}
+.illusion-views .illusion-view{display:grid;gap:5px;padding:7px;border:1px solid #353f4c;border-radius:8px;background:#141920}
+.illusion-view>div{display:flex;justify-content:space-between;gap:6px;font-size:12px;align-items:center}.illusion-view>div span{font-weight:700;color:#e9ad70;overflow-wrap:anywhere}.illusion-view .nav-button{justify-content:center;font-size:11px;padding:6px}

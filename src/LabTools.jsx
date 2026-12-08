@@ -1,12 +1,13 @@
 import React,{useEffect,useRef,useState,lazy,Suspense} from 'react';
 import {MapPin,Upload,Sun,ChevronLeft,ChevronRight,Plus,Minus,RotateCw,ExternalLink,AlertTriangle} from 'lucide-react';
 import {crazyBlocks,decodeCrazyLayout,decodeAudioData,readAudioFile,decodeMapData,mazeData,wheelLetters,normalizeSecret,familyNodes} from './lib/lab-data.js';
+import {illusionViewPolygons} from './lib/illusion-layout.js';
 import {fetchLocationData} from './lib/lab-map.js';
 const LocationMap=lazy(()=>import('./LocationMap.jsx'));
 const tr=(lang,ar,en)=>lang==='ar'?ar:en;
 export const labGuides={
  lab_sweep:['حروف منحنية فوق قاعدة قابلة للتخصيص. اختر لونًا موحدًا أو ميّز الوجه أو القاعدة أو جسم الحروف، أو لوّن كل جزء بشكل مستقل من ألوان الفلمنت. اضبط سماكة الوجه من التفاصيل. للـ AMS/CFS تُطبع الأجزاء متطابقة، وللطباعة المنفصلة تُنشأ تجاويف في القاعدة وجسم الحروف مع ألسنة إدخال مطابقة. اضبط الخلوص حسب طابعتك. قد تحتاج التفاصيل الدقيقة إلى لاصق.','Curved lettering above a customizable plinth. Choose a single color, highlight only the faces, base or letter bodies, or set all three colors independently. Set face thickness in Details. AMS/CFS prints aligned parts; in separate-color mode matching sockets and tongues are generated. Adjust clearance for your printer. Very fine details may need adhesive.'],
- lab_illusion:['صف واحد من الحروف المشتركة يكشف النصين من زاويتين متعامدتين. قد تظهر مسافات بين المقاطع العربية المتصلة؛ جرّب اسمين متقاربين في الطول. غيّر حجم الخط والتباعد والميل. عند الطباعة بألوان منفصلة ثبّت المنحوتة على القاعدة؛ توجد أرضية رفيعة وأعمدة تثبيت للأجزاء المعزولة؛ افحص البروزات في السلايسر.','A single row of shared letter solids reveals two names from perpendicular directions. Arabic joining clusters may be spaced apart; try words of similar length. Adjust size, spacing and tilt. Bond the sculpture to the plinth in separate-color mode; The thin floor and posts root isolated pieces; check the slicer for overhangs.'],
+ lab_illusion:['في العربية يُشكّل كل اسم كاملًا بخطه الطبيعي بدل تقسيم الحروف؛ يتكيّف عمق المنحوتة مع النصين وتُوصل الأجزاء المعزولة بأقصر دعامات ممكنة. تعرّف على الاسمين من المنظورين أدناه. قد يكون المجسم العربي أعرض من الإنجليزي؛ راجع البروزات في السلايسر.','Full native Arabic shaping preserves entire words rather than splitting joining clusters. The depth adapts to both silhouettes and isolated islands get short links. Inspect both exact projected views below. Arabic designs may be deeper than Latin ones; check overhangs in your slicer.'],
  lab_crazy:['حروف ذات وجوه متدرجة وميول وأحجام متنوعة مع ٣٦ زخرفة هندسية بأسماء واضحة. عدّل كل وحدة من محرر الحروف، وفعّل الوصلات لتثبيت الأجزاء المنفصلة.','Kinetic lettering with tapered faces, adjustable tilts and 36 named geometric icons. Customize each glyph in the editor and enable links to connect loose pieces.'],
  lab_cryptex:['صندوق ألغاز للهدايا وليس قفل حماية. اطبع الحلقات منفردة، أدخلها بالترتيب على الغلاف وثبّت حلقة الاحتجاز بالغراء دون لصق الحلقات الدوارة. حاذِ كلمة المرور مع العلامة ثم اسحب القلب.','A gift puzzle, not a security lock. Thread the wheels in order over the sleeve; glue the retaining collar to the sleeve only. Align the word with the mark and pull the core.'],
  lab_shadow:['ضع مصباح LED صغيرًا يعمل بالبطارية في الحامل، وجّه الضوء إلى القالب ثم إلى الحائط. المعاينة تحسب إسقاط مثلثات المجسم من مصدر ضوء نقطي؛ قد تختلف النتيجة حسب حجم المصباح والسطح. لا تستخدم لهبًا.','Place a small battery LED in the cradle, aimed through the stencil toward a wall. Preview projects actual mesh triangles from a point source; real results depend on LED size and surface. No flames.'],
@@ -35,6 +36,36 @@ function CryptexPreview({params,change,lang}){
  function step(i,n){const next=steps.map((v,j)=>j===i?(v+n+12)%12:v);change('wheel_turns',next.join(','));if(!params.locked_preview)change('locked_preview',true);}
  const solved=steps.every(n=>n===0);
  return <div className="lab-panel"><strong>{tr(lang,'جرّب الحلقات','Try the wheels')}</strong><div className="lab-wheels">{wheels.map((w,i)=><div key={i}><button type="button" aria-label={'+'+(i+1)} onClick={()=>step(i,1)}><Plus size={14}/></button><b>{w[steps[i]]}</b><button type="button" aria-label={'−'+(i+1)} onClick={()=>step(i,-1)}><Minus size={14}/></button></div>)}</div><small>{solved?tr(lang,'الكلمة صحيحة — يمكن سحب القلب.','Correct word — the core can be withdrawn.'):tr(lang,'دوّر الحلقات لتطابق كلمة السر.','Turn the rings to align your chosen word.')}</small><button className="nav-button" onClick={()=>{change('locked_preview',false);change('wheel_turns','')}}>{tr(lang,'عرض الكلمة الصحيحة','Align secret word')}</button></div>;
+}
+function IllusionViews({params,exact,lang,onView}){
+ const canvases=useRef([]);
+ const mesh=exact?.find(m=>m.part==='sculpture'||m.part==='unified');
+ useEffect(()=>{
+  if(!mesh)return;
+  for(let j=0;j<2;j++){
+   const node=canvases.current[j];if(!node)continue;
+   const ctx=node.getContext('2d'),W=node.width,H=node.height;
+   const polygons=illusionViewPolygons(mesh.buffer,j,Number(params.thickness)+.49);
+   ctx.fillStyle='#11151b';ctx.fillRect(0,0,W,H);
+   if(!polygons.length)continue;
+   const b=polygons.reduce((b,p)=>p.reduce((b,[x,y])=>[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)],b),[Infinity,Infinity,-Infinity,-Infinity]);
+   const scale=Math.min((W-42)/Math.max(.1,b[2]-b[0]),(H-28)/Math.max(.1,b[3]-b[1]));
+   const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
+   ctx.fillStyle=params.sculpture_color||'#E9A957';const path=new Path2D();
+   // Give every polygon the same winding so overlapping face projections
+   // form a filled union, rather than cancelling each other.
+   for(let p of polygons){
+    const area=p.reduce((a,v,i)=>a+v[0]*p[(i+1)%p.length][1]-v[1]*p[(i+1)%p.length][0],0);
+    if(area<0)p=[...p].reverse();
+    p.forEach(([x,y],i)=>path[i?'lineTo':'moveTo'](W/2+(x-cx)*scale,H/2-(y-cy)*scale));path.closePath();
+   }
+   ctx.fill(path);
+  }
+ },[mesh,params.thickness,params.sculpture_color]);
+ const names=[params.label,params.second_text];
+ return <div className="lab-panel illusion-views"><strong>{tr(lang,'معاينة الاسمين من الزاويتين','Both exact viewing angles')}</strong>
+ {mesh?<>{names.map((name,i)=><div className="illusion-view" key={i}><div><b>{tr(lang,i?'الاسم الثاني':'الاسم الأول',i?'Second name':'First name')}</b><span dir="auto">{name}</span></div><canvas width="480" height="140" className="lab-shadow-canvas" ref={el=>canvases.current[i]=el} aria-label={tr(lang,'الإسقاط الفعلي: ','Actual projection: ')+name}/><button type="button" className="nav-button" onClick={()=>onView?.(i?'side':'front')}>{tr(lang,'عرض هذه الزاوية في المجسم','View this angle in 3D')}</button></div>)}<small>{tr(lang,'إسقاط هندسي فعلي من ملف المجسم دون القاعدة.','Actual mesh projection, excluding the plinth.')}</small></>:<p>{tr(lang,'بانتظار تكوين المجسم لعرض الاسمين.','Waiting for exact geometry to preview both names.')}</p>}
+ </div>;
 }
 function MazePreview({params,lang}){
  const [show,setShow]=useState(false),{points,decoys}=mazeData(params);const min=Math.min(...points.map(p=>p[0]),...decoys.flat().map(p=>p[0]))-20,max=Math.max(...points.map(p=>p[0]),...decoys.flat().map(p=>p[0]))+20;
@@ -72,10 +103,11 @@ function CrazyEditor({params,change,lang}){
  const update=(at,value)=>{const items=rows.map(x=>[x[2],x[4],x[6],x[7],x[5],x[8]]);items[i][at]=value;change('crazy_layout',JSON.stringify({label:String(params.label||'دحلان').normalize('NFKC').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,65),items}));};
  return <details className="lab-panel"><summary>{tr(lang,'تخصيص كل حرف أو كلمة','Customize each letter or word')}</summary><div className="lab-blocks">{rows.map((x,j)=><button type="button" key={j} className={'nav-button '+(i===j?'active':'')} onClick={()=>setSelected(j)}>{x[0]}</button>)}</div>{[[5,r[8],-1,1,.05,'الإزاحة الأفقية','Horizontal shift'],[0,r[2],-1,1,.05,'الإزاحة الرأسية','Vertical shift'],[1,r[4],-1,1,.05,'الميل','Tilt'],[2,r[6],.45,1.25,.05,'الحجم','Size'],[3,r[7],.5,1.5,.05,'البروز','Relief']].map(([at,v,min,max,step,ar,en])=><label key={at}>{tr(lang,ar,en)}<input type="range" min={min} max={max} step={step} value={v} onChange={e=>update(at,+e.target.value)}/></label>)}<button className="nav-button" onClick={()=>change('crazy_layout','')}>{tr(lang,'استعادة التوزيع التلقائي','Reset automatic layout')}</button><small>{tr(lang,'تتحرك مجموعات الحروف العربية المتصلة كوحدة واحدة حتى لا تتكسّر الكتابة.','Joined Arabic glyph clusters move as one unit without breaking script.')}</small></details>;
 }
-export default function LabTools({model,params,change,exact,lang}){
+export default function LabTools({model,params,change,exact,lang,onView}){
  const guide=labGuides[model];if(!guide)return null;
  return <><div className="lab-guide"><span className="lab-guide-label"><AlertTriangle size={15}/>{tr(lang,'مختبر الابتكار · نموذج تجريبي','DAHLAN LAB · Experimental')}</span><p>{guide[lang==='ar'?0:1]}</p><small>{tr(lang,'راجع السلايسر واطبع اختبار خلوص قبل الطباعة النهائية.','Review in your slicer and run a small fit test before the final print.')}</small></div>
  {model==='lab_cryptex'&&<CryptexPreview {...{params,change,lang}}/>}
+ {model==='lab_illusion'&&<IllusionViews {...{params,exact,lang,onView}}/>}
  {model==='lab_shadow'&&<ShadowProjection {...{params,exact,lang}}/>}
  {model==='lab_maze'&&<MazePreview {...{params,lang}}/>}
  {model==='lab_crazy'&&<CrazyEditor {...{params,change,lang}}/>}

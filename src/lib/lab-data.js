@@ -126,7 +126,11 @@ export function crazyBlocks(p){
 export function derivedLabData(source,p){
  let code='',strings=[];
  if(source.includes('wheel_letters=')){const wheels=wheelLetters(p.secret_word);strings=wheels.flat();const a=String(p.wheel_turns||'').split(',').map(Number);const steps=wheels.map((_,i)=>a.length===wheels.length&&Number.isFinite(a[i])?((Math.trunc(a[i])%12)+12)%12:i%3+1);code='wheel_letters='+JSON.stringify(wheels)+'; wheel_steps='+JSON.stringify(steps)+';';}
- else if(source.includes('illusion_pairs=[')){const a=illusionPairs(p);strings=a.flat();code='illusion_pairs='+JSON.stringify(a)+';';}
+ else if(source.includes('illusion_pairs=[')){
+  const a=illusionPairs(p),words=[clean(p.label)||'NOVA',clean(p.second_text)||'MUSE'];
+  const continuous=words.some(w=>/\p{Script=Arabic}/u.test(w));
+  strings=[...a.flat(),...words];code='illusion_pairs='+JSON.stringify(a)+'; illusion_words='+JSON.stringify(words)+'; illusion_continuous='+continuous+';';
+ }
  else if(source.includes('crazy_blocks=[')){const b=crazyBlocks(p);strings=b.map(x=>x[0]);code='crazy_blocks='+JSON.stringify(b)+';';}
  else if(source.includes('nodes=[')){const nodes=familyNodes(p.family_members);strings=nodes.map(n=>n[0]);code='nodes='+JSON.stringify(nodes)+';';}
  else if(source.includes('messages=[')){const messages=petalMessages(p.petal_messages);strings=messages;code='messages='+JSON.stringify(messages)+';';}
