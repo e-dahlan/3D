@@ -1,7 +1,7 @@
 // DAHLAN LAB — Latin letter cells and native whole-word Arabic dual projections.
 /* [Text] */
-label="NOVA";
-second_text="MUSE";
+label="DUAL";
+second_text="NAME";
 font_name="Noto Sans Mono:style=Black"; // ["Noto Sans Mono:style=Black","Liberation Sans:style=Bold","Montserrat:style=Bold","Barlow Condensed:style=Bold"]
 arabic_font="Cairo:style=Bold"; // ["Cairo:style=Bold","Noto Kufi Arabic:style=Bold","Amiri:style=Bold"]
 /* [Dimensions] */
@@ -19,8 +19,8 @@ sculpture_color="#E9A957";
 /* [Hidden] */
 export_part="all"; // ["all","base","sculpture"]
 /* D3_LAB_DATA_BEGIN */
-illusion_pairs=[["N","M"],["O","U"],["V","S"],["A","E"]];
-illusion_words=["NOVA","MUSE"];
+illusion_pairs=[["D","N"],["U","A"],["A","M"],["L","E"]];
+illusion_words=["DUAL","NAME"];
 illusion_continuous=false;
 /* D3_LAB_DATA_END */
 $fn=32;
