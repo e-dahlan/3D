@@ -133,6 +133,13 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
       .replace(directScene,'');
   }
 
+  const calligraphyScene='// D3_CALLIGRAPHY_SCENE';
+  if(source.includes(calligraphyScene)&&!source.includes('export_part="part_2";')){
+    const probe=source.slice(0,source.indexOf(calligraphyScene))+'\nlinear_extrude(1)calligraphy_outline();';
+    const width=Number(source.match(/\bbridge_width\s*=\s*([\d.]+)/)?.[1]??1.6);
+    const links=stencilBridges(await compile(probe,fontData,log),width,1);
+    source=source.replace('// D3_CALLIGRAPHY_LINKS',()=>links).replace(calligraphyScene,'');
+  }
   const topperScene='// D3_TOPPER_CONTOUR_SCENE';
   const contourTopper=source.includes(topperScene);
   if(contourTopper){

@@ -1,7 +1,7 @@
 // Presentation-only taxonomy: model IDs and SCAD sources remain independently addressable.
 export const librarySections=[
  {id:'cars',ar:'لوحات سيارات',en:'Vehicle plates',descAr:'لوحات الدول المصغرة ولوحات رقم الجوال',descEn:'Miniature country plates and parking phone displays',cover:'plate',ids:['plate','egypt_plate','uae_plate','bahrain_plate','qatar_plate','kuwait_plate','jordan_plate','parking']},
- {id:'names',ar:'ميداليات',en:'Keychains & names',descAr:'ميداليات الأسماء، بطاقات الحقائب والأسماء المجسمة',descEn:'Name keychains, luggage tags and sculpted names',cover:'keychain',ids:['keychain','monogram','lab_sweep','lab_illusion','lab_crazy','name_magnet']},
+ {id:'names',ar:'ميداليات',en:'Keychains & names',descAr:'ميداليات الأسماء، بطاقات الحقائب والأسماء المجسمة',descEn:'Name keychains, luggage tags and sculpted names',cover:'keychain',ids:['keychain','monogram','calligraphy_name','lab_sweep','lab_illusion','lab_crazy','name_magnet']},
  {id:'desk',ar:'ديكورات مكتبية',en:'Desk decor',descAr:'لوحات مكتبية، حوامل الجوال وفواصل الكتب',descEn:'Desk signs, phone stands and bookmarks',cover:'desk_sign',ids:['desk_sign','phone_stand','bookmark','qr_sign']},
  {id:'signs',ar:'لوحات المنزل والعناوين',en:'Home signs & addresses',descAr:'العنوان الوطني ولوحات الأبواب والأسماء المضيئة',descEn:'National addresses, door plaques and illuminated names',cover:'national_address',ids:['national_address','house_sign','lightbox']},
  {id:'gifts',ar:'ديكورات وهدايا',en:'Decor & keepsakes',descAr:'ذكريات، صور، ورد وشجرة العائلة',descEn:'Memories, photos, flowers and family trees',cover:'lab_rose',ids:['lab_rose','lab_map','lab_family','lab_heritage','lab_voice','lithophane','lab_shadow','wax_stamp']},

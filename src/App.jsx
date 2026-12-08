@@ -54,7 +54,7 @@ function BedLength({axis,value,change,t}){
  useEffect(()=>{setDraft(String(value))},[value]);
  return <label>{axis}<input type="number" min="20" max="2000" aria-label={t.printer+' '+axis} value={draft} onChange={e=>{setDraft(e.target.value);const n=+e.target.value;if(n>=20&&n<=2000)change(n)}} onBlur={()=>{const n=clamp(Number(draft)||value,20,2000);setDraft(String(n));change(n)}}/> mm</label>;
 }
-const paramLabel=(p,t,lang,model)=>['lab_sweep','lab_illusion','lab_crazy'].includes(model)&&p.name==='font_name'?(lang==='ar'?'الخط الإنجليزي':'English font'):model==='lab_crazy'&&p.name==='base_color'?(lang==='ar'?'لون المجسم':'Model color'):model==='lab_crazy'&&p.name==='relief_height'?(lang==='ar'?'سماكة الحروف':'Letter thickness'):model==='lab_illusion'&&p.name==='width'?(lang==='ar'?'أقصى عرض':'Maximum width'):model==='lab_illusion'&&p.name==='frame_width'?(lang==='ar'?'هامش القاعدة':'Base margin'):model==='lab_illusion'&&p.name==='depth'?(lang==='ar'?'عمق القاعدة':'Base depth'):model.startsWith('lab_')&&p.name==='text_color'?(lang==='ar'?'لون النص والتفاصيل':'Text and details color'):model.startsWith('lab_')&&p.name==='accent_color'?(lang==='ar'?'لون الزخارف الثاني':'Second accent color'):(t[p.name]||titleCase(p.name));
+const paramLabel=(p,t,lang,model)=>model==='calligraphy_name'&&t['calligraphy_'+p.name]?t['calligraphy_'+p.name]:['lab_sweep','lab_illusion','lab_crazy'].includes(model)&&p.name==='font_name'?(lang==='ar'?'الخط الإنجليزي':'English font'):model==='lab_crazy'&&p.name==='base_color'?(lang==='ar'?'لون المجسم':'Model color'):model==='lab_crazy'&&p.name==='relief_height'?(lang==='ar'?'سماكة الحروف':'Letter thickness'):model==='lab_illusion'&&p.name==='width'?(lang==='ar'?'أقصى عرض':'Maximum width'):model==='lab_illusion'&&p.name==='frame_width'?(lang==='ar'?'هامش القاعدة':'Base margin'):model==='lab_illusion'&&p.name==='depth'?(lang==='ar'?'عمق القاعدة':'Base depth'):model.startsWith('lab_')&&p.name==='text_color'?(lang==='ar'?'لون النص والتفاصيل':'Text and details color'):model.startsWith('lab_')&&p.name==='accent_color'?(lang==='ar'?'لون الزخارف الثاني':'Second accent color'):(t[p.name]||titleCase(p.name));
 function Control({p,value,change,t,lang,model}){
   const label=paramLabel(p,t,lang,model);
   if(p.name==='family_members')return <div className="lab-family-editor"><textarea dir="auto" aria-label={label} rows={7} maxLength={1000} value={value} onChange={e=>change(e.target.value)}/><small>{lang==='ar'?'كل سطر: الاسم | اسم الوالد. اكتب اسم الجذر وحده. حتى 18 فردًا؛ استخدم أسماء مميزة.':'One line: name | parent. Root name alone. Up to 18 unique names.'}</small></div>;
@@ -99,9 +99,9 @@ export default function App(){
   const parsed=useMemo(()=>parseCustomizer(source).map(expandFontParameter),[source]);
   const parts=useMemo(()=>partsOf(source),[source]);
   const alternate=isAlternateAssembly(params.export_part);
-  const renderParts=model==='lab_sweep'&&params.part_to_generate==='text_caps'?['caps']:model==='monogram'&&alternate?['SnapFit_Initial','SnapFit_Name']:parts.length&&!alternate?parts:['unified'];
-  const partLabel=part=>part==='part_4'&&model==='uae_plate'?t.regionalSecondaryPart:part==='part_3'&&(model==='egypt_plate'||isRegionalPlate(model))?(isRegionalPlate(model)?t.regionalAccentPart:t.egyptStripPart):part==='part_2'&&['electronics','silica'].includes(model)?t.lid:t[part]||localized(parsed.find(p=>p.name==='export_part')?.options?.find(o=>o.value===part)?.label||titleCase(part),lang);
-  const sections=useMemo(()=>parsed.filter(p=>!p.hidden&&(model!=='lab_sweep'||sweepColorControlVisible(p.name,params))&&!(model==='national_address'&&p.name==='address_style')&&(
+  const renderParts=model==='calligraphy_name'&&(!params.show_second_name||!params.sub_text?.trim())?['part_1']:model==='lab_sweep'&&params.part_to_generate==='text_caps'?['caps']:model==='monogram'&&alternate?['SnapFit_Initial','SnapFit_Name']:parts.length&&!alternate?parts:['unified'];
+  const partLabel=part=>model==='calligraphy_name'&&['part_1','part_2'].includes(part)?t['calligraphy_'+part]:part==='part_4'&&model==='uae_plate'?t.regionalSecondaryPart:part==='part_3'&&(model==='egypt_plate'||isRegionalPlate(model))?(isRegionalPlate(model)?t.regionalAccentPart:t.egyptStripPart):part==='part_2'&&['electronics','silica'].includes(model)?t.lid:t[part]||localized(parsed.find(p=>p.name==='export_part')?.options?.find(o=>o.value===part)?.label||titleCase(part),lang);
+  const sections=useMemo(()=>parsed.filter(p=>!p.hidden&&(model!=='calligraphy_name'||params.show_second_name||!['sub_text','secondary_font','text_height','secondary_width','secondary_height','secondary_x','secondary_y','secondary_tilt','secondary_boldness','support_margin','text_color'].includes(p.name))&&(model!=='lab_sweep'||sweepColorControlVisible(p.name,params))&&!(model==='national_address'&&p.name==='address_style')&&(
       model!=='qr_sign'||(!['qr_text','wifi_ssid','wifi_password','wifi_security','contact_name','contact_phone'].includes(p.name)
       ||(params.qr_type==='link'&&p.name==='qr_text')||(params.qr_type==='wifi'&&p.name.startsWith('wifi_'))||(params.qr_type==='contact'&&p.name.startsWith('contact_')))
     )&&(model!=='battery'||p.name!=='custom_diameter'||params.battery_type==='custom')&&(model!=='egypt_plate'||(
@@ -115,7 +115,7 @@ export default function App(){
        (model!=='qatar_plate'||p.name!=='qatar_series'||params.qatar_style==='Modern')&&
        (model!=='uae_plate'||((p.name!=='emirate_code'||params.emirate!=='AbuDhabi')&&
         (!['region_number','plate_format'].includes(p.name)||params.emirate==='AbuDhabi')))
-    ))).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type,params.size_preset,params.keychain_mode,params.letters_count,params.digits_count,params.qatar_style,params.emirate,params.part_to_generate,params.sweep_color_mode]);
+    ))).map(p=>p.name==='export_part'?{...p,options:p.options.filter(o=>/^all$/i.test(o.value)||isAlternateAssembly(o.value))}:p).reduce((o,p)=>(o[p.section]??=[],o[p.section].push(p),o),{}),[parsed,model,params.qr_type,params.battery_type,params.size_preset,params.keychain_mode,params.letters_count,params.digits_count,params.qatar_style,params.emirate,params.part_to_generate,params.sweep_color_mode,params.show_second_name]);
   const colorFields=parsed.filter(p=>p.type==='color').map(p=>p.name);
   const colorMap=useMemo(()=>model==='lab_sweep'?sweepPartColors(params):Object.fromEntries(renderParts.map((part,i)=>[part,colorsOverride[part]||params[part+'_color']||(part==='body'?params.base_color:part==='decor'?params.text_color:part==='art'?params.text_color:null)||(part==='part_4'&&model==='uae_plate'?params.secondary_color:null)||(part==='part_3'?(isRegionalPlate(model)?params.accent_color:model==='egypt_plate'?params.strip_color:null):null)||params[i===0?'base_color':['bin','gridfinity'].includes(model)?'rim_color':'text_color']||params[colorFields[i]]||({White_Base:'#f1f1ef',Black_Details:'#202124',Strip_Color:({Public_Transport:'#F4C430',Commercial:'#2374cc',Temporary:'#9ca3af',Diplomatic:'#16803d'})[params.plate_category]||'#f1f1ef',Emblem_Color:params.absher_logo==='Palm_Swords_Black'?'#202124':'#006C35'})[part]||(model==='parking'&&part==='Raised_Text'?'#FFD166':model==='stencil'?'#b99173':null)||defaultColors[part]||['#ff5500','#eff1e6','#3b82f6','#8b5cf6'][i%4]])),[params,model,source,colorsOverride]);
   const nameField=batchField(model);
@@ -139,7 +139,7 @@ export default function App(){
   const printPlateCount=printPlan.length;
   const latest=useRef(currentKey);latest.current=currentKey;
   const labValid=(()=>{try{if(model==='lab_cryptex')return normalizeSecret(params.secret_word).length>=3;if(model==='lab_family')familyNodes(params.family_members);return true;}catch{return false;}})();
-  const addressValid=labValid&&validShortAddress(params)&&validRegionalPlate(model,params);
+  const addressValid=(model!=='calligraphy_name'||!!params.main_name?.trim())&&labValid&&validShortAddress(params)&&validRegionalPlate(model,params);
   const ready=addressValid&&renderKey===currentKey&&status==='ready'&&!!exact;
   const previewKind=['keychain','bin'].includes(model)&&source===samples[model]?model:'custom';
   const totalTriangles=previewExact?.reduce((n,m)=>n+new DataView(m.buffer).getUint32(80,true),0)||0;
@@ -224,7 +224,14 @@ export default function App(){
   };
   const chooseVisualStyle=p=>{
     if(model==='national_address'){chooseAddressStyle(p.params.address_style);return;}
-    setParams(old=>({...old,...p.params}));if(Object.keys(p.params).some(k=>k.endsWith('_color')))setColorsOverride({});setVisibility({});
+    setParams(old=>{
+      if(model!=='calligraphy_name')return {...old,...p.params};
+      const preset={...p.params};
+      // Never replace a personalized name just because the display style changes.
+      if(!['أحمد','روح','إدريس'].includes(old.main_name))delete preset.main_name;
+      if(old.sub_text&&!['Ahmed','خالد'].includes(old.sub_text))delete preset.sub_text;
+      return {...old,...preset};
+    });if(Object.keys(p.params).some(k=>k.endsWith('_color')))setColorsOverride({});setVisibility({});
   };
   const saveDesign=()=>{try{localStorage.setItem('dahlan-design:'+model,JSON.stringify(currentSettings()));toastMessage(t.saved);}catch{toastMessage(t.failed);}};
   const restoreDesign=()=>{const saved=readStorage('dahlan-design:'+model,null);if(!saved){toastMessage(t.noSaved);return;}changeModel(model,null,saved);toastMessage(t.restored);};
@@ -299,6 +306,7 @@ export default function App(){
               <div className="address-style-art"><img src={new URL(import.meta.env.BASE_URL+'thumbnails/'+p.id+'-2.webp',location.href).href} alt="" loading="lazy" decoding="async"/>{params.address_style===p.style&&<span className="address-style-check"><CheckCircle2 size={18}/></span>}</div><strong>{p[lang]}</strong>
             </button>)}</div>
           </section>}
+          {model==='calligraphy_name'&&<p className='notice'>{t.calligraphyHint}</p>}
           {isLab&&<LabTools key={model} model={model} params={params} change={change} exact={currentExact} lang={lang}/>}
           {!labValid&&<p className='notice' role='alert'>{t.labInvalid}</p>}
           {imageModels.includes(model)&&<div className="image-upload-panel"><strong>{t.imageUpload}</strong><p>{t.imageLocal}</p><input type="file" accept="image/png,image/jpeg,image/webp" disabled={imageBusy} aria-label={t.imageUpload} onChange={e=>{uploadImage(e.target.files?.[0]);e.target.value='';}}/>{decodeGrid(params.image_data)&&<button className="nav-button" onClick={()=>change('image_data','')}>{t.removeImage}</button>}</div>}

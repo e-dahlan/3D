@@ -7,7 +7,7 @@ export const fittedModels = new Set([
  'gridfinity','desk_sign','house_sign','national_address','qr_sign','luggage',
  'nozzle_organizer','screw_organizer','office_sign','name_magnet','lightbox',
  'flip_parking','plate','egypt_plate','uae_plate','bahrain_plate','qatar_plate',
- 'kuwait_plate','jordan_plate','lab_sweep'
+ 'kuwait_plate','jordan_plate','lab_sweep','calligraphy_name'
 ]);
 export const existingFitModels = new Set(['electronics','silica','modular_drawer','wax_stamp','ramadan_lantern','lab_cryptex','lab_shadow','lab_family','lab_heritage','lab_rose','lab_voice','lab_maze','lab_map']);
 // The dual-view sculpture retains its flat bonding interface.
@@ -75,6 +75,9 @@ export function assemblySource(model,source,clearance=.15){
  if(!fittedModels.has(model))return s;
  switch(model){
  case 'lab_sweep': // Native sweep joints use the actual cross sections and shared clearance.
+  break;
+ case 'calligraphy_name':
+  s=flatScene(s,mainScene,{base:'calligraphy_body();',art:'secondary_art();',thick:'base_thickness',safe:'calligraphy_outline()',safeMargin:.08});
   break;
  case 'keychain':
   s=flatScene(s,'if(export_part=="all" || export_part=="part_1")',{base:'base();',art:`difference(){union(){if(border>0)difference(){outline(.5);outline(.5+border);}translate([label_x,0])ff_fit_label(label,font_name,text_size,safe_w,safe_h,direction="rtl" /* AUTO_DIRECTION */);}if(add_hole)translate([hole_x,0])circle(d=hole_diameter);}`,height:'raised_height',safe:'difference(){outline();if(add_hole)translate([hole_x,0])circle(d=hole_diameter);}'});

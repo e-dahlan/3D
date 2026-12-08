@@ -18,12 +18,12 @@ export const extraFonts=[
 ];
 export const arabicFamilies=['Cairo','Amiri','Tajawal','Aref Ruqaa','Noto Kufi Arabic','Noto Naskh Arabic','Reem Kufi',...extraFonts.filter(f=>f.arabic).map(f=>f.family)];
 export const englishFamilies=['Liberation Sans','Liberation Serif','DejaVu Serif','Barlow Condensed','Bangers','Noto Sans Mono',...extraFonts.filter(f=>!f.arabic).map(f=>f.family)];
-export const allFontFiles=[...coreFonts,...extraFonts.map(f=>f.file)];
+export const allFontFiles=[...coreFonts,'LiberationSerif-BoldItalic',...extraFonts.map(f=>f.file)];
 // The worker fetches additional font families only when selected. The core
 // remains available for built-in label text and safe fallbacks.
 export function fontFilesForParams(params={}){
  const selected=new Set(Object.entries(params).filter(([k,v])=>/font/i.test(k)&&typeof v==='string').map(([,v])=>v.split(':')[0]));
- return [...coreFonts,...extraFonts.filter(f=>selected.has(f.family)).map(f=>f.file)];
+ return [...coreFonts,...(selected.has('Liberation Serif')?['LiberationSerif-BoldItalic']:[]),...extraFonts.filter(f=>selected.has(f.family)).map(f=>f.file)];
 }
 export function expandFontParameter(p){
  if(p.hidden||!['font_name','arabic_font','arabic_font_preset','english_font','initial_font'].includes(p.name))return p;

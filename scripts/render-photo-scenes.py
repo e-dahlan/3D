@@ -98,6 +98,9 @@ def scene_for(data):
      base.ring((px,offset.y-p['thickness']-p['hook_depth']+4,pz-10),8,1.2,'#58636A',(90,0,0),'metal');base.rod((px,offset.y-p['thickness']-p['hook_depth']+4,pz-18),(px,offset.y-p['thickness']-p['hook_depth']+4,pz-43),5,'#59656B','metal')
    props=[o for o in bpy.data.objects if o not in before and o.type=='MESH']
 
+ elif ident=='calligraphy_name':
+  photo={'calligraphy_name':'keys1-0','calligraphy_name--arabic-pair':'personal-3','calligraphy_name--arabic-only':'keys2-0'}.get(output,'personal-3')
+  direction=Vector((.12,-.35,1.55));coverage=.68;screen_x=.50;screen_y=.56
  elif ident in desk_ids:
   photo='desk-'+str(seed%4);direction=Vector((rng.uniform(-.45,.45),-1.35,.64));coverage=.57;screen_y=.64
   if ident in ('lab_sweep','lab_illusion','lab_crazy','name','standalone_name'):photo='desk-'+str((seed+1)%4);direction=Vector((.25,-1.45,.52));coverage=.58

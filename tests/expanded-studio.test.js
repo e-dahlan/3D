@@ -50,8 +50,8 @@ test('geometry-based weight/cost and private link settings',async()=>{
  const hash=settingsHash('keychain',settings);assert.ok(!hash.includes('secret')&&!hash.includes('private'));
  const clean=cleanSettings(s,readHashSettings(hash));assert.equal(clean.params.label,'محمد');assert.equal(clean.params.width,120);assert.equal(clean.copies,3);assert.equal(clean.colors.bad,undefined);
 });
-test('Name Studio forwards eight name presets and physically detachable models retain separate beds',async()=>{
- assert.equal(nameStyles.length,8);assert.equal(namePreset('keychain','خالد','Cairo','K','#123456','#ffffff').label,'خالد');
+test('Name Studio forwards nine name presets and physically detachable models retain separate beds',async()=>{
+ assert.equal(nameStyles.length,9);assert.equal(namePreset('keychain','خالد','Cairo','K','#123456','#ffffff').label,'خالد');
  assert.equal(namePreset('monogram','خالد','Cairo','K','#123456','#ffffff').initial_letter,'K');
  assert.equal(namePreset('topper','Sarah','Liberation Sans','S','#123456','#ffffff').language,'English');
  for(const id of ['lightbox','flip_parking','modular_drawer','wax_stamp','ramadan_lantern']){

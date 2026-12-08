@@ -10,11 +10,11 @@ const server=await createServer({server:{middlewareMode:true},appType:'custom',c
 const {catalog,samples}=await server.ssrLoadModule('/src/models/catalog.js');
 await server.close();
 const library=buildLibrary(catalog);
-test('Every source remains reachable exactly once through 47 library cards',()=>{
- assert.equal(catalog.length,59);assert.equal(library.length,47);
+test('Every source remains reachable exactly once through 48 library cards',()=>{
+ assert.equal(catalog.length,60);assert.equal(library.length,48);
  assert.equal(library.flatMap(e=>e.variants).length,catalog.length);
  assert.deepEqual(library.flatMap(e=>e.variants.map(v=>v.id)).sort(),catalog.map(m=>m.id).sort());
- assert.equal(new Set(library.map(e=>e.id)).size,47);
+ assert.equal(new Set(library.map(e=>e.id)).size,48);
  assert.equal(featuredIds.length,8);
  assert.ok(featuredIds.every(id=>library.some(e=>e.id===id)));
  assert.ok(librarySections.every(s=>library.some(e=>e.section===s.id)));
@@ -50,7 +50,7 @@ test('Folder navigation classifies every model exactly once and preserves countr
  assert.equal(sectionFor('lab_illusion').id,'names');
  assert.deepEqual(normalizeFavorites(['plate','qatar_plate','keychain','dual']),['plate','qatar_plate','keychain']);
  assert.equal(filterLibrary(library,'','cars').length,8);
- assert.equal(filterLibrary(library,'ميداليات','names').length,6);
+ assert.equal(filterLibrary(library,'ميداليات','names').length,7);
  assert.ok(filterLibrary(library,'desk decor').some(e=>e.id==='desk_sign'));
 });
 test('Arabic and English search finds variants without duplicate cards',()=>{
