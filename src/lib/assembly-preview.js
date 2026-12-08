@@ -1,3 +1,8 @@
+// Show the freestanding name in its print-ready orientation by default; the
+// assembled view remains available to inspect how it stands on the table.
+export function defaultPreviewMode(model,params){
+ return model==='calligraphy_name'&&params?.display_mode==='stand'?'beds':'assembled';
+}
 // The printable layout is not necessarily the installed layout. Apply these
 // rigid transforms only to assembled/exploded previews, never to print exports.
 function rigid(mesh,offset,flipX=false){

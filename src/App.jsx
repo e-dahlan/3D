@@ -8,7 +8,7 @@ import PrintTools from './PrintTools.jsx';
 import LabTools from './LabTools.jsx';
 import {LAB_IDS,LAB_MECHANICAL,normalizeSecret,familyNodes,mapExportCredits} from './lib/lab-data.js';
 import {imageModels,imageGrid,decodeGrid} from './lib/image-models.js';
-import {assemblyPreview} from './lib/assembly-preview.js';
+import {assemblyPreview,defaultPreviewMode} from './lib/assembly-preview.js';
 import {fittedModels,fitClearance} from './lib/assembly-fit.js';
 import {batchField} from './models/name-studio.js';
 import {cleanSettings,settingsHash,readHashSettings} from './lib/design-settings.js';
@@ -91,7 +91,7 @@ export default function App(){
   const [collapsed,setCollapsed]=useState({}),[mode,setMode]=useState('auto'),[autoRender,setAutoRender]=useState(true),[status,setStatus]=useState('waiting'),[log,setLog]=useState([]),[err,setErr]=useState(''),[progress,setProgress]=useState(''),[exact,setExact]=useState(null),[renderKey,setRenderKey]=useState(''),[busy,setBusy]=useState(false),[toast,setToast]=useState(''),[showLog,setShowLog]=useState(false);
   const [printMode,setPrintMode]=useState(()=>initialSettings().printMode),[assemblyGap,setAssemblyGap]=useState(()=>initialSettings().fitClearance);
   const [copies,setCopies]=useState(()=>initialSettings().copies),[batchNames,setBatchNames]=useState(()=>initialSettings().names);
-  const [previewMode,setPreviewMode]=useState('assembled'),[bedIndex,setBedIndex]=useState(0),[measure,setMeasure]=useState(false);
+  const [previewMode,setPreviewMode]=useState(()=>defaultPreviewMode(model,params)),[bedIndex,setBedIndex]=useState(0),[measure,setMeasure]=useState(false);
   const [splitResult,setSplitResult]=useState(null),[splitBusy,setSplitBusy]=useState(false),[splitError,setSplitError]=useState(''),[joinClearance,setJoinClearance]=useState(.25),[imageBusy,setImageBusy]=useState(false);
   const splitWorker=useRef(null),splitTimer=useRef(null);
   const [wire,setWire]=useState(false),[rotate,setRotate]=useState(false),[reset,setReset]=useState(0),[view,setView]=useState({}),[dims,setDims]=useState(null),[colorsOverride,setColorsOverride]=useState(()=>initialSettings().colors),[visibility,setVisibility]=useState({}),[webglFail,setWebglFail]=useState(false);
@@ -189,7 +189,8 @@ export default function App(){
     if(!catalog.some(m=>m.id===next))return;
     const nextSource=samples[next]||'';
     const clean=cleanSettings(nextSource,settings||{});
-    setModel(next);setSource(nextSource);setParams({... (preset?applyAddressPreset(defaults(nextSource),preset.style):defaults(nextSource)),...(next==='lab_sweep'?migrateSweepParams(clean.params,clean.colors):clean.params)});setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setAssemblyGap(clean.fitClearance);setPreviewMode('assembled');setBedIndex(0);setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
+    const nextParams={...(preset?applyAddressPreset(defaults(nextSource),preset.style):defaults(nextSource)),...(next==='lab_sweep'?migrateSweepParams(clean.params,clean.colors):clean.params)};
+    setModel(next);setSource(nextSource);setParams(nextParams);setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setAssemblyGap(clean.fitClearance);setPreviewMode(defaultPreviewMode(next,nextParams));setBedIndex(0);setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
   }
   async function exportModel(multi){
     if(!ready||busy||splitBusy||(!multi&&batchProject))return;setBusy(true);setErr('');
@@ -202,7 +203,7 @@ export default function App(){
     }catch(e){if(e.message!=='cancelled'){setErr(e.message);toastMessage(t.failed);setShowLog(true);}}
     finally{setBusy(false);}
   }
-  const change=(name,value)=>{setParams(p=>name==='secret_word'?{...p,secret_word:value,wheel_turns:''}:name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:name==='battery_brand'?{...p,[name]:value,...({Makita:{rail_width:66,rail_length:70},DeWalt:{rail_width:62,rail_length:64},Milwaukee:{rail_width:68,rail_length:72}}[value]||{})}:name==='emirate'?{...p,[name]:value,accent_color:value==='AbuDhabi'?'#4C4C4E':'#0090D7',secondary_color:value==='AbuDhabi'?'#C32032':'#BA2C87'}:{...p,[name]:value});if(['egypt_category','emirate'].includes(name))setColorsOverride({});};
+  const change=(name,value)=>{if(model==='calligraphy_name'&&name==='display_mode'&&value==='stand'){setPreviewMode('beds');setBedIndex(0);}setParams(p=>name==='secret_word'?{...p,secret_word:value,wheel_turns:''}:name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:name==='battery_brand'?{...p,[name]:value,...({Makita:{rail_width:66,rail_length:70},DeWalt:{rail_width:62,rail_length:64},Milwaukee:{rail_width:68,rail_length:72}}[value]||{})}:name==='emirate'?{...p,[name]:value,accent_color:value==='AbuDhabi'?'#4C4C4E':'#0090D7',secondary_color:value==='AbuDhabi'?'#C32032':'#BA2C87'}:{...p,[name]:value});if(['egypt_category','emirate'].includes(name))setColorsOverride({});};
   // In linked-color modes the preview chips update the same shared main color.
   const changeSweepColor=(part,value)=>setParams(p=>({...p,[sweepColorField(part,p)]:value}));
   const chooseAddressStyle=style=>{
@@ -224,6 +225,7 @@ export default function App(){
   };
   const chooseVisualStyle=p=>{
     if(model==='national_address'){chooseAddressStyle(p.params.address_style);return;}
+    if(model==='calligraphy_name'&&p.params.display_mode==='stand'){setPreviewMode('beds');setBedIndex(0);}
     setParams(old=>{
       if(model!=='calligraphy_name')return {...old,...p.params};
       const preset={...p.params};
@@ -291,7 +293,7 @@ export default function App(){
         <div className="below-view"><span><Lock size={13}/>{model==='lab_map'?t.labMapPrivacy:t.private}</span><span>{t.bedNotice}</span></div>
       </section>
       <aside className="sidebar">
-        <div className="side-head"><div className="side-title"><div className="icon-square accent"><SlidersHorizontal size={18}/></div><div><h2>{isReadyModel?t.readyModels:t.parameters}</h2><span>{isReadyModel?t.fixedGeometry:parsed.filter(p=>!p.hidden).length+' '+t.count}</span></div></div>{!isReadyModel&&<button className="tool reset" title={t.resetParams} aria-label={t.resetParams} onClick={()=>{setParams(defaults(source));setColorsOverride({});}}><RotateCcw size={17}/></button>}</div>
+        <div className="side-head"><div className="side-title"><div className="icon-square accent"><SlidersHorizontal size={18}/></div><div><h2>{isReadyModel?t.readyModels:t.parameters}</h2><span>{isReadyModel?t.fixedGeometry:parsed.filter(p=>!p.hidden).length+' '+t.count}</span></div></div>{!isReadyModel&&<button className="tool reset" title={t.resetParams} aria-label={t.resetParams} onClick={()=>{const restored=defaults(source);setParams(restored);if(defaultPreviewMode(model,restored)==='beds'){setPreviewMode('beds');setBedIndex(0);}setColorsOverride({});}}><RotateCcw size={17}/></button>}</div>
         <div className="param-scroll">{modelFamily&&<section className="family-chooser" aria-labelledby="family-chooser-title">
           <div className="family-chooser-head"><div><h3 id="family-chooser-title">{modelFamily[lang]}</h3><p>{t.libraryChooseStyleHint}</p></div><span>{modelFamily.ids.length}</span></div>
           <div className="family-options">{modelFamily.ids.map(id=>{const m=catalog.find(v=>v.id===id);return m&&<button key={id} className={'family-option '+(id===model?'selected':'')} type="button" aria-pressed={id===model} aria-label={variantLabel(id,lang,catalog)} onClick={()=>chooseFamilyVariant(id)}><img src={new URL(import.meta.env.BASE_URL+m.thumbnail,location.href).href} alt="" loading="lazy" decoding="async"/><strong>{variantLabel(id,lang,catalog)}</strong>{id===model&&<CheckCircle2 size={16}/>}</button>})}</div>

@@ -6,6 +6,7 @@ import {fontFilesForParams} from '../src/lib/font-options.js';
 import {defaults} from '../src/lib/parser.js';
 import {assemblySource} from '../src/lib/assembly-fit.js';
 import {indexedMesh,bounds,makePrintPlan} from '../src/lib/three-mf.js';
+import {defaultPreviewMode} from '../src/lib/assembly-preview.js';
 import {namePreset} from '../src/models/name-studio.js';
 import {stylesFor,actionPhotoForPreset,styleMatches} from '../src/models/visual-styles.js';
 const source=fs.readFileSync('src/models/calligraphy_name.scad','utf8'),base=defaults(source);
@@ -43,11 +44,18 @@ test('the default and first gallery preset are upright, without replacing person
  assert.equal(base.display_mode,'stand');
  const [upright,flat]=stylesFor('calligraphy_name');
  assert.equal(upright.key,'desktop-stand');
+ assert.equal(upright.ar,'ستاند أسم عربي أنجليزي');
+ assert.equal(upright.en,'Arabic–English Name Stand');
  assert.deepEqual(upright.params,{display_mode:'stand'});
  assert.ok(styleMatches(upright,{...base,main_name:'فاطمة',show_second_name:false}));
  assert.equal(flat.params.display_mode,'flat');
  assert.equal(actionPhotoForPreset('calligraphy_name',upright),'actions/calligraphy_name--desktop-stand.webp');
  assert.equal(actionPhotoForPreset('calligraphy_name',flat),'actions/calligraphy_name.webp');
+});
+test('the stand opens on the print bed without changing its freestanding geometry',()=>{
+ assert.equal(defaultPreviewMode('calligraphy_name',base),'beds');
+ assert.equal(defaultPreviewMode('calligraphy_name',{...base,display_mode:'flat'}),'assembled');
+ assert.equal(defaultPreviewMode('keychain',base),'assembled');
 });
 test('Name Studio opens a personalized single name without adding a sample second name',()=>{
  const p=namePreset('calligraphy_name','فاطمة','Aref Ruqaa','F','#384B65','#ECC16D');

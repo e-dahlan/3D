@@ -7,7 +7,7 @@ export const nameStyles=[
  {id:'name_magnet',field:'label',ar:'مغناطيس',en:'Magnet'},
  {id:'topper',field:'bottom_line',ar:'زينة كيك',en:'Cake topper'},
  {id:'office_sign',field:'main_name',ar:'لوحة غرفة',en:'Room sign'},
- {id:'calligraphy_name',field:'main_name',ar:'خط عربي متداخل',en:'Layered calligraphy'},
+ {id:'calligraphy_name',field:'main_name',ar:'ستاند أسم عربي أنجليزي',en:'Arabic–English Name Stand'},
  {id:'standalone_name',field:'label',ar:'اسم مستقل',en:'Freestanding name'},
 ];
 export function namePreset(style,name,font,initial,baseColor,textColor){
