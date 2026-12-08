@@ -560,3 +560,11 @@ html[dir=rtl] .folder-back svg{transform:scaleX(-1)}
 @media(max-width:380px){.workshop-heading{flex-wrap:wrap}.workshop-services{grid-template-columns:repeat(2,minmax(0,1fr))}.calculator-fields{grid-template-columns:1fr}}
 .tool-fields.currency-field{grid-template-columns:minmax(0,1fr)}
 .estimate-cards strong{overflow-wrap:anywhere}
+/* Joint selection uses a real slice outline, separate from the print bed. */
+.joint-planner{display:flex;flex-direction:column;gap:8px;border:1px solid #405063;border-radius:8px;padding:9px;background:#171e27}
+.joint-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}.joint-heading strong{display:flex;align-items:center;gap:5px;font-size:12px;color:#d8e7f2}.joint-heading .nav-button{font-size:10px;padding:5px 7px;min-height:29px}
+.joint-section{position:relative;padding:5px 4px;background:#111821;border:1px solid #394758;border-radius:6px;overflow:hidden}.joint-section svg{display:block;width:100%;min-height:96px;max-height:180px;border:1px solid #465769}.joint-section svg.clickable{cursor:crosshair}.joint-section svg.clickable g:has(circle){cursor:pointer}
+.joint-axis{font-size:10px;color:#a3b2c4;text-align:start;padding:2px 0}.joint-pending{position:absolute;inset:0;background:#111821b8;display:flex;align-items:center;justify-content:center;gap:5px;color:#edc1a1;font-size:11px}
+.joint-add{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}.joint-add .nav-button{min-height:36px}.joint-actions{display:flex;gap:5px;flex-wrap:wrap}.joint-actions .nav-button{flex:1;font-size:10px;justify-content:center;padding:5px;min-height:30px}
+.joint-point-list{display:flex;flex-direction:column;gap:4px}.joint-point-list>div{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#222c37;border-radius:5px;padding:5px 6px;font-size:10px}.joint-point-list .tool{height:25px;width:25px;flex:none}.joint-warning{color:#ffc199!important}
+.joint-result-summary{display:flex;flex-direction:column;gap:5px}.joint-result-summary>div{display:flex;gap:9px;align-items:center;padding:7px 9px;border:1px solid #394b54;border-radius:6px;font-size:11px;color:#b8cad5}.joint-result-summary strong{flex:none;color:#8be0b7}
