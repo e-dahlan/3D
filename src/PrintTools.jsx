@@ -1,8 +1,11 @@
 import React,{useMemo,useState,useEffect} from 'react';
 import {ChevronDown,Layers3,Scissors,Save,Share2,RefreshCw,AlertTriangle,CheckCircle2,Calculator,Box,Ruler} from 'lucide-react';
 import {analyzePlan,estimateMaterial} from './lib/print-analysis.js';
+import {CurrencySelect} from './WorkshopCalculators.jsx';
+import {currencies,money} from './lib/workshop-calculators.js';
 export default function PrintTools({t,lang,plan,ready,onBed,copies,setCopies,names,setNames,nameField,onSave,onRestore,onShare,split,onSplit,onUndo,splitBusy,splitError,clearance,setClearance}){
- const [draft,setDraft]=useState(names.join('\n')),[open,setOpen]=useState(false),[density,setDensity]=useState(1.24),[infill,setInfill]=useState(100),[price,setPrice]=useState(70);
+ const [draft,setDraft]=useState(names.join('\n')),[open,setOpen]=useState(false),[density,setDensity]=useState(1.24),[infill,setInfill]=useState(100),[price,setPrice]=useState(70),[currency,setCurrency]=useState(()=>{try{const c=localStorage.getItem('dahlan-print-currency');return currencies.includes(c)?c:'SAR'}catch{return 'SAR'}});
+ useEffect(()=>{try{localStorage.setItem('dahlan-print-currency',currency)}catch{}},[currency]);
  useEffect(()=>setDraft(names.join('\n')),[names]);
  const stats=useMemo(()=>open&&ready&&plan.length?analyzePlan(plan):null,[open,ready,plan]);
  const cost=stats&&estimateMaterial(stats,density,infill,price);
@@ -20,7 +23,8 @@ export default function PrintTools({t,lang,plan,ready,onBed,copies,setCopies,nam
    {stats?<><div className={'tool-check '+(stats.overhang>0?'warn':'ok')}>{stats.overhang>0?t.overhangWarn:t.noOverhang}</div><div className={'tool-check '+(stats.thin!==null&&stats.thin<.85?'warn':'')}>{stats.thin!==null?(stats.thin<.85?t.thinWarn+': ':'')+stats.thin.toFixed(2)+' mm':t.thinUnknown}</div></>:<small>{t.noExact}</small>}
    <div className="tool-subhead"><Calculator size={15}/>{t.materialEstimate}</div>
    <div className="tool-fields"><label>{t.material}<select value={density} onChange={e=>setDensity(+e.target.value)}>{[['PLA',1.24],['PETG',1.27],['ABS',1.04],['TPU',1.21],['ASA',1.07]].map(([m,d])=><option key={m} value={d}>{m}</option>)}</select></label><label>{t.infill}<input type="number" min="0" max="100" value={infill} onChange={e=>setInfill(Math.max(0,Math.min(100,+e.target.value||0)))}/></label><label>{t.priceKg}<input type="number" min="0" max="1000" value={price} onChange={e=>setPrice(Math.max(0,+e.target.value||0))}/></label></div>
-   {cost&&<div className="estimate-cards"><div><span>{t.estimatedWeight}</span><strong dir="ltr">{cost.grams.toFixed(1)} g</strong></div><div><span>{t.estimatedCost}</span><strong dir="ltr">{cost.cost.toFixed(2)} SAR</strong></div></div>}
+   <div className="tool-fields currency-field"><CurrencySelect lang={lang} currency={currency} setCurrency={setCurrency}/></div><small>{lang==='ar'?'أدخل السعر بالعملة المحددة (بدون تحويل).':'Enter the price in the selected currency (no conversion).'}</small>
+   {cost&&<div className="estimate-cards"><div><span>{t.estimatedWeight}</span><strong dir="ltr">{cost.grams.toFixed(1)} g</strong></div><div><span>{t.estimatedCost}</span><strong dir="ltr">{money(cost.cost,currency)}</strong></div></div>}
    <small>{t.checkHint} {t.priceEstimateNote}</small>
    <div className="tool-subhead"><Save size={15}/>{t.saveShare}</div>
    <div className="tool-actions"><button className="nav-button" onClick={onSave}><Save size={14}/>{t.saveDesign}</button><button className="nav-button" onClick={onRestore}><RefreshCw size={14}/>{t.restoreDesign}</button><button className="nav-button" onClick={onShare}><Share2 size={14}/>{t.shareDesign}</button></div><small>{t.sharePrivate}</small>

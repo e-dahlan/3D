@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import {STLLoader} from 'three/addons/loaders/STLLoader.js';
 import {STLExporter} from 'three/addons/exporters/STLExporter.js';
-export function meshFrom(buffer,part,color){
-  const geometry=new STLLoader().parse(buffer);geometry.computeVertexNormals();
-  const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:0.62,metalness:0.04}));
+export function meshFrom(buffer,part,color,doubleSided=false){
+  const geometry=new STLLoader().parse(buffer);if(!doubleSided)geometry.computeVertexNormals();
+  const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:0.62,metalness:0.04,side:doubleSided?THREE.DoubleSide:THREE.FrontSide}));
   mesh.name=part;return mesh;
 }
 export function binarySTL(buffer,header=""){

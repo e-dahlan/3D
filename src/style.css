@@ -509,3 +509,54 @@ html[dir=rtl] .folder-back svg{transform:scaleX(-1)}
  .studio-shell .part-list{gap:4px}
  .studio-shell .param-scroll{padding:10px}
 }
+
+/* Print tools: the work area takes priority over decorative copy. */
+.workshop-wrap{max-width:1600px;padding:16px 20px 36px}
+.workshop-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.workshop-heading h1{font-size:clamp(20px,2.2vw,29px);font-weight:750;line-height:1.3;margin:0}
+.workshop-private{padding:6px 10px;background:transparent;border-color:#34483e;font-size:11px}
+.workshop-services{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.workshop-services button{padding:10px;gap:9px;border-radius:9px;min-height:62px;min-width:0}
+.workshop-services button strong{font-size:13px;margin-bottom:2px}.workshop-services button small{font-size:10px;line-height:1.45}
+.workshop-service-icon{width:34px;height:34px;border-radius:7px}
+.workshop-grid{grid-template-columns:minmax(0,1fr) minmax(310px,355px);gap:12px;align-items:start}
+.workshop-view,.workshop-controls{gap:10px}
+.workshop-drop{padding:10px 12px;min-height:61px;gap:10px}
+.workshop-file-icon{width:35px;height:35px}.workshop-file-icon svg{width:20px;height:20px}.workshop-drop strong{margin-bottom:2px}
+.workshop-file .workshop-note{margin-top:6px}
+.workshop-canvas{height:clamp(460px,calc(100dvh - 274px),900px);min-width:0}
+.workshop-canvas .viewport-header{display:flex;min-height:42px;padding:6px 10px;gap:8px;justify-content:space-between}
+.workshop-canvas .viewport-header .viewport-title{font-size:13px}.workshop-canvas .view-tools{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.workshop-canvas .view-tools select{max-width:160px;min-width:85px;font-size:11px;height:32px}
+.workshop-canvas .viewport-body{min-height:270px;overflow:hidden}
+.workshop-canvas .workshop-empty{background:#11151b;pointer-events:none}.workshop-empty button{pointer-events:auto}
+.workshop-dimensions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr);flex:none;gap:7px;padding:8px 10px;background:#171c23;border-top:1px solid #353c48}
+.workshop-dimensions>div:not(.workshop-fit){display:flex;flex-direction:column;gap:3px;min-width:0}
+.workshop-dimensions>div>span{font-size:10px;color:#95a4b5}.workshop-dimensions strong{font-size:12px;color:#e3e9ef;overflow-wrap:anywhere}
+.workshop-dimensions .workshop-fit{position:static;inset:auto;align-self:center;justify-content:center;font-size:10px;padding:6px;text-align:center;line-height:1.3}
+.workshop-controls .workshop-panel,.workshop-results{padding:12px;gap:10px}
+.workshop-panel h2{font-size:14px}.workshop-panel .nav-button{white-space:normal}
+.workshop-quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.workshop-quick-actions button{justify-content:center}
+.workshop-export{position:static;inset:auto}
+.preview-progress{position:absolute;top:10px;inset-inline-start:10px;background:#212933e8;border-radius:7px;padding:8px}
+.software-preview{position:absolute;inset:0;background:#11151b}
+.software-preview canvas{width:100%;height:100%;display:block}
+.software-preview>span{position:absolute;bottom:8px;inset-inline-start:8px;color:#b9c3d2;background:#141920db;border-radius:5px;padding:5px 8px;font-size:10px}
+.workshop-calculator{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:14px;max-width:1150px;margin:0 auto;align-items:start}
+.calculator-input,.calculator-output{padding:18px;gap:14px;min-width:0}
+.calculator-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.calculator-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.calculator-subhead{display:flex;align-items:center;gap:7px;border-top:1px solid #343d49;padding-top:10px;font-weight:700;font-size:13px;color:#d5dfed}
+.calculator-subhead svg{color:#f69d61}
+.calculator-hero{padding:20px;border:1px solid #604632;background:#30251f;border-radius:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;color:#ffbf91}
+.calculator-hero>span{font-size:13px}.calculator-hero>strong{font-size:clamp(27px,3.5vw,42px);line-height:1.3;overflow-wrap:anywhere;max-width:100%;color:#fff4e9}.calculator-hero small{font-size:13px;color:#e9c3a4}
+.calculator-summary strong{font-size:clamp(14px,1.7vw,20px)}
+.calculator-breakdown{display:flex;flex-direction:column;gap:12px;padding:4px}
+.calculator-breakdown>div{display:grid;grid-template-columns:minmax(75px,1fr) minmax(25px,1.4fr) minmax(85px,auto);align-items:center;gap:8px;font-size:12px}
+.breakdown-track,.spool-meter{height:8px;display:block;border-radius:8px;background:#39414c;overflow:hidden}
+.breakdown-track i,.spool-meter i{height:100%;background:#ee914f;display:block;border-radius:8px}.spool-meter i{background:#71cf9c}.spool-meter i.warn{background:#e89b55}
+@media(max-width:1000px){.workshop-services button small{display:none}.workshop-services button{min-height:46px;gap:6px}.workshop-service-icon{width:28px;height:28px}.workshop-services button strong{font-size:11px}.workshop-grid{grid-template-columns:minmax(0,1fr) minmax(280px,315px)}}
+@media(max-width:760px){.workshop-wrap{padding:10px 10px 28px}.workshop-heading h1{font-size:19px}.workshop-private{font-size:10px;padding:5px 7px}.workshop-services{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.workshop-services button{flex-direction:row;align-items:center;padding:7px;min-height:44px}.workshop-grid,.workshop-calculator{grid-template-columns:1fr}.workshop-canvas{height:clamp(390px,58dvh,560px)}.workshop-dimensions{grid-template-columns:repeat(3,minmax(0,1fr))}.workshop-dimensions .workshop-fit{grid-column:1/-1}.workshop-canvas .viewport-header{flex-wrap:wrap}.workshop-canvas .view-tools{display:flex;flex-wrap:wrap}.workshop-canvas .view-tools select{max-width:120px}.workshop-drop{min-height:55px;flex-wrap:wrap}.workshop-drop>div{flex-basis:50%}.workshop-drop .nav-button{min-height:31px}.calculator-input,.calculator-output{padding:13px}}
+@media(max-width:380px){.workshop-heading{flex-wrap:wrap}.workshop-services{grid-template-columns:repeat(2,minmax(0,1fr))}.calculator-fields{grid-template-columns:1fr}}
+.tool-fields.currency-field{grid-template-columns:minmax(0,1fr)}
+.estimate-cards strong{overflow-wrap:anywhere}
