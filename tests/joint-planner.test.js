@@ -90,3 +90,39 @@ test('coverage warns when a distant thin portion cannot accept any connector',as
  assert.ok(p.coverage.uncovered);
  assert.ok(p.coverage.maxGap>100);
 });
+test('joint in an isolated circular handle section is centered instead of placed at the far edge',async()=>{
+ for(const [r,z] of [[10,60],[20,75]]){
+  // The handle is physically attached at one end; the cut crosses the
+  // three thin tray walls and a separate round handle section.
+  const buffer=await compile('union(){difference(){cube([100,65,40]);translate([-1,3,3])cube([102,59,38]);}translate([0,32,'+z+'])rotate([0,90,0])cylinder(h=100,r='+r+',$fn=64);translate([0,0,30])cube([8,35,'+(z-28)+']);}',{});
+  const p=planJoints(buffer,0,50,.25,{count:4});
+  const handle=p.joints.filter(j=>j.p[2]>z-r-.01);
+  assert.equal(handle.length,1);assert.ok(Math.hypot(handle[0].p[1]-32,handle[0].p[2]-z)<.12,JSON.stringify(handle));
+  assert.ok(handle[0].margin>r-handle[0].w/2-.4);
+  const walls=p.joints.filter(j=>!handle.includes(j));
+  assert.equal(walls.length,3);
+  for(const j of walls)assert.ok(Math.min(Math.abs(j.p[1]-1.5),Math.abs(j.p[1]-63.5),Math.abs(j.p[2]-1.5))<.04,JSON.stringify(j));
+ }
+});
+test('thin-wall joints optimize both wall centerline and end clearance',async()=>{
+ const b=await compile('cube([120,80,2.6]);',{});
+ const p=planJoints(b,0,60,.25,{count:4});
+ assert.equal(p.joints.length,4);
+ for(const j of p.joints){
+  assert.equal(j.type,'flat');assert.ok(Math.abs(j.p[2]-1.3)<.035);
+  assert.ok(Math.min(j.p[1],80-j.p[1])-j.w/2-.25>2.9,'leave material at the end as well as along the sides');
+ }
+});
+test('exact contour check catches tiny internal holes between sampled points',async()=>{
+ const b=await compile('difference(){cube([80,30,20]);translate([-1,16.45,10.73])cube([82,.14,.14]);}',{});
+ for(const type of ['round','square']){
+  const p=planJoints(b,0,40,.2,{type,diameter:4,points:[[.5,.5]]});
+  assert.deepEqual(p.invalid,[0]);
+ }
+});
+test('large solid section preserves coverage while leaving a substantial perimeter margin',async()=>{
+ const b=await compile('cube([180,150,120]);',{}),p=planJoints(b,0,90,.25);
+ assert.ok(p.joints.length>=8);
+ assert.ok(p.joints.every(j=>j.margin>=9.8),JSON.stringify(p.joints));
+ assert.ok(p.coverage.maxGap<38);
+});

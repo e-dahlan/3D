@@ -50,6 +50,86 @@ function section(idx,cut){
  }
  return lines;
 }
+// Exact distance from the seam contour to a socket footprint. A BVH makes
+// this practical even for densely tessellated STL cross-sections.
+const pointSegment2=(x,y,l)=>{
+ const dx=l.q[0]-l.p[0],dy=l.q[1]-l.p[1],t=clamp(((x-l.p[0])*dx+(y-l.p[1])*dy)/(l.length*l.length),0,1);
+ return (x-l.p[0]-t*dx)**2+(y-l.p[1]-t*dy)**2;
+};
+const boxDistance2=(a,b)=>Math.max(0,a[0]-b[2],b[0]-a[2])**2+Math.max(0,a[1]-b[3],b[1]-a[3])**2;
+function rayBox(p,n,box,limit=Infinity){
+ let lo=0,hi=limit;
+ for(let i=0;i<2;i++){
+  if(Math.abs(n[i])<1e-12){if(p[i]<box[i]||p[i]>box[i+2])return Infinity;continue;}
+  const a=(box[i]-p[i])/n[i],b=(box[i+2]-p[i])/n[i];lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));if(hi<lo)return Infinity;
+ }
+ return lo;
+}
+function contourIndex(lines){
+ const lineBox=l=>[Math.min(l.p[0],l.q[0]),Math.min(l.p[1],l.q[1]),Math.max(l.p[0],l.q[0]),Math.max(l.p[1],l.q[1])];
+ const items=lines.map(l=>({...l,box:lineBox(l)}));
+ function build(ls){
+  if(!ls.length)return null;
+  const box=[Infinity,Infinity,-Infinity,-Infinity];
+  for(const l of ls){box[0]=Math.min(box[0],l.box[0]);box[1]=Math.min(box[1],l.box[1]);box[2]=Math.max(box[2],l.box[2]);box[3]=Math.max(box[3],l.box[3]);}
+  if(ls.length<=10)return {box,ls};
+  const dim=box[2]-box[0]>=box[3]-box[1]?0:1;
+  ls.sort((a,b)=>a.box[dim]+a.box[dim+2]-b.box[dim]-b.box[dim+2]);
+  const mid=ls.length>>1;return {box,left:build(ls.slice(0,mid)),right:build(ls.slice(mid))};
+ }
+ const root=build(items);
+ const rectLine2=(box,l)=>{
+  const p=l.p,q=l.q,n=[q[0]-p[0],q[1]-p[1]];
+  if(rayBox(p,n,box,1)!==Infinity)return 0;
+  return Math.min(boxDistance2(box,[...p,...p]),boxDistance2(box,[...q,...q]),pointSegment2(box[0],box[1],l),pointSegment2(box[0],box[3],l),pointSegment2(box[2],box[1],l),pointSegment2(box[2],box[3],l));
+ };
+ function distance(box,point=false){
+  let best=Infinity;
+  const visit=node=>{
+   if(!node||boxDistance2(box,node.box)>=best)return;
+   if(node.ls){for(const l of node.ls)if(boxDistance2(box,l.box)<best)best=Math.min(best,point?pointSegment2(box[0],box[1],l):rectLine2(box,l));return;}
+   const dl=boxDistance2(box,node.left.box),dr=boxDistance2(box,node.right.box);
+   if(dl<=dr){visit(node.left);visit(node.right);}else{visit(node.right);visit(node.left);}
+  };
+  visit(root);return Math.sqrt(best);
+ }
+ function ray(p,n){
+  let best=Infinity;
+  const visit=node=>{
+   if(!node||rayBox(p,n,node.box,best)===Infinity)return;
+   if(node.ls){for(const l of node.ls){
+    const dx=l.q[0]-l.p[0],dy=l.q[1]-l.p[1],rx=l.p[0]-p[0],ry=l.p[1]-p[1],cross=n[0]*dy-n[1]*dx;
+    if(Math.abs(cross)<1e-10)continue;
+    const t=(rx*dy-ry*dx)/cross,u=(rx*n[1]-ry*n[0])/cross;
+    if(t>.035&&t<best&&u>=-1e-8&&u<=1+1e-8)best=t;
+   }return;}
+   const dl=rayBox(p,n,node.left.box,best),dr=rayBox(p,n,node.right.box,best);
+   if(dl<=dr){visit(node.left);visit(node.right);}else{visit(node.right);visit(node.left);}
+  };
+  visit(root);return best;
+ }
+ return {distance,ray};
+}
+function socketMargin(contour,p,shape,clearance){
+ const x=shape.w/2+clearance,y=shape.h/2+clearance;
+ return shape.type==='round'?contour.distance([...p,...p],true)-x:contour.distance([p[0]-x,p[1]-y,p[0]+x,p[1]+y]);
+}
+// Remaining material toward each end of the connector. In a thin strip
+// the narrow direction sets the minimum margin, but the longitudinal end
+// may still have too little material even when that minimum is optimal.
+function reserveScore(contour,p,shape,clearance){
+ const half=[shape.w/2+clearance,shape.h/2+clearance],goal=Math.max(2,Math.min(6,Math.max(shape.w,shape.h)*.8));
+ let score=0;
+ for(let k=0;k<2;k++)for(const sign of [-1,1]){
+  const n=[0,0];n[k]=sign;let reserve=Infinity;
+  for(const f of shape.type==='round'?[0]:[-.9,0,.9]){
+   const start=[...p];start[k]+=sign*half[k];start[1-k]+=f*half[1-k];
+   reserve=Math.min(reserve,contour.ray(start,n));
+  }
+  score+=clamp(reserve,0,goal);
+ }
+ return score;
+}
 function variants(type,diameter,large=false){
  const sizes=diameter?[diameter]:large?[8,6,5,4,3,2.4,2,1.6,1.2]:[4,3,2.4,2,1.6,1.2];
  const list=[];
@@ -61,7 +141,7 @@ function variants(type,diameter,large=false){
    list.push({type:'flat',w:d,h},{type:'flat',w:h,h:d});
   }
  }
- if(type==='auto')list.push(...[3,2,1.5].map(d=>({type:'square',w:d,h:d})));
+ if(type==='auto')list.push(...(diameter?[diameter]:[3,2,1.5]).map(d=>({type:'square',w:d,h:d})));
  // Prefer a robust round socket on thick solids, low-profile rectangular
  // keys when an equally wide cylinder would break through the surface.
  return list;
@@ -82,24 +162,45 @@ function availableDepth(idx,p,cut,shape,clearance){
  const want=Math.max(2,Math.min(7,Math.max(shape.w,shape.h)*1.25));
  return Math.min(want,depth-.22);
 }
-function candidatePoints(idx,lines,shape,clearance){
- const {mesh,a,b,size}=idx,w=shape.w/2+clearance+wallAllowance(shape),h=shape.h/2+clearance+wallAllowance(shape),lo=[mesh.min[a],mesh.min[b]],hi=[mesh.max[a],mesh.max[b]],points=[],used=new Set();
- const insert=p=>{if(p[0]<lo[0]+w||p[0]>hi[0]-w||p[1]<lo[1]+h||p[1]>hi[1]-h)return;const k=p.map(v=>Math.round(v*20)).join(',');if(!used.has(k)){used.add(k);points.push(p);}};
- // Interior grid first; then contour-following offsets find narrow walls
- // even if their thickness is far below a fixed percentage of model width.
- const axisValues=(l,s,r)=>[l+s/2,l+s*.25,l+s*.75,l+s*.12,l+s*.88,l+r+.04,l+s-r-.04,...Array.from({length:13},(_,i)=>l+s*(i+1)/14)];
- for(const x of axisValues(lo[0],size[a],w))for(const y of axisValues(lo[1],size[b],h))insert([x,y]);
- // Round-robin spatial buckets retain small, remote islands of the seam.
- const buckets=new Map();for(const line of lines){const c=line.p.map((v,i)=>(v+line.q[i])/2),k=c.map((v,i)=>Math.floor((v-lo[i])/Math.max(hi[i]-lo[i],.001)*12)).join(',');if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(line);}
+// Representative contour segments across the entire seam, not just the
+// longest edge. Seed the midpoint between opposing boundaries: these are
+// the actual wall centerlines, including circular bosses and holes.
+function seamSeeds(idx,lines,contour,cut){
+ const {mesh,a,b,size}=idx,lo=[mesh.min[a],mesh.min[b]],hi=[mesh.max[a],mesh.max[b]];
+ const buckets=new Map();
+ for(const line of lines){const c=line.p.map((v,i)=>(v+line.q[i])/2),k=c.map((v,i)=>Math.floor((v-lo[i])/Math.max(hi[i]-lo[i],.001)*12)).join(',');if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(line);}
  for(const bucket of buckets.values())bucket.sort((a,b)=>b.length-a.length);
  const sorted=[];for(let i=0;sorted.length<600;i++){let more=false;for(const bucket of buckets.values())if(bucket[i]){sorted.push(bucket[i]);more=true;}if(!more)break;}
+ const edges=[],midpoints=[],seen=new Set();
  for(const {p,q,length} of sorted){
-  const nx=-(q[1]-p[1])/length,ny=(q[0]-p[0])/length,offset=shape.type==='round'?w:Math.abs(nx)*w+Math.abs(ny)*h;
-  for(const fraction of [.5,.25,.75,.1,.9]){
+  const nx=-(q[1]-p[1])/length,ny=(q[0]-p[0])/length;
+  for(const fraction of [.5,.25,.75,.12,.88]){
    const x=p[0]+(q[0]-p[0])*fraction,y=p[1]+(q[1]-p[1])*fraction;
-   for(const sign of [-1,1])for(const extra of [.06,.22,.55])insert([x+sign*nx*(offset+extra),y+sign*ny*(offset+extra)]);
-   if(points.length>=2400)return points;
+   edges.push({x,y,nx,ny});
+   for(const sign of [-1,1]){
+    const n=[sign*nx,sign*ny],distance=contour.ray([x,y],n);
+    if(!Number.isFinite(distance))continue;
+    const center=[x+n[0]*distance/2,y+n[1]*distance/2],key=center.map(v=>Math.round(v*20)).join(',');
+    if(seen.has(key))continue;
+    seen.add(key);
+    if(spans(idx,...center).some(([l,h])=>l<cut&&h>cut))midpoints.push(center);
+   }
   }
+ }
+ return {edges,midpoints};
+}
+function candidatePoints(idx,seeds,shape,clearance){
+ const {mesh,a,b,size}=idx,w=shape.w/2+clearance+wallAllowance(shape),h=shape.h/2+clearance+wallAllowance(shape),lo=[mesh.min[a],mesh.min[b]],hi=[mesh.max[a],mesh.max[b]],points=[],used=new Set();
+ const insert=p=>{if(p[0]<lo[0]+w-1e-6||p[0]>hi[0]-w+1e-6||p[1]<lo[1]+h-1e-6||p[1]>hi[1]-h+1e-6)return;const k=p.map(v=>Math.round(v*20)).join(',');if(!used.has(k)){used.add(k);points.push(p);}};
+ // Check centerlines first. Keep interior grid and contour offsets to cover
+ // regions that cannot be described by opposing parallel boundaries.
+ for(const p of seeds.midpoints)insert(p);
+ const axisValues=(l,s,r)=>[l+s/2,l+s*.25,l+s*.75,l+s*.12,l+s*.88,l+r+.25,l+s-r-.25,...Array.from({length:13},(_,i)=>l+s*(i+1)/14)];
+ for(const x of axisValues(lo[0],size[a],w))for(const y of axisValues(lo[1],size[b],h))insert([x,y]);
+ for(const {x,y,nx,ny} of seeds.edges){
+  const offset=shape.type==='round'?w:Math.abs(nx)*w+Math.abs(ny)*h;
+  for(const sign of [-1,1])for(const extra of [.06,.4,1.2,2.5])insert([x+sign*nx*(offset+extra),y+sign*ny*(offset+extra)]);
+  if(points.length>=3200)break;
  }
  return points;
 }
@@ -110,14 +211,17 @@ export function cutSpec(group,bed,manual,efficient=true,mount="separate"){
  return {box,axis,count,fraction,cut:box.min[axis]+box.size[axis]*fraction};
 }
 export function planJoints(buffer,axis,cut,clearance=.25,options={}){
- const idx=index(buffer,axis),{mesh,a,b,size}=idx,lines=section(idx,cut),type=jointTypes.includes(options.type)?options.type:'auto',shapes=variants(type,options.diameter,Math.max(size[a],size[b])>=85),fixed=Number(options.count)>0,joints=[],invalid=[];
+ const idx=index(buffer,axis),{mesh,a,b,size}=idx,lines=section(idx,cut),contour=contourIndex(lines),type=jointTypes.includes(options.type)?options.type:'auto',shapes=variants(type,options.diameter,Math.max(size[a],size[b])>=85),fixed=Number(options.count)>0,joints=[],invalid=[];
  const box=options.box||{min:mesh.min,size},normalize=p=>[(p[0]-box.min[a])/Math.max(1e-10,box.size[a]),(p[1]-box.min[b])/Math.max(1e-10,box.size[b])];
  const spacing=(j,k)=>Math.hypot(j.p[a]-k.p[a],j.p[b]-k.p[b])>Math.max(j.w,j.h,k.w,k.h)*1.7+clearance*2;
- const tryPoint=(p,shape)=>{
+ const tryPoint=(p,shape,margin=socketMargin(contour,p,shape,clearance))=>{
+  // The entire socket footprint must remain inside solid material, with
+  // a measured web to the nearest exterior or internal hole boundary.
+  if(!Number.isFinite(margin)||margin+1e-6<wallAllowance(shape))return null;
   const depth=availableDepth(idx,p,cut,shape,clearance);
   if(depth<1.5)return null;
   const xyz=[0,0,0];xyz[axis]=cut;xyz[a]=p[0];xyz[b]=p[1];
-  return {...shape,p:xyz,uv:normalize(p),depth:Math.floor(depth*10)/10};
+  return {...shape,p:xyz,uv:normalize(p),depth:Math.floor(depth*10)/10,margin};
  };
  let target=fixed?clamp(Math.round(options.count),1,MAX_JOINTS):2,coverage=null;
  if(type==='auto'&&(options.points?.length===1||!options.points&&fixed&&target===1))shapes.unshift(...(options.diameter?[options.diameter]:[4,3,2]).map(d=>({type:'square',w:d,h:d})));
@@ -133,16 +237,23 @@ export function planJoints(buffer,axis,cut,clearance=.25,options={}){
   // Find a strong candidate in every spatial cell, regardless of connector
   // size. Never stop searching just because two thick sites were found.
   const bins=new Map(),spanCache=new Map(),cell=Math.max(.65,Math.max(size[a],size[b])/42);
-  const quality=j=>j.w*j.h*j.depth*(j.type==='round'?.785:1);
+  const rawQuality=j=>j.w*j.h*j.depth*(j.type==='round'?.785:1);
+  const preferred=j=>Math.max(.7,Math.min(5,Math.min(j.w,j.h)*.8));
+  const marginWeight=j=>.18+.82*clamp(j.margin/preferred(j),0,1)+.015*Math.min(6,j.margin);
+  const quality=j=>rawQuality(j)*marginWeight(j);
+  const seeds=seamSeeds(idx,lines,contour,cut);
   for(const shape of shapes){
-   for(const p of candidatePoints(idx,lines,shape,clearance)){
+   for(const p of candidatePoints(idx,seeds,shape,clearance)){
     const key=p.map((v,i)=>Math.floor((v-mesh.min[i===0?a:b])/cell)).join(',');
     const old=bins.get(key),maxQ=shape.w*shape.h*Math.max(2,Math.min(7,Math.max(shape.w,shape.h)*1.25))*(shape.type==='round'?.785:1);
-    if(old&&quality(old)>=maxQ*.98)continue;
+    if(old&&quality(old)>maxQ*1.09)continue;
+    const margin=socketMargin(contour,p,shape,clearance);
+    if(!Number.isFinite(margin)||margin+1e-6<wallAllowance(shape))continue;
+    if(old&&quality(old)>=maxQ*marginWeight({...shape,margin})-1e-8)continue;
     const pk=p.map(v=>Math.round(v*1000)).join(',');let deep=spanCache.get(pk);
     if(deep===undefined){const h=spans(idx,p[0],p[1]).find(([lo,hi])=>lo<cut&&hi>cut);deep=h?Math.min(cut-h[0],h[1]-cut):0;spanCache.set(pk,deep);}
     if(deep<1.72)continue;
-    const j=tryPoint(p,shape);
+    const j=tryPoint(p,shape,margin);
     if(j&&(!old||quality(j)>quality(old)))bins.set(key,j);
    }
   }
@@ -167,12 +278,54 @@ export function planJoints(buffer,axis,cut,clearance=.25,options={}){
     let best=null,bestScore=-Infinity;
     for(const j of pool){if(!joints.every(k=>spacing(j,k)))continue;
      const d=joints.length?Math.min(...joints.map(k=>dist(j,k))):target===1?long+short-Math.hypot(j.p[a]-center[0],j.p[b]-center[1]):Math.hypot(j.p[a]-center[0],j.p[b]-center[1]);
-     const score=(d+.1)*(.88+.12*Math.sqrt(quality(j)/maxQ));
+     const score=(d+.1)*(.62+.38*Math.sqrt(quality(j)/maxQ));
      if(score>bestScore){best=j;bestScore=score;}
     }
     if(!best)break;
     if(joints.length>=target){if(Math.min(...joints.map(j=>dist(best,j)))<=32)break;target=joints.length+1;}
     joints.push(best);
+   }
+   // Recenter every selected connector within its own neighborhood. The
+   // optimized variable is the minimum *remaining material* around the
+   // complete socket, not center-to-center distance to another connector.
+   // Preserve spreading by bounding displacement and keeping spacing.
+   for(let i=0;i<joints.length;i++){
+    const initial=joints[i],shape={type:initial.type,w:initial.w,h:initial.h},start=[initial.p[a],initial.p[b]],others=joints.filter((_,k)=>k!==i);
+    const nearest=others.length?Math.min(...others.map(j=>dist(j,initial))):Infinity;
+    const radius=Math.min(24,Math.max(8,Math.max(shape.w,shape.h)*2.8),nearest*.42);
+    const chord=[0,1].map(k=>{const n=[0,0];n[k]=1;return contour.ray(start,n)+contour.ray(start,n.map(v=>-v));});
+    const extent=Math.max(...chord);
+    // A small isolated solid feature (e.g. the end of a handle) should be
+    // centered, not merely moved far enough in from one side. On broad
+    // continuous surfaces, stop once a comfortable inset is reached.
+    const compact=Number.isFinite(extent)&&extent<=2*radius+Math.max(shape.w,shape.h)&&nearest>extent*1.1;
+    const goal=compact?Infinity:Math.max(5,Math.min(10,Math.max(shape.w,shape.h)*2.2));
+    const primary=margin=>Math.min(goal,margin);
+    const utility=(p,margin)=>primary(margin)+.025*reserveScore(contour,p,shape,clearance)-.0015*Math.hypot(p[0]-start[0],p[1]-start[1]);
+    let best=initial,highWater=primary(initial.margin),bestScore=utility(start,initial.margin);
+    const consider=p=>{
+     if(Math.hypot(p[0]-start[0],p[1]-start[1])>radius)return false;
+     const margin=socketMargin(contour,p,shape,clearance);
+     if(!Number.isFinite(margin)||margin<wallAllowance(shape)-1e-6||primary(margin)+.012<highWater)return false;
+     const trial={...best,margin,p:best.p.map((v,k)=>k===a?p[0]:k===b?p[1]:v)};
+     if(!others.every(k=>spacing(trial,k)))return false;
+     const score=utility(p,margin);
+     if(score<=bestScore+1e-6&&primary(margin)<=highWater+.012)return false;
+     const checked=tryPoint(p,shape,margin);
+     if(!checked||checked.depth+0.15<initial.depth*.9)return false;
+     best=checked;highWater=Math.max(highWater,primary(margin));bestScore=score;return true;
+    };
+    // Include exact opposing-boundary midpoints, then refine continuously
+    // with reducing search steps (down to ~0.02 mm).
+    for(const p of seeds.midpoints)consider(p);
+    for(let step=Math.min(4,radius/2);step>=.018;step/=2){
+     for(let pass=0;pass<12;pass++){
+      const p=[best.p[a],best.p[b]];let moved=false;
+      for(let k=0;k<8;k++){const angle=k*Math.PI/4;moved=consider([p[0]+Math.cos(angle)*step,p[1]+Math.sin(angle)*step])||moved;}
+      if(!moved)break;
+     }
+    }
+    joints[i]=best;
    }
    if(joints.length){
     let maxGap=0;for(const p of materialPoints){maxGap=Math.max(maxGap,Math.min(...joints.map(j=>Math.hypot(p[0]-j.p[a],p[1]-j.p[b]))));}

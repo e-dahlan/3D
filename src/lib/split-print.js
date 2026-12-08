@@ -63,7 +63,7 @@ export async function splitOversizedPlan(plan,bed,clearance=.25,log=()=>{},optio
    const buffer=await compile(pinCode,{},log);
    pins.push(...splitIndependentMesh({part:main.part,buffer,joiner:true}).map(m=>[m]));
    }
-   jointDetails.push({step:steps,axis,cut,mount,target:planned.target,coverage:planned.coverage,joints:joints.map(({type,w,h,depth,uv})=>({type,w,h,depth,uv}))});
+   jointDetails.push({step:steps,axis,cut,mount,target:planned.target,coverage:planned.coverage,joints:joints.map(({type,w,h,depth,uv,margin})=>({type,w,h,depth,uv,margin}))});
   }
   for(const half of halves)await trim(half);
  }
