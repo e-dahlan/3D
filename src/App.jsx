@@ -1,3 +1,5 @@
+import OfflineControl from './OfflineControl.jsx';
+import {bedPreview} from './lib/bed-preview.js';
 import React,{useEffect,useMemo,useRef,useState,useCallback} from 'react';
 import {Box,Boxes,Braces,ChevronDown,ChevronRight,Code2,Download,FileUp,Globe2,Grid2X2,Layers3,Maximize2,RotateCcw,Rotate3D,SlidersHorizontal,Sparkles,Terminal,CheckCircle2,AlertTriangle,LoaderCircle,Square,Type,X,Eye,EyeOff,Lock,PackageOpen,Settings2,PanelTop,Printer,ArrowLeft,Ruler,Camera} from 'lucide-react';
 import Viewport from './Viewport.jsx';
@@ -6,7 +8,7 @@ import {ProjectControls,ProjectsDialog,useProjectHistory,projectText} from './Pr
 import {makeProject,putProject,draftId} from './lib/projects.js';
 import SoftwarePreview from './SoftwarePreview.jsx';
 import Gallery,{readList,PhotoDialog,photosOf} from './Gallery.jsx';
-import ModelWorkshop from "./ModelWorkshop.jsx";
+const ModelWorkshop=React.lazy(()=>import('./ModelWorkshop.jsx'));
 import PrintTools from './PrintTools.jsx';
 import LabTools,{modelUsageNotes} from './LabTools.jsx';
 import {LAB_IDS,LAB_MECHANICAL,normalizeSecret,familyNodes,mapExportCredits,normalizeIllusionName} from './lib/lab-data.js';
@@ -81,8 +83,8 @@ function Control({p,value,change,t,lang,model}){
   if(p.type==='number')return <input className="number wide" type="number" aria-label={label} value={value} onChange={e=>{if(e.target.value!=='')change(+e.target.value)}}/>;
   return <input type="text" dir="auto" aria-label={label} value={value} maxLength={1000} onChange={e=>change(e.target.value)}/>;
 }
-export default function App(){
-  const [projectsOpen,setProjectsOpen]=useState(false),[workshopVersion,setWorkshopVersion]=useState(0),[restoredSplit,setRestoredSplit]=useState(null),[studioSession,setStudioSession]=useState(0);
+export default function App({initialProjectsOpen=false}={}){
+  const [projectsOpen,setProjectsOpen]=useState(initialProjectsOpen),[workshopVersion,setWorkshopVersion]=useState(0),[restoredSplit,setRestoredSplit]=useState(null),[studioSession,setStudioSession]=useState(0);
   const [studioPhoto,setStudioPhoto]=useState(null),[sideTab,setSideTab]=useState('customize'),[workshopSeed,setWorkshopSeed]=useState(null);
   const [lang,setLang]=useState(()=>localStorage.getItem('formforge-lang')==='ar'?'ar':'en');
   const t=dict[lang];
@@ -96,7 +98,7 @@ export default function App(){
   const [collapsed,setCollapsed]=useState({}),[mode,setMode]=useState('auto'),[autoRender,setAutoRender]=useState(true),[status,setStatus]=useState('waiting'),[log,setLog]=useState([]),[err,setErr]=useState(''),[progress,setProgress]=useState(''),[exact,setExact]=useState(null),[renderKey,setRenderKey]=useState(''),[busy,setBusy]=useState(false),[toast,setToast]=useState(''),[showLog,setShowLog]=useState(false);
   const [printMode,setPrintMode]=useState(()=>initialSettings().printMode),[assemblyGap,setAssemblyGap]=useState(()=>initialSettings().fitClearance);
   const [copies,setCopies]=useState(()=>initialSettings().copies),[batchNames,setBatchNames]=useState(()=>initialSettings().names);
-  const [previewMode,setPreviewMode]=useState(()=>defaultPreviewMode(model,params)),[bedIndex,setBedIndex]=useState(0),[measure,setMeasure]=useState(false);
+  const [previewMode,setPreviewMode]=useState(()=>defaultPreviewMode(model,params)),[bedIndex,setBedIndex]=useState(-1),[measure,setMeasure]=useState(false);
   const [splitResult,setSplitResult]=useState(null),[splitBusy,setSplitBusy]=useState(false),[splitError,setSplitError]=useState(''),[joinClearance,setJoinClearance]=useState(.25),[imageBusy,setImageBusy]=useState(false);
   const splitWorker=useRef(null),splitTimer=useRef(null);
   const [wire,setWire]=useState(false),[rotate,setRotate]=useState(false),[reset,setReset]=useState(0),[view,setView]=useState({}),[dims,setDims]=useState(null),[colorsOverride,setColorsOverride]=useState(()=>initialSettings().colors),[visibility,setVisibility]=useState({}),[webglFail,setWebglFail]=useState(false);
@@ -143,9 +145,10 @@ export default function App(){
   const basePlan=useMemo(()=>currentExact?makePrintPlan(model,params,currentExact,{mode:effectivePrintMode,colors:colorMap,bed,copies:batchNames.length?1:copies}):[],[model,params,currentExact,effectivePrintMode,colorMap,bed,copies,batchNames]);
   const printPlan=splitResult?.base===basePlan?splitResult.groups:basePlan;
   const effectivePreview=(batchNames.length||copies>1||splitResult?.base===basePlan)?'beds':previewMode;
-  const previewExact=effectivePreview==='beds'?printPlan[Math.min(bedIndex,Math.max(0,printPlan.length-1))]||null:assembledExact;
+  const platePreview=useMemo(()=>effectivePreview==='beds'?bedPreview(printPlan,bed,bedIndex):null,[effectivePreview,printPlan,bed,bedIndex]);
+  const previewExact=effectivePreview==='beds'?platePreview?.meshes||null:assembledExact;
   const batchProject=batchNames.length>0||copies>1||splitResult?.base===basePlan;
-  const displayDims=effectivePreview==='beds'&&previewExact?meshDimensions(previewExact):originalDims;
+  const displayDims=effectivePreview==='beds'&&printPlan.length?(bedIndex<0?bed:meshDimensions(printPlan[Math.min(bedIndex,printPlan.length-1)])):originalDims;
   const onBed=currentExact?printPlan.length>0&&printPlan.every(g=>meshDimensions(g).every((n,i)=>n<=bed[i]+.01)):displayDims?fitsBed(displayDims,bed):null;
   const printPlateCount=printPlan.length;
   const latest=useRef(currentKey);latest.current=currentKey;
@@ -156,7 +159,7 @@ export default function App(){
   const totalTriangles=previewExact?.reduce((n,m)=>n+new DataView(m.buffer).getUint32(80,true),0)||0;
   const toastMessage=(msg)=>{setToast(msg);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToast(''),4200);};
   useEffect(()=>{if(webglFail&&previewMode==='exploded')setPreviewMode('assembled')},[webglFail,previewMode]);
-  useEffect(()=>{document.title='DAHLAN 3D | '+(lang==='ar'?'مكتبة التصاميم':'Model Studio');document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';localStorage.setItem('formforge-lang',lang);},[lang]);
+  useEffect(()=>{document.title=(page==='studio'?(displayTitle(selected,lang)||'Model'):page==='tools'?(lang==='ar'?'أدوات الطباعة ثلاثية الأبعاد':'3D Print Tools'):(lang==='ar'?'مكتبة التصاميم':'Model Library'))+' | DAHLAN 3D';document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';localStorage.setItem('formforge-lang',lang);},[lang,page,model]);
   useEffect(()=>{localStorage.setItem('dahlan-printer',JSON.stringify(printer));localStorage.setItem('dahlan-custom-bed',JSON.stringify(customBed));},[printer,customBed]);
   useEffect(()=>{const route=()=>{const next=routeFromHash();if(next){const pending=pendingVariant.current;pendingVariant.current=null;changeModel(next.id,next.preset,pending?.id===next.id?pending.settings:next.settings);if(pending?.project){setRestoredSplit(pending.project.split||null);setJoinClearance(pending.project.joinClearance??.25)}setStudioSession(n=>n+1);setPage('studio');}else setPage(outsidePage());window.scrollTo(0,0);};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
   useEffect(()=>{if(page==='studio'){try{localStorage.setItem('dahlan-recent-models',JSON.stringify(recentModels(readList('dahlan-recent-models'),model)))}catch{}}},[page,model]);
@@ -202,7 +205,7 @@ export default function App(){
     const nextSource=samples[next]||'';
     const clean=cleanSettings(nextSource,settings||{});
     const nextParams={...(preset?applyAddressPreset(defaults(nextSource),preset.style):defaults(nextSource)),...(next==='lab_sweep'?migrateSweepParams(clean.params,clean.colors):clean.params)};
-    setRestoredSplit(null);setSplitResult(null);setSideTab('customize');setModel(next);setSource(nextSource);setParams(nextParams);setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setAssemblyGap(clean.fitClearance);setPreviewMode(defaultPreviewMode(next,nextParams));setBedIndex(0);setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
+    setRestoredSplit(null);setSplitResult(null);setSideTab('customize');setModel(next);setSource(nextSource);setParams(nextParams);setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setAssemblyGap(clean.fitClearance);setPreviewMode(defaultPreviewMode(next,nextParams));setBedIndex(-1);setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
   }
   async function exportModel(multi){
     if(!ready||busy||splitBusy||(!multi&&batchProject))return;setBusy(true);setErr('');
@@ -219,7 +222,8 @@ export default function App(){
     if(!ready||busy||splitBusy)return;
     setBusy(true);const key=currentKey;
     try{
-      let meshes=batchProject||effectivePrintMode==='separate'?printPlan[Math.min(bedIndex,printPlan.length-1)]:assembledExact;
+      let meshes=batchProject||effectivePrintMode==='separate'?(bedIndex<0?null:printPlan[Math.min(bedIndex,printPlan.length-1)]):assembledExact;
+      if((batchProject||effectivePrintMode==='separate')&&bedIndex<0){const b=stlFromPrintPlan(printPlan,bed);meshes=[{part:'source',buffer:b}];}
       if(!batchProject&&effectivePrintMode!=='separate'&&parts.length&&!LAB_MECHANICAL.has(model))meshes=await run(exportJob,['unified'],setProgress);
       if(latest.current!==key||!meshes?.length)return;
       if(model==='calligraphy_name'&&params.display_mode==='stand'&&!batchProject&&effectivePrintMode!=='separate')meshes=makePrintPlan(model,params,meshes,{mode:'ams',bed}).flat();
@@ -229,14 +233,14 @@ export default function App(){
       setWorkshopVersion(n=>n+1);setWorkshopSeed({buffer,name:(displayTitle(selected,lang)||model)+'.stl',triangles,size:buffer.byteLength,id:Date.now(),format:'binary',removed:0});openWorkshop();
     }catch(e){toastMessage(e.message||t.failed)}finally{setBusy(false)}
   }
-  const change=(name,value)=>{setRestoredSplit(null);if(model==='calligraphy_name'&&name==='display_mode'&&value==='stand'){setPreviewMode('beds');setBedIndex(0);}setParams(p=>name==='secret_word'?{...p,secret_word:value,wheel_turns:''}:name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:name==='battery_brand'?{...p,[name]:value,...({Makita:{rail_width:66,rail_length:70},DeWalt:{rail_width:62,rail_length:64},Milwaukee:{rail_width:68,rail_length:72}}[value]||{})}:name==='emirate'?{...p,[name]:value,accent_color:value==='AbuDhabi'?'#4C4C4E':'#0090D7',secondary_color:value==='AbuDhabi'?'#C32032':'#BA2C87'}:{...p,[name]:value});if(['egypt_category','emirate'].includes(name))setColorsOverride({});};
+  const change=(name,value)=>{setRestoredSplit(null);if(model==='calligraphy_name'&&name==='display_mode'&&value==='stand'){setPreviewMode('beds');setBedIndex(-1);}setParams(p=>name==='secret_word'?{...p,secret_word:value,wheel_turns:''}:name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:name==='battery_brand'?{...p,[name]:value,...({Makita:{rail_width:66,rail_length:70},DeWalt:{rail_width:62,rail_length:64},Milwaukee:{rail_width:68,rail_length:72}}[value]||{})}:name==='emirate'?{...p,[name]:value,accent_color:value==='AbuDhabi'?'#4C4C4E':'#0090D7',secondary_color:value==='AbuDhabi'?'#C32032':'#BA2C87'}:{...p,[name]:value});if(['egypt_category','emirate'].includes(name))setColorsOverride({});};
   // In linked-color modes the preview chips update the same shared main color.
   const changeSweepColor=(part,value)=>setParams(p=>({...p,[sweepColorField(part,p)]:value}));
   const chooseAddressStyle=style=>{
     if(params.address_style===style||!findAddressPreset(style))return;
     setParams(p=>applyAddressPreset(p,style));setColorsOverride({});setVisibility({});
   };
-  useEffect(()=>{if(splitWorker.current){splitWorker.current.terminate();splitWorker.current=null;}clearTimeout(splitTimer.current);setSplitBusy(false);setSplitResult(null);setSplitError('');setBedIndex(0);},[basePlan,joinClearance]);
+  useEffect(()=>{if(splitWorker.current){splitWorker.current.terminate();splitWorker.current=null;}clearTimeout(splitTimer.current);setSplitBusy(false);setSplitResult(null);setSplitError('');setBedIndex(-1);},[basePlan,joinClearance]);
   const currentSettings=()=>({params,colors:colorsOverride,names:batchNames,copies,printMode,fitClearance:assemblyGap});
   const savedCut=splitResult?.base===basePlan?splitResult:null;
   const studioSnapshot=useMemo(()=>({model,settings:currentSettings(),printer,customBed,joinClearance,split:savedCut?Object.fromEntries(Object.entries(savedCut).filter(([key])=>key!=='base')):restoredSplit}),[model,params,colorsOverride,batchNames,copies,printMode,assemblyGap,printer,customBed,joinClearance,savedCut,restoredSplit]);
@@ -245,7 +249,7 @@ export default function App(){
     setParams({...defaults(samples[s.model]||''),...(s.model==='lab_sweep'?migrateSweepParams(clean.params,clean.colors):clean.params)});setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setAssemblyGap(clean.fitClearance);setPrinter(s.printer);setCustomBed(s.customBed);setJoinClearance(s.joinClearance??.25);setSplitResult(null);setRestoredSplit(s.split||null);
   }
   const studioHistory=useProjectHistory(studioSnapshot,model+':'+studioSession,restoreSnapshot,{enabled:page==='studio',valid:page==='studio'&&!splitBusy,kind:'studio',name:displayTitle(selected,lang)||model,compare:(a,b)=>a.model===b.model&&a.split?.groups===b.split?.groups&&JSON.stringify(a.settings)===JSON.stringify(b.settings)&&a.printer===b.printer&&JSON.stringify(a.customBed)===JSON.stringify(b.customBed)&&a.joinClearance===b.joinClearance});
-  useEffect(()=>{if(restoredSplit&&ready&&basePlan.length){setSplitResult({...restoredSplit,base:basePlan});setPreviewMode('beds');setBedIndex(0);setRestoredSplit(null)}},[restoredSplit,ready,basePlan]);
+  useEffect(()=>{if(restoredSplit&&ready&&basePlan.length){setSplitResult({...restoredSplit,base:basePlan});setPreviewMode('beds');setBedIndex(-1);setRestoredSplit(null)}},[restoredSplit,ready,basePlan]);
   function openProject(p){
     const s=p.state;
     if(p.kind==='studio'&&!catalog.some(m=>m.id===s.model))throw Error('Unknown design');
@@ -275,13 +279,14 @@ export default function App(){
   };
   const saveDesign=()=>{document.querySelector('.studio-project-controls .project-actions button')?.click();setSideTab('customize');};
   const restoreDesign=()=>setProjectsOpen(true);
+  const shareModelPage=async()=>{const link=new URL(import.meta.env.BASE_URL+(lang==='en'?'en/':'')+'models/'+model+'/',location.href).href;try{await navigator.clipboard.writeText(link);toastMessage(t.linkCopied)}catch{window.prompt(lang==='ar'?'رابط النموذج':'Model link',link)}};
   const shareDesign=async()=>{const link=location.origin+location.pathname+settingsHash(model,currentSettings());try{await navigator.clipboard.writeText(link);toastMessage(t.linkCopied);}catch{window.prompt(t.shareDesign,link);}};
   const uploadImage=async file=>{if(!file)return;setImageBusy(true);try{const data=await imageGrid(file);setParams(p=>({...p,image_data:data}));toastMessage(t.imageReady);}catch{toastMessage(t.imageError);}finally{setImageBusy(false);}};
   const startSplit=()=>{
     if(!ready||onBed||splitBusy)return;setSplitBusy(true);setSplitError('');
     const worker=new Worker(new URL('./split.worker.js',import.meta.url),{type:'module'});splitWorker.current=worker;
     const finish=()=>{clearTimeout(splitTimer.current);worker.terminate();if(splitWorker.current===worker)splitWorker.current=null;setSplitBusy(false);};
-    worker.onmessage=e=>{if(splitWorker.current!==worker)return;const d=e.data;finish();if(d.type==='result'){setSplitResult({...d,base:basePlan});setPreviewMode('beds');setBedIndex(0);}else setSplitError(d.message);};
+    worker.onmessage=e=>{if(splitWorker.current!==worker)return;const d=e.data;finish();if(d.type==='result'){setSplitResult({...d,base:basePlan});setPreviewMode('beds');setBedIndex(-1);}else setSplitError(d.message);};
     worker.onerror=e=>{if(splitWorker.current!==worker)return;finish();setSplitError(e.message||t.splitError);};
     splitTimer.current=setTimeout(()=>{if(splitWorker.current!==worker)return;finish();setSplitError(t.splitError);},180000);
     worker.postMessage({plan:basePlan,bed,clearance:joinClearance});
@@ -303,12 +308,12 @@ export default function App(){
       {page==='studio'&&<div className={'status '+displayStatus}>{statusIcon}<span>{statusLabel}</span></div>}
       <button className="language" onClick={()=>{setLang(l=>l==='en'?'ar':'en');setToast('');}}><Globe2 size={18}/><span>{t.lang}</span></button>
     </header>
-    {page==='gallery'?<Gallery lang={lang} t={t} onOpen={openModel}/>:page==='tools'?<ModelWorkshop key={workshopVersion} onProjects={()=>setProjectsOpen(true)} lang={lang} printer={printer} setPrinter={setPrinter} customBed={customBed} setCustomBed={setCustomBed} seed={workshopSeed}/>:<main className="workspace">
+    {page==='gallery'?<><Gallery lang={lang} t={t} onOpen={openModel}/><OfflineControl lang={lang}/></>:page==='tools'?<React.Suspense fallback={<main className="route-loader"><LoaderCircle className="spin" size={28}/>{lang==='ar'?'جاري تحميل أدوات الطباعة…':'Loading print tools…'}</main>}><ModelWorkshop key={workshopVersion} onProjects={()=>setProjectsOpen(true)} lang={lang} printer={printer} setPrinter={setPrinter} customBed={customBed} setCustomBed={setCustomBed} seed={workshopSeed}/></React.Suspense>:<main className="workspace">
       <section className="left-panel">
         <div className="workspace-intro">
           <div className="intro-title">
             <div className="breadcrumb"><button className="breadcrumb-link" onClick={()=>{try{sessionStorage.removeItem('dahlan-library-view')}catch{};openGallery()}}>{t.libraryFolders}</button>{currentFolder&&<><ChevronRight size={12}/><button className="breadcrumb-link" onClick={()=>{try{sessionStorage.setItem('dahlan-library-view',JSON.stringify({version:2,query:'',section:currentFolder.id,scope:'folders'}))}catch{};openGallery()}}>{currentFolder[lang]}</button></>}</div>
-            <div className="model-title-row"><h1>{currentTitle}</h1>{selected?.actionPhoto&&<button className="tool studio-photo-tool" type="button" title={t.actionImage} aria-label={t.actionImage} onClick={()=>setStudioPhoto({model:usageModel,angle:photosOf(usageModel).indexOf(usageModel.actionPhoto),params})}><Camera size={16}/></button>}</div>
+            <div className="model-title-row"><h1>{currentTitle}</h1><a className="tool studio-photo-tool" title={lang==='ar'?'صفحة النموذج':'Model page'} aria-label={lang==='ar'?'صفحة النموذج':'Model page'} href={new URL(import.meta.env.BASE_URL+(lang==='en'?'en/':'')+'models/'+model+'/',location.href).href}><Box size={16}/></a>{selected?.actionPhoto&&<button className="tool studio-photo-tool" type="button" title={t.actionImage} aria-label={t.actionImage} onClick={()=>setStudioPhoto({model:usageModel,angle:photosOf(usageModel).indexOf(usageModel.actionPhoto),params})}><Camera size={16}/></button>}</div>
           </div>
           <div className="printer-bar">
             <Printer size={17} aria-hidden="true"/>
@@ -319,16 +324,16 @@ export default function App(){
         </div>
         <div className="viewport-panel">
           <div className="viewport-header studio-viewport-toolbar">
-            <div className="view-mode-controls"><div className="preview-tabs">{[['assembled',t.previewAssembly],['exploded',t.previewExploded],['beds',t.previewBeds]].map(([id,label])=><button key={id} disabled={!currentExact||(webglFail&&id==='exploded')||(batchProject&&id!=='beds')} className={effectivePreview===id?'active':''} aria-pressed={effectivePreview===id} onClick={()=>{setPreviewMode(id);setBedIndex(0);if(id==='beds')setView({type:'bed'});}}>{label}</button>)}</div>{effectivePreview==='beds'&&printPlan.length>0&&<select aria-label={t.previewBeds} value={Math.min(bedIndex,printPlan.length-1)} onChange={e=>{setBedIndex(+e.target.value);}}>{printPlan.map((g,i)=><option key={i} value={i}>{t.bedNumber} {i+1} / {printPlan.length}</option>)}</select>}</div>
+            <div className="view-mode-controls"><div className="preview-tabs">{[['assembled',t.previewAssembly],['exploded',t.previewExploded],['beds',t.previewBeds]].map(([id,label])=><button key={id} disabled={!currentExact||(webglFail&&id==='exploded')||(batchProject&&id!=='beds')} className={effectivePreview===id?'active':''} aria-pressed={effectivePreview===id} onClick={()=>{setPreviewMode(id);setBedIndex(-1);if(id==='beds')setView({type:'bed'});}}>{label}</button>)}</div>{effectivePreview==='beds'&&printPlan.length>0&&<select aria-label={t.previewBeds} value={Math.min(bedIndex,printPlan.length-1)} onChange={e=>{setBedIndex(+e.target.value);setView({type:"bed"});}}><option value={-1}>{lang==='ar'?'جميع الأسرّة':'All beds'} ({printPlan.length})</option>{printPlan.map((g,i)=><option key={i} value={i}>{t.bedNumber} {i+1} / {printPlan.length}</option>)}</select>}</div>
             <div className="view-tools"><button aria-label={t.wire} title={t.wire} aria-pressed={wire} className={'tool '+(wire?'active':'')} onClick={()=>setWire(v=>!v)}><Grid2X2 size={17}/></button><button aria-label={t.rotate} title={t.rotate} aria-pressed={rotate} disabled={webglFail} className={'tool '+(rotate?'active':'')} onClick={()=>setRotate(v=>!v)}><Rotate3D size={17}/></button><button aria-label={t.resetCamera} title={t.resetCamera} onClick={()=>{setView({type:"iso"});setReset(n=>n+1)}} className="tool"><Maximize2 size={17}/></button><button className={'tool '+(measure?'active':'')} aria-pressed={measure} disabled={webglFail} title={t.measure} aria-label={t.measure} onClick={()=>setMeasure(v=>!v)}><Ruler size={16}/></button><select aria-label={t.cameraView} title={t.cameraView} value={view.type==='bed'?'iso':view.type||'iso'} onChange={e=>setView({type:e.target.value})}><option value="iso">{t.iso}</option><option value="top">{t.top}</option><option value="bottom">{t.bottom}</option><option value="front">{model==='lab_illusion'?(lang==='ar'?'الاسم الأول':'First name'):t.front}</option><option value="side">{model==='lab_illusion'?(lang==='ar'?'الاسم الثاني':'Second name'):(lang==='ar'?'جانبي':'Side')}</option></select></div>
           </div>
           <div className="viewport-body">
-            {webglFail?<SoftwarePreview meshes={previewExact||[]} colors={colorMap} visibility={visibility} exploded={effectivePreview==='exploded'&&!webglFail} view={view} wire={wire} bed={bed} lang={lang}/>:<Viewport key={model==='lab_illusion'?'illusion':'studio'} model={previewKind} modelId={model} params={params} exact={previewExact} visibility={visibility} exploded={effectivePreview==='exploded'} measures={measure&&effectivePreview!=='exploded'} bed={bed} colors={colorMap} wire={wire} rotate={rotate} reset={reset} view={view} onDimensions={setDims} onError={()=>setWebglFail(true)}/>}
+            {webglFail?<SoftwarePreview plates={platePreview?.plates} onPlateSelect={i=>{setBedIndex(i);setView({type:"bed"})}} bedLabel={t.bedNumber} meshes={previewExact||[]} colors={colorMap} visibility={visibility} exploded={effectivePreview==='exploded'&&!webglFail} view={view} wire={wire} bed={bed} lang={lang}/>:<Viewport plates={platePreview?.plates} onPlateSelect={i=>{setBedIndex(i);setView({type:"bed"})}} bedLabel={t.bedNumber} key={model==='lab_illusion'?'illusion':'studio'} model={previewKind} modelId={model} params={params} exact={previewExact} visibility={visibility} exploded={effectivePreview==='exploded'} measures={measure&&effectivePreview!=='exploded'&&!(platePreview?.plates.length>1)} bed={bed} colors={colorMap} wire={wire} rotate={rotate} reset={reset} view={view} onDimensions={setDims} onError={()=>setWebglFail(true)}/>}
             {!currentExact&&(previewKind==='custom'||webglFail)&&<div className="center-notice"><Box size={34}/>{!addressValid?(isLab?t.labInvalid:isRegionalPlate(model)?t.regionalInvalid:t.invalid):status==='loading'?t.loading:isReadyModel?t.loading:t.modelPending}</div>}
             {status==='error'&&<div className="render-error"><AlertTriangle size={16}/>{t.error} · {t.renderRetry}</div>}
           </div>
           <div className="part-picker"><span>{t.previewColors}</span><div className="part-list">{(currentExact?[...new Set(currentExact.map(m=>m.part))]:renderParts).map((part,i)=><div className="part-chip" key={part}><label title={t.partColor}><input type="color" aria-label={t.partColor+' '+partLabel(part)} value={colorMap[part]} onChange={e=>model==='lab_sweep'?changeSweepColor(part,e.target.value):setColorsOverride(c=>({...c,[part]:e.target.value}))}/></label><span>{partLabel(part)}</span>{currentExact&&<button aria-label={visibility[part]===false?t.on:t.off} title={t.viewParts} onClick={()=>setVisibility(v=>({...v,[part]:v[part]===false}))}>{visibility[part]===false?<EyeOff size={13}/>:<Eye size={13}/>}</button>}</div>)}</div></div>
-          <div className="viewport-footer"><div className="measurement"><Box size={15}/><span>{t.dimensions}</span><strong dir="ltr">{displayDims?displayDims.map(x=>x.toFixed(1)).join(' × ')+' mm':'—'}</strong></div><div className="footer-end"><span>{currentExact?totalTriangles.toLocaleString(lang):'—'} {t.triangles}</span>{onBed!==null&&<span className={'fit-status '+(onBed?'fits':'oversize')}>{onBed?<CheckCircle2 size={14}/>:<AlertTriangle size={14}/>} {onBed?t.fitsBed:t.exceedsBed}</span>}</div></div>
+          <div className="viewport-footer"><div className="measurement"><Box size={15}/><span>{effectivePreview==='beds'&&bedIndex<0?(lang==='ar'?'مقاس كل سرير':'Bed size'):t.dimensions}</span><strong dir="ltr">{displayDims?displayDims.map(x=>x.toFixed(1)).join(' × ')+' mm':'—'}</strong></div><div className="footer-end"><span>{currentExact?totalTriangles.toLocaleString(lang):'—'} {t.triangles}</span>{onBed!==null&&<span className={'fit-status '+(onBed?'fits':'oversize')}>{onBed?<CheckCircle2 size={14}/>:<AlertTriangle size={14}/>} {onBed?t.fitsBed:t.exceedsBed}</span>}</div></div>
         </div>
       </section>
       <aside className="sidebar">
@@ -338,7 +343,7 @@ export default function App(){
             <button className={sideTab==='print'?'selected':''} type="button" aria-pressed={sideTab==='print'} onClick={()=>setSideTab('print')}><Download size={16}/>{t.printTab}</button>
           </div>
           {!isReadyModel&&<div className="studio-side-actions">
-            <button className="tool reset" title={t.resetParams} aria-label={t.resetParams} onClick={()=>{const restored=defaults(source);setParams(restored);if(defaultPreviewMode(model,restored)==='beds'){setPreviewMode('beds');setBedIndex(0);}setColorsOverride({});}}><RotateCcw size={16}/></button>
+            <button className="tool reset" title={t.resetParams} aria-label={t.resetParams} onClick={()=>{const restored=defaults(source);setParams(restored);if(defaultPreviewMode(model,restored)==='beds'){setPreviewMode('beds');setBedIndex(-1);}setColorsOverride({});}}><RotateCcw size={16}/></button>
             <button className={'tool render-quick '+(status==='loading'?'active':'')} title={status==='loading'?t.cancel:t.render} aria-label={status==='loading'?t.cancel:t.render} disabled={!addressValid} onClick={status==='loading'?()=>{stopJob(job);setStatus('idle');}:render}>{status==='loading'?<Square size={14}/>:<Sparkles size={16}/>}</button>
           </div>}
         </div>
@@ -397,7 +402,7 @@ export default function App(){
           <small className="transfer-note">{batchProject||effectivePrintMode==='separate'?(lang==='ar'?'يتم إرسال سرير الطباعة المحدد فقط.':'Transfers the selected print plate only.'):(lang==='ar'?'إرسال المجسم الحالي مباشرة دون تنزيل أو رفع. الألوان تصبح شبكة هندسية واحدة.':'Transfer the current mesh directly, without downloading or uploading. Colors become a single mesh.')}</small>
           {batchProject&&<p className="notice">{t.batchOnly3MF}</p>}<details className="model-info export-help"><summary>{t.exportHelp}<ChevronDown size={15}/></summary><div><p>{LAB_MECHANICAL.has(model)?t.labSingleSub:t.singleSub}</p><p>{t.compatHint}</p></div></details>
         </section>
-          <PrintTools t={t} lang={lang} plan={printPlan} ready={ready} onBed={onBed} copies={copies} setCopies={v=>{setBatchNames([]);setCopies(v);}} names={batchNames} setNames={v=>{setCopies(1);setBatchNames(v);}} nameField={nameField} onSave={saveDesign} onRestore={restoreDesign} onShare={shareDesign} split={splitResult?.base===basePlan?splitResult:null} onSplit={LAB_MECHANICAL.has(model)&&model!=='lab_family'?undefined:startSplit} onUndo={()=>setSplitResult(null)} splitBusy={splitBusy} splitError={splitError} clearance={joinClearance} setClearance={setJoinClearance}/>
+          <PrintTools t={t} lang={lang} plan={printPlan} ready={ready} onBed={onBed} copies={copies} setCopies={v=>{setBatchNames([]);setCopies(v);}} names={batchNames} setNames={v=>{setCopies(1);setBatchNames(v);}} nameField={nameField} onSave={saveDesign} onRestore={restoreDesign} onShare={shareDesign} onShareModel={shareModelPage} split={splitResult?.base===basePlan?splitResult:null} onSplit={LAB_MECHANICAL.has(model)&&model!=='lab_family'?undefined:startSplit} onUndo={()=>setSplitResult(null)} splitBusy={splitBusy} splitError={splitError} clearance={joinClearance} setClearance={setJoinClearance}/>
         </div>
       </aside>
     </main>}

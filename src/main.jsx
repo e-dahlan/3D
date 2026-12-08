@@ -1,5 +1,19 @@
-import React from 'react';
+import React,{useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import App from './App.jsx';
+import {Box,Boxes,Settings2,PackageOpen,Globe2,LoaderCircle} from 'lucide-react';
+import Gallery from './Gallery.jsx';
+import {dict} from './i18n.js';
+import {settingsHash} from './lib/design-settings.js';
 import './style.css';
-createRoot(document.getElementById('root')).render(<App/>);
+import OfflineControl from './OfflineControl.jsx';
+const App=React.lazy(()=>import('./App.jsx'));
+const needsWorkspace=()=>location.hash==='#/tools'||/^#\/model\//.test(location.hash);
+const openModel=(id,params)=>{const colors=params&&id==='monogram'?{English_Initial:params.base_color,Arabic_Name:params.text_color,SnapFit_Initial:params.base_color,SnapFit_Name:params.text_color}:params&&id==='topper'?{Backing_Stick:params.base_color,Front_Text:params.text_color}:{};location.hash=params?settingsHash(id,{params,colors,names:[],copies:1,printMode:'ams'}):'/model/'+id;};
+function LibraryEntry(){
+ const [workspace,setWorkspace]=useState(needsWorkspace),[projects,setProjects]=useState(false),[lang,setLang]=useState(()=>localStorage.getItem('formforge-lang')==='ar'?'ar':'en');
+ useEffect(()=>{const change=()=>{if(needsWorkspace())setWorkspace(true)};window.addEventListener('hashchange',change);change();return()=>window.removeEventListener('hashchange',change)},[]);
+ useEffect(()=>{if(workspace)return;document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.title=(lang==='ar'?'مكتبة التصاميم':'Model Library')+' | DAHLAN 3D';localStorage.setItem('formforge-lang',lang)},[lang,workspace]);
+ const t=dict[lang];
+ return workspace?<React.Suspense fallback={<div className="route-loader"><LoaderCircle className="spin" size={30}/>{lang==='ar'?'جاري تحميل المحرّر…':'Loading editor…'}</div>}><App initialProjectsOpen={projects}/></React.Suspense>:<div className="app-shell gallery-shell"><header className="navbar"><button className="brand brand-home" onClick={()=>{location.hash='/';window.scrollTo(0,0)}} aria-label={t.model}><div className="logo"><Box size={25} strokeWidth={2.1}/><span/></div><div><div className="brand-name">{t.brand}<span>.</span></div></div></button><span className="nav-divider"/><button className="nav-button library-nav active" onClick={()=>{location.hash='/';window.scrollTo(0,0)}} aria-label={t.model}><Boxes size={18}/><span>{t.model}</span></button><button className="nav-button workshop-nav" onClick={()=>location.hash='/tools'} aria-label={t.workshopNav}><Settings2 size={17}/><span>{t.workshopNav}</span></button><button className="nav-button projects-nav" onClick={()=>{setProjects(true);setWorkspace(true)}}><PackageOpen size={18}/><span>{lang==='ar'?'مشاريعي':'My projects'}</span></button><div className="grow"/><button className="language" onClick={()=>setLang(l=>l==='ar'?'en':'ar')}><Globe2 size={18}/><span>{t.lang}</span></button></header><Gallery lang={lang} t={t} onOpen={openModel}/><OfflineControl lang={lang}/></div>;
+}
+createRoot(document.getElementById('root')).render(<LibraryEntry/>);

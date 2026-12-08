@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {meshFrom,dispose} from './lib/mesh.js';
 import {procedural} from './lib/preview.js';
-export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false}){
+export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,bedLabel="Bed",onPlateSelect}){
   const host=useRef(),state=useRef(),callback=useRef(onDimensions);callback.current=onDimensions;
   const cameraDirection=useRef([1,-1,1.18]);cameraDirection.current=['parking','desk_sign'].includes(modelId)?[.30,1,.75]:[1,-1,1.18];
-  const activeView=useRef(view);activeView.current=view;
-  const directionFor=type=>type==='top'?[0,-.0001,1]:type==='bottom'?[0,-.0001,-1]:type==='front'?(modelId==='lab_illusion'?[-1,-1,.0001]:[0,['parking','desk_sign'].includes(modelId)?1:-1,.001]):type==='side'?(modelId==='lab_illusion'?[1,-1,.0001]:[1,0,.0001]):cameraDirection.current;
+  const activeView=useRef(view);activeView.current=view;const platePick=useRef();platePick.current={plates,bed,onPlateSelect};
+  const directionFor=type=>type==='back'?[0,1,.001]:type==='left'?[-1,0,.001]:type==='top'?[0,-.0001,1]:type==='bottom'?[0,-.0001,-1]:type==='front'?(modelId==='lab_illusion'?[-1,-1,.0001]:[0,['parking','desk_sign'].includes(modelId)?1:-1,.001]):type==='side'?(modelId==='lab_illusion'?[1,-1,.0001]:[1,0,.0001]):cameraDirection.current;
   const activeDirection=useRef(directionFor);activeDirection.current=directionFor;
   const [error,setError]=useState(false);
   useEffect(()=>{
@@ -21,6 +21,11 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     let aspect=1,orthoHeight=100;
     const updateFrustum=()=>{if(orthographic){camera.left=-orthoHeight*aspect/2;camera.right=orthoHeight*aspect/2;camera.top=orthoHeight/2;camera.bottom=-orthoHeight/2;}else camera.aspect=aspect;camera.updateProjectionMatrix();};
     const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=uploaded?.001:10;controls.maxDistance=uploaded?1e12:12000;controls.maxPolarAngle=Math.PI-.0001;controls.autoRotateSpeed=1.1;
+    // A short click (not an orbit drag) on any visible bed selects it.
+    let down=null;
+    const pickDown=e=>{if(e.button===0)down=[e.clientX,e.clientY]};
+    const pickUp=e=>{const opts=platePick.current,p=down;down=null;if(!p||Math.hypot(e.clientX-p[0],e.clientY-p[1])>5||!opts?.onPlateSelect||!(opts.plates?.length>1)||camera.position.z<0)return;const r=renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)),camera);const hit=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),0),new THREE.Vector3());if(hit){const plate=opts.plates.find(b=>Math.abs(hit.x-b.center[0])<=opts.bed[0]/2&&Math.abs(hit.y-b.center[1])<=opts.bed[1]/2);if(plate)opts.onPlateSelect(plate.index);}};
+    renderer.domElement.addEventListener('pointerdown',pickDown);renderer.domElement.addEventListener('pointerup',pickUp);
     scene.add(new THREE.HemisphereLight(0xeaf1ff,0x4c4b43,2.3));
     for(const [pos,intensity,color] of [[[90,-80,130],3.5,0xffedd7],[[-60,80,100],1.8,0x92b8ff],[[0,110,120],1.4,0xffffff]]){const l=new THREE.DirectionalLight(color,intensity);l.position.set(...pos);scene.add(l);}
     // A little fill from below keeps bottom faces readable when inspecting a print.
@@ -33,7 +38,12 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       if(wholeBed||box.isEmpty())box.union(new THREE.Box3().setFromObject(platform));
       const center=box.isEmpty()?new THREE.Vector3():box.getCenter(new THREE.Vector3());
       const size=box.isEmpty()?new THREE.Vector3(80,80,40):box.getSize(new THREE.Vector3());
-      const d=Math.max(size.length(),uploaded?.001:24)*1.65/Math.min(1,aspect);
+      let d=Math.max(size.length(),uploaded?.001:24)*1.65/Math.min(1,aspect);
+      if(wholeBed&&!box.isEmpty()){
+        const dir=new THREE.Vector3(...direction).normalize(),right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,0,1),dir).normalize(),up=new THREE.Vector3().crossVectors(dir,right),tan=Math.tan(39*Math.PI/360);
+        let needed=0;for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){const p=new THREE.Vector3(x,y,z).sub(center);needed=Math.max(needed,p.dot(dir)+Math.max(Math.abs(p.dot(right))/(tan*aspect),Math.abs(p.dot(up))/tan));}
+        d=Math.max(24,needed*1.13);
+      }
       if(orthographic){orthoHeight=Math.max(size.length(),24)*1.12/Math.min(1,aspect);camera.zoom=1;updateFrustum();}
       controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(...direction).normalize().multiplyScalar(d));camera.near=Math.max(uploaded?1e-7:.03,d/3000);if(uploaded){camera.far=Math.max(15000,d*100,Math.max(...bed)*10);controls.maxDistance=camera.far*.8;}camera.updateProjectionMatrix();controls.update();
     };
@@ -44,14 +54,15 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       // The build plate is a guide, not an occluding object. Keep it visible
       // from above; hide both its surface and grid when the camera is underneath.
       const above=camera.position.z>=-.18;
-      platform.visible=above;axes.visible=above;
+      platform.visible=above;axes.visible=above&&!state.current?.multiplePlates;
       renderer.render(scene,camera);};draw();
-    return()=>{cancelAnimationFrame(frame);ro.disconnect();controls.dispose();group.children.forEach(dispose);platform.children.forEach(dispose);dimensionGroup.children.forEach(dispose);cutGroup.children.forEach(dispose);axes.geometry.dispose();axes.material.dispose();renderer.domElement.removeEventListener('webglcontextlost',lost);renderer.dispose();renderer.domElement.remove();state.current=null;};
+    return()=>{cancelAnimationFrame(frame);ro.disconnect();controls.dispose();group.children.forEach(dispose);platform.children.forEach(dispose);dimensionGroup.children.forEach(dispose);cutGroup.children.forEach(dispose);axes.geometry.dispose();axes.material.dispose();renderer.domElement.removeEventListener('webglcontextlost',lost);renderer.domElement.removeEventListener('pointerdown',pickDown);renderer.domElement.removeEventListener('pointerup',pickUp);renderer.dispose();renderer.domElement.remove();state.current=null;};
   },[]);
   useEffect(()=>{
     const s=state.current;if(!s)return;
     const [w,d]=bed,step=Math.max(10,Math.ceil(Math.max(w,d)/500)*10);
     s.platform.children.slice().forEach(m=>{s.platform.remove(m);dispose(m);});
+    for(const plate of plates||[{center:[0,0,0]}]){
     const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0x1d242e,side:THREE.FrontSide}));floor.position.z=-.18;s.platform.add(floor);
     const grid=[],border=[];
     for(let x=-w/2;x<=w/2;x+=step)grid.push(x,-d/2,-.10,x,d/2,-.10);
@@ -59,13 +70,16 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     const corners=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
     corners.forEach(([x,y],i)=>{const [a,b]=corners[(i+1)%4];border.push(x,y,-.08,a,b,-.08);});
     const lines=(points,color)=>new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3)),new THREE.LineBasicMaterial({color}));
-    s.platform.add(lines(grid,0x384655),lines(border,0x778ca5));s.axes.position.set(-w/2,-d/2,0);
+    const g=lines(grid,0x384655),b=lines(border,0x778ca5);s.platform.add(g,b);
+    for(const obj of [floor,g,b]){obj.position.x=plate.center[0];obj.position.y=plate.center[1];}
+    if(plates){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d');ctx.fillStyle='#242d3b';ctx.fillRect(0,0,256,64);ctx.font='bold 32px sans-serif';ctx.fillStyle='#dbe8f7';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(bedLabel+' '+(plate.index+1),128,32);const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),depthTest:false}));label.position.set(plate.center[0],plate.center[1]-d*.53,Math.max(.5,Math.min(w,d)*.015));label.scale.set(w*.31,w*.0775,1);s.platform.add(label);}
+    }s.multiplePlates=!!plates;s.axes.visible=!plates;s.axes.position.set(-w/2,-d/2,0);
     // Changing a printer or rebuilding the bed must not reset the user camera.
-  },[bed]);
+  },[bed,plates,bedLabel]);
   useEffect(()=>{
     const s=state.current;if(!s)return;
     s.group.position.set(0,0,0);s.group.children.slice().forEach(m=>{s.group.remove(m);dispose(m);});
-    const meshes=exact?exact.map(({part,buffer})=>meshFrom(buffer,part,colors[part]||'#a3adbf',uploaded)):procedural(model,params);
+    const meshes=exact?exact.map(({part,buffer,previewOffset})=>{const m=meshFrom(buffer,part,colors[part]||'#a3adbf',uploaded);if(previewOffset)m.position.set(...previewOffset);return m;}):procedural(model,params);
     meshes.forEach(m=>{m.material.wireframe=wire;m.visible=visibility[m.name]!==false;s.group.add(m);});
     if(exploded&&meshes.length>1){
       const b0=new THREE.Box3().setFromObject(s.group),c0=b0.getCenter(new THREE.Vector3()),size0=b0.getSize(new THREE.Vector3()),gap=Math.max(8,Math.min(28,size0.length()*.16));
@@ -73,25 +87,25 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     }
     const b=new THREE.Box3().setFromObject(s.group);
     callback.current(b.isEmpty()?null:b.getSize(new THREE.Vector3()).toArray());
-    if(!b.isEmpty()){const center=b.getCenter(new THREE.Vector3());s.group.position.set(-center.x,-center.y,-b.min.z);}
+    if(!plates&&!b.isEmpty()){const center=b.getCenter(new THREE.Vector3());s.group.position.set(-center.x,-center.y,-b.min.z);}
     // Fit once upon opening a different model, never during parameter edits,
     // temporary compilation gaps, color changes or print-bed selection.
     if(s.model!==modelId){s.model=modelId;s.fitted=false;s.lastSize=null;}
     if(meshes.length&&!b.isEmpty()){
       const size=b.getSize(new THREE.Vector3()).length();
-      if(!s.fitted){s.fit(activeDirection.current(activeView.current?.type),activeView.current?.type==='bed');s.fitted=true;}
+      if(!s.fitted){s.fit(activeDirection.current(activeView.current?.type),!!plates||activeView.current?.type==='bed');s.fitted=true;}
       else if(uploaded&&s.lastSize&&size>0&&activeView.current?.type!=='bed'&&(size/s.lastSize>1.15||size/s.lastSize<.87)){
         // Maintain the user's orbit direction; only reframe after size changes.
         const direction=s.camera.position.clone().sub(s.controls.target).normalize().toArray();s.fit(direction);
       }
       s.lastSize=size;
     }
-  },[model,modelId,params,exact,exploded]); // material changes use the lightweight effect below
+  },[model,modelId,params,exact,exploded,plates]); // material changes use the lightweight effect below
   useEffect(()=>{const s=state.current;if(!s)return;s.group.children.forEach(m=>{m.visible=visibility[m.name]!==false;m.material.wireframe=wire;if(!m.material.map&&colors[m.name])m.material.color.set(colors[m.name]);});s.controls.autoRotate=rotate;},[colors,wire,rotate,model,params,exact,visibility]);
   useEffect(()=>{
     const s=state.current;if(!s)return;const g=s.dimensionGroup;
     g.children.slice().forEach(m=>{g.remove(m);dispose(m);});
-    if(!measures||!exact)return;
+    if(!measures||!exact||plates?.length>1)return;
     const b=new THREE.Box3().setFromObject(s.group);if(b.isEmpty())return;const {min,max}=b,sz=b.getSize(new THREE.Vector3()),pad=Math.max(3,sz.length()*.035);
     const line=(points,color)=>{const m=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3)),new THREE.LineBasicMaterial({color,depthTest:false}));m.renderOrder=8;g.add(m);};
     const labels=[
@@ -120,7 +134,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     plane.position.copy(p);plane.renderOrder=3;g.add(plane);
     const border=new THREE.LineSegments(new THREE.EdgesGeometry(geom),new THREE.LineBasicMaterial({color:0xffb679,transparent:true,opacity:.95,depthTest:false}));border.rotation.copy(plane.rotation);border.position.copy(p);border.renderOrder=7;g.add(border);
   },[cutPlane?.axis,cutPlane?.fraction,exact,exploded]);
-  useEffect(()=>{state.current?.fit();},[reset]);
-  useEffect(()=>{if(view?.type){state.current?.fit(activeDirection.current(view.type),view.type==='bed');}},[view]);
+  useEffect(()=>{state.current?.fit(cameraDirection.current,!!plates);},[reset]);
+  useEffect(()=>{if(view?.type){state.current?.fit(activeDirection.current(view.type),!!plates||view.type==='bed');}},[view,plates?.map(p=>p.index).join(','),bed]);
   return <div className="canvas-host" ref={host}>{error&&<div className="webgl-error">WebGL unavailable</div>}</div>;
 }

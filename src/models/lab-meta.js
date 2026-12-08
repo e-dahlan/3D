@@ -1,0 +1,13 @@
+export const labModels=[
+ ['lab_cryptex','Arabic secret-word cryptex','صندوق الأسرار العربي','Working rotating letter wheels and a hidden compartment.','حلقات حروف تدور وقفل بكلمة سر وحجرة مخفية.'],
+ ['lab_shadow','Shadow projector','مجسم الظل السحري','Custom Arabic light projection with a fitted stencil and LED cradle.','لوحة إسقاط ضوئي بنص مخصص وحامل LED ومعاينة الظل.'],
+ ['lab_family','Expandable family tree','شجرة العائلة القابلة للتوسع','Generate relationships, detachable name plaques and connecting branches.','رتّب أفراد العائلة تلقائيًا مع لوحات أسماء وفروع قابلة للتركيب.'],
+ ['lab_heritage','Heritage house facade','واجهة البيت التراثية','Najdi, Hejazi and Asiri architectural-inspired wall reliefs.','واجهات مستوحاة من نجد والحجاز وعسير بألوان واسم مخصص.'],
+ ['lab_rose','Mechanical memory flower','وردة الذكريات الميكانيكية','Twist the cam to slide six petals and reveal a gift.','قرص حلزوني يفتح البتلات الست ويكشف حجرة الهدية.'],
+ ['lab_voice','Voice fingerprint','بصمة الصوت','Turn an actual audio recording into a waveform relief with optional QR.','حوّل تسجيلًا صوتيًا فعليًا إلى مجسم مع رمز QR اختياري.'],
+ ['lab_maze','Secret maze gift box','صندوق المتاهة السرّي','A personalized cylindrical maze with a moving follower and decoy paths.','متاهة أسطوانية بمسار مخصص وغطاء متحرك ومسارات خادعة.'],
+ ['lab_map','Memory location relief','مجسم مكان الذكريات','Real building footprints and elevation, with an editable caption.','مجسم لموقع جغرافي مع المباني والارتفاعات والنص المخصص.'],
+ ['lab_sweep','Swept name sculpture','منحوتة الاسم المنحنية','Lettering swept along a circular arc, with a contour base and independent line sizes.','حروف على قوس دائري وقاعدة تتبع النص وتحكم مستقل بحجم كل سطر.'],
+ ['lab_illusion','Two-view text illusion','منحوتة النص بوجهين','Dual-view sculpture reveals two English names from perpendicular angles.','منحوتة تكشف اسمين باللغة الإنجليزية من زاويتين متعامدتين.'],
+ ['lab_crazy','Rhythmic name art','فن الأسماء المرحة','Kinetic tapered letters with adjustable positions, thickness and named icons.','حروف متدرجة ومائلة بسماكات مختلفة وزخارف هندسية اختيارية.']
+].map(([id,en,ar,descEn,descAr])=>({id,en,ar,descEn,descAr,...(id==='lab_illusion'?{photoKinds:['anglePerspective','angleFront','angleSide'],photos:['lab_illusion','lab_illusion-2','lab_illusion-3'].map(n=>'thumbnails/'+n+'.webp')}:id==='lab_sweep'?{photoKinds:['anglePerspective','angleFront','angleAlternate','arabicExample'],photos:['lab_sweep','lab_sweep-2','lab_sweep-3','lab_sweep-arabic'].map(n=>'thumbnails/'+n+'.webp')}:id==='lab_crazy'?{photoKinds:['anglePerspective','angleFront','angleAlternate','arabicExample'],photos:['lab_crazy','lab_crazy-2','lab_crazy-3','lab_crazy-arabic'].map(n=>'thumbnails/'+n+'.webp')}:{} )}));

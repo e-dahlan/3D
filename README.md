@@ -406,3 +406,31 @@ and topology, and flags rendering/edge failures. It does not exhaustively test
 every parameter combination, mesh self-intersection, or physical print strength.
 In phase two all 60 models (180 audited cases) passed after changing vertical
 maze paths to stable planar-capsule extrusions instead of 3D convex hulls.
+
+### Advanced mesh tools and all-bed preview
+
+The print-bed view opens with all plates, numbered and arranged in a shared
+preview scene, including exact per-plate geometry transforms. Choose a plate
+from the selector or click a plate to focus it. Return to All beds to see the
+complete layout. These preview transforms never modify export coordinates.
+
+Print Tools → Mesh operations provides conservative approximate hollowing
+(preserves the original exterior; closed cavity, no drain hole), Boolean merge
+with an offset, independent solid separation (including nested cavities),
+automatic non-overlapping bed arrangement with 90° rotation, wall thickness
+sampling, text/image emboss or engraving on axis-aligned planar surfaces, and
+a labeled five-clearance calibration gauge. The geometry worker enforces mesh
+limits and closed meshes for solid operations. Review all results in the slicer.
+
+Print Cost → Project & quote supports multi-part/multi-filament costs, saved
+currency-specific operating and material price profiles, G-code and sliced 3MF
+estimate metadata, and a local printable quotation. All amounts use the selected
+currency without currency conversion. Length-derived mass uses the selected
+material density and diameter.
+
+The library uses a small initial bundle; the editor, workshop, geometry compiler
+and map load only when needed. Production builds generate bilingual static model
+and category information pages, canonical/Open Graph metadata and sitemap.
+The library footer offers an explicit offline download (including model
+generators, fonts and images). Maps require an internet connection; cached files
+may be evicted by the browser. Offline files are refreshed per release.

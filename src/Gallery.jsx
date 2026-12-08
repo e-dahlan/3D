@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {Box,Search,ArrowUpRight,ChevronRight,ChevronLeft,Expand,Images,X,Heart,ArrowDown,Folder,FolderOpen,CarFront,KeyRound,Armchair,House,Gift,Archive,CookingPot,Plug,Gamepad2,Lightbulb,Type,Stamp,Printer} from 'lucide-react';
-import {catalog} from './models/catalog.js';
+import {catalog} from './models/catalog-meta.js';
 import {buildLibrary,librarySections,resolveLibrarySection,filterLibrary,libraryId,variantLabel,sectionFor,normalizeFavorites,displayTitle} from './models/library.js';
 import {stylesFor,actionPhotoForPreset} from './models/visual-styles.js';
 const url=path=>{const u=new URL(import.meta.env.BASE_URL+path,location.href);if(path.startsWith('actions/'))u.searchParams.set('v','20261207-photo3');return u.href;};
@@ -47,7 +47,7 @@ function ModelCard({entry,lang,t,onOpen,onPreview,favorite,onFavorite,showFolder
      {variants.length>1?<div className="library-variants" aria-label={t.libraryChooseStyle}>
        {variants.map(v=><button key={v.key} className={'library-variant '+(active?.key===v.key?'selected':'')} type="button" onClick={()=>{setChoice(v.key)}} aria-pressed={active?.key===v.key} aria-label={v.label} title={v.label}><Photo path={v.photo} alt=""/><span>{v.label}</span></button>)}
      </div>:null}
-     <div className="card-copy">{showFolder&&sectionFor(entry.id)&&<span className="card-folder"><Folder size={12}/>{sectionFor(entry.id)[lang]}</span>}<button type="button" className="card-title" onClick={open}><h3>{entry[lang]}</h3></button><p>{entry[lang==='ar'?'descAr':'descEn']}</p><button type="button" className="card-action" onClick={open}><span>{entry.type==='ready'?t.viewModel:t.customize}</span><ChevronRight size={17}/></button></div>
+     <div className="card-copy">{showFolder&&sectionFor(entry.id)&&<span className="card-folder"><Folder size={12}/>{sectionFor(entry.id)[lang]}</span>}<button type="button" className="card-title" onClick={open}><h3>{entry[lang]}</h3></button><p>{entry[lang==='ar'?'descAr':'descEn']}</p><button type="button" className="card-action" onClick={open}><span>{entry.type==='ready'?t.viewModel:t.customize}</span><ChevronRight size={17}/></button><a className="catalog-info-link" href={new URL(import.meta.env.BASE_URL+(lang==='en'?'en/':'')+'models/'+(active?.id||entry.openId||entry.id)+'/',location.href).href}>{lang==='ar'?'صفحة النموذج':'Model page'}</a></div>
    </div>
  </article>;
 }
@@ -107,7 +107,7 @@ export default function Gallery({lang,t,onOpen}){
       </section>
       <section ref={resultsRef} id="catalog" className="catalog-section library-results folder-library">
         {foldersView?<div className="library-folder-grid">{categories.map(s=><FolderCard key={s.id} section={s} entries={library.filter(e=>e.section===s.id)} lang={lang} t={t} onClick={()=>selectSection(s.id)}/>)}</div>:<>
-          {currentSection&&<div className="folder-navigation"><div className="folder-breadcrumb"><button onClick={()=>selectScope('folders')}><FolderOpen size={16}/>{t.libraryFolders}</button><ChevronRight size={14}/><span>{currentSection[lang]}</span></div><select aria-label={t.librarySwitchFolder} value={section} onChange={e=>selectSection(e.target.value)}>{categories.map(s=><option key={s.id} value={s.id}>{s[lang]}</option>)}</select></div>}
+          {currentSection&&<div className="folder-navigation"><div className="folder-breadcrumb"><button onClick={()=>selectScope('folders')}><FolderOpen size={16}/>{t.libraryFolders}</button><ChevronRight size={14}/><span>{currentSection[lang]}</span><a className="catalog-info-link" href={new URL(import.meta.env.BASE_URL+(lang==='en'?'en/':'')+'categories/'+currentSection.id+'/',location.href).href}>{lang==='ar'?'رابط التصنيف':'Category page'}</a></div><select aria-label={t.librarySwitchFolder} value={section} onChange={e=>selectSection(e.target.value)}>{categories.map(s=><option key={s.id} value={s.id}>{s[lang]}</option>)}</select></div>}
           {searching&&currentSection&&<button className="text-action search-everywhere" onClick={()=>{setSection('all');setScope('folders')}}>{t.librarySearchAll}</button>}
           <div className="model-grid library-grid">{cards.slice(0,limit).map(renderCard)}</div>
           {!cards.length&&<div className="gallery-empty"><Box size={30}/><strong>{scope==='favorites'&&!searching?t.libraryNoFavorites:t.noResults}</strong><button className="nav-button" onClick={()=>selectScope('folders')}>{t.libraryFolders}</button></div>}

@@ -3,7 +3,7 @@ import {ChevronDown,Layers3,Scissors,Save,Share2,RefreshCw,AlertTriangle,CheckCi
 import {analyzePlan,estimateMaterial} from './lib/print-analysis.js';
 import {CurrencySelect} from './WorkshopCalculators.jsx';
 import {currencies,money} from './lib/workshop-calculators.js';
-export default function PrintTools({t,lang,plan,ready,onBed,copies,setCopies,names,setNames,nameField,onSave,onRestore,onShare,split,onSplit,onUndo,splitBusy,splitError,clearance,setClearance}){
+export default function PrintTools({t,lang,plan,ready,onBed,copies,setCopies,names,setNames,nameField,onSave,onRestore,onShare,onShareModel,split,onSplit,onUndo,splitBusy,splitError,clearance,setClearance}){
  const [draft,setDraft]=useState(names.join('\n')),[open,setOpen]=useState(false),[density,setDensity]=useState(1.24),[infill,setInfill]=useState(100),[price,setPrice]=useState(70),[currency,setCurrency]=useState(()=>{try{const c=localStorage.getItem('dahlan-print-currency');return currencies.includes(c)?c:'SAR'}catch{return 'SAR'}});
  useEffect(()=>{try{localStorage.setItem('dahlan-print-currency',currency)}catch{}},[currency]);
  useEffect(()=>setDraft(names.join('\n')),[names]);
@@ -27,7 +27,7 @@ export default function PrintTools({t,lang,plan,ready,onBed,copies,setCopies,nam
    {cost&&<div className="estimate-cards"><div><span>{t.estimatedWeight}</span><strong dir="ltr">{cost.grams.toFixed(1)} g</strong></div><div><span>{t.estimatedCost}</span><strong dir="ltr">{money(cost.cost,currency)}</strong></div></div>}
    <small>{t.checkHint} {t.priceEstimateNote}</small>
    <div className="tool-subhead"><Save size={15}/>{t.saveShare}</div>
-   <div className="tool-actions"><button className="nav-button" onClick={onSave}><Save size={14}/>{t.saveDesign}</button><button className="nav-button" onClick={onRestore}><RefreshCw size={14}/>{t.restoreDesign}</button><button className="nav-button" onClick={onShare}><Share2 size={14}/>{t.shareDesign}</button></div><small>{t.sharePrivate}</small>
+   <div className="tool-actions"><button className="nav-button" onClick={onSave}><Save size={14}/>{t.saveDesign}</button><button className="nav-button" onClick={onRestore}><RefreshCw size={14}/>{t.restoreDesign}</button><button className="nav-button" onClick={onShare}><Share2 size={14}/>{t.shareDesign}</button>{onShareModel&&<button className="nav-button" onClick={onShareModel}><Share2 size={14}/>{lang==='ar'?'رابط النموذج مع صورة':'Model link with image'}</button>}</div><small>{t.sharePrivate}</small>
   </div>}
  </section>;
 }

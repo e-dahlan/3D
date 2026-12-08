@@ -1,3 +1,4 @@
+import JobCosts from './JobCosts.jsx';
 import React,{useEffect,useState} from 'react';
 import {Calculator, Coins, Zap, Clock3, Weight, Ruler, CheckCircle2, AlertTriangle, RotateCcw, ArrowDownToLine} from 'lucide-react';
 import {currencies,materials,money,printCost,filamentSpool} from './lib/workshop-calculators.js';
@@ -18,13 +19,15 @@ export function CurrencySelect({lang,currency,setCurrency,label}){
  return <label>{label|| (lang==='ar'?'العملة':'Currency')}<select value={currency} onChange={e=>setCurrency(e.target.value)}>{currencies.map(c=><option key={c} value={c}>{c} · {names.of(c)}</option>)}</select></label>;
 }
 export default function WorkshopCalculators({lang,service,currency,setCurrency,modelGrams,cost,setCost,spool,setSpool}){
- const t=lang==='ar'?ar:en,[copied,setCopied]=useState(false);
+ const t=lang==='ar'?ar:en,[copied,setCopied]=useState(false),[multi,setMulti]=useState(!!cost.jobs?.length);
  useEffect(()=>{setCopied(false)},[cost,currency,service]);
  const change=(k,v)=>setCost(o=>({...o,[k]:v})),setS=(k,v)=>setSpool(o=>({...o,[k]:v}));
  const c=printCost(cost),s=filamentSpool(spool),m=v=>money(v,currency);
  const field=(k,min=0,max,step)=> <Field key={k} label={t[k==='grams'?'actual':k==='spoolPrice'?'spool':k]} value={cost[k]} onChange={v=>change(k,v)} min={min} max={max} step={step}/>;
  const spoolField=k=><Field key={k} label={t[k]} value={spool[k]} onChange={v=>setS(k,v)}/>;
- return <div className="workshop-calculator">
+ const tabs=service==='cost'?<div className="cost-mode-tabs preview-tabs"><button className={!multi?'active':''} onClick={()=>setMulti(false)}>{lang==='ar'?'حساب سريع':'Quick estimate'}</button><button className={multi?'active':''} onClick={()=>setMulti(true)}>{lang==='ar'?'مشروع وعرض سعر':'Project & quote'}</button></div>:null;
+ if(service==='cost'&&multi)return <>{tabs}<JobCosts lang={lang} currency={currency} setCurrency={setCurrency} cost={cost} setCost={setCost}/></>;
+ return <>{tabs}<div className="workshop-calculator">
   <section className="workshop-panel calculator-input">
    <div className="calculator-heading"><h2>{service==='cost'?<Calculator size={20}/>:<Weight size={20}/>} {t[service]}</h2><button className="tool" aria-label={t.reset} title={t.reset} onClick={()=>service==='cost'?setCost({...defaults}):setSpool({...spoolDefaults})}><RotateCcw size={17}/></button></div>
    <small>{service==='cost'?t.costSub:t.filamentSub}</small>
@@ -55,6 +58,6 @@ export default function WorkshopCalculators({lang,service,currency,setCurrency,m
     <div className="spool-meter" role="meter" aria-label={t.remaining} aria-valuemin={0} aria-valuemax={100} aria-valuenow={s.remaining?Math.min(100,+spool.required/s.remaining*100):0}><i style={{width:(s.remaining?Math.min(100,+spool.required/s.remaining*100):0)+'%'}} className={s.enough?'':'warn'}/></div>
    </>}
   </section>
- </div>
+ </div></>
 }
 export {defaults as defaultCost,spoolDefaults as defaultSpool};

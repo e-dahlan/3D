@@ -1,0 +1,23 @@
+const scope=new URL(self.registration.scope),url=p=>new URL(p,scope).href,allowed=new Set(FILES);
+const pathOf=request=>{const u=new URL(request.url);if(u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return null;let p=decodeURI(u.pathname.slice(scope.pathname.length));if(!p||p.endsWith('/'))p+='index.html';return allowed.has(p)?p:null;};
+self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(INITIAL.map(url));await self.skipWaiting();})());});
+self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('dahlan-offline-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})());});
+self.addEventListener('fetch',event=>{
+ if(event.request.method!=='GET')return;const path=pathOf(event.request);if(!path)return;
+ event.respondWith((async()=>{const cache=await caches.open(CACHE),key=url(path),navigation=event.request.mode==='navigate';
+  if(!navigation){const hit=await cache.match(key);if(hit)return hit;}
+  try{const response=await fetch(event.request);if(response.ok&&response.type!=='opaque')await cache.put(key,response.clone());return response;}catch(e){const hit=await cache.match(key);if(hit)return hit;throw e;}
+ })());
+});
+let working=null;
+self.addEventListener('message',event=>{
+ const port=event.ports[0];if(!port)return;
+ const send=x=>{try{port.postMessage(x)}catch{}};
+ if(event.data?.type==='STATUS'){event.waitUntil((async()=>{const cache=await caches.open(CACHE),ready=!!await cache.match(url('__offline-complete__'));send({type:'status',ready,total:FILES.length,bytes:BYTES});})());return;}
+ if(event.data?.type==='CACHE_ALL'){
+  if(working){send({type:'error',message:'download-in-progress'});return;}
+  working=(async()=>{const cache=await caches.open(CACHE);let done=0;for(let i=0;i<FILES.length;i+=8){await Promise.all(FILES.slice(i,i+8).map(async p=>{const key=url(p);if(!await cache.match(key)){const r=await fetch(key,{cache:'no-cache'});if(!r.ok)throw Error(p);await cache.put(key,r);}done++;}));send({type:'progress',done,total:FILES.length});}
+   await cache.put(url('__offline-complete__'),new Response(VERSION));send({type:'complete'});
+  })().catch(e=>send({type:'error',message:e.message})).finally(()=>{working=null});event.waitUntil(working);
+ }
+});

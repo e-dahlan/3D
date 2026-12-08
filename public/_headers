@@ -9,3 +9,11 @@
   Cache-Control: no-cache, max-age=0, must-revalidate
 /index.html
   Cache-Control: no-cache, max-age=0, must-revalidate
+/sw.js
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/models/*
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/categories/*
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/en/*
+  Cache-Control: no-cache, max-age=0, must-revalidate
