@@ -343,3 +343,22 @@ html[dir=rtl] .workshop-kicker{letter-spacing:0}
 .workshop-beds{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.workshop-beds button{display:flex;align-items:center;gap:9px;padding:10px;text-align:start;border:1px solid #3e4959;background:#222a36;border-radius:8px;color:#e5edf6}.workshop-beds button.active{border-color:#ff914e;background:#3a2a20}.workshop-beds button>span{width:11px;height:34px;border-radius:4px;flex:none}.workshop-beds strong,.workshop-beds small{display:block}.workshop-beds strong{font-size:11px;margin-bottom:5px}.workshop-beds small{font-size:10px;color:#acb9c8}
 .workshop-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.workshop-stats>div{padding:10px;border:1px solid #384554;background:#222b37;border-radius:7px}.workshop-stats small,.workshop-stats strong{display:block}.workshop-stats strong{font-size:15px;margin-top:6px;color:#f8e0cb;overflow-wrap:anywhere}
 @media(max-width:850px){.workshop-wrap{padding:19px 12px 40px}.workshop-grid{grid-template-columns:1fr}.workshop-hero{align-items:flex-start;flex-direction:column}.workshop-services button{padding:10px;flex-direction:column;align-items:flex-start;gap:7px}.workshop-services{gap:7px}.workshop-services strong{font-size:12px}.workshop-services small{font-size:10px}.workshop-service-icon{width:35px;height:35px}.workshop-canvas{height:470px}.workshop-nav{width:auto!important}.workshop-nav span{display:block!important;font-size:10px}.workshop-drop{padding:12px;gap:8px}.workshop-drop .nav-button{font-size:11px;padding:6px}.workshop-canvas .view-tools .nav-button{font-size:10px;padding:6px}.workshop-canvas .viewport-body{min-height:270px}}
+
+/* Name contents and physical orientation are independent choices. */
+.calligraphy-tools{margin:10px 0 12px;padding:13px;border:1px solid rgba(150,160,185,.19);border-radius:10px;background:rgba(125,135,160,.035);display:flex;flex-direction:column;gap:8px}
+.calligraphy-tools h3{font-size:13px;margin:0;font-weight:650}
+.calligraphy-tools p{font-size:11px;line-height:1.5;margin:0;opacity:.78}
+.calligraphy-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.calligraphy-choices.thickness{grid-template-columns:repeat(3,minmax(0,1fr))}
+.calligraphy-choices button,.calligraphy-adjust{padding:9px 5px;border:1px solid rgba(150,160,185,.26);border-radius:7px;background:transparent;color:inherit;font-size:12px;cursor:pointer;min-width:0}
+.calligraphy-choices button.selected{border-color:#e6a16f;background:rgba(230,161,111,.12);color:#eab68e;font-weight:650}
+.calligraphy-choices button small{display:block;font-size:10px;opacity:.75;margin-top:3px}
+.calligraphy-inspection{border:1px solid rgba(150,160,185,.17);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.calligraphy-inspection h3{display:flex;align-items:center;gap:6px}
+.calligraphy-inspection strong{font-size:12px}
+.calligraphy-inspection.good strong{color:#60c89b}
+.calligraphy-inspection.warn strong{color:#e8b275}
+.calligraphy-inspection dl{margin:0;display:grid;gap:5px;font-size:11px}
+.calligraphy-inspection dl div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.calligraphy-inspection dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
+.calligraphy-adjust{border-color:#e6a16f;color:#eab68e}

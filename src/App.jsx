@@ -25,7 +25,8 @@ import {isRegionalPlate,serialLimit,normalizePlateNumbers,normalizePlateCode,val
 import {dict} from './i18n.js';
 import {samples,catalog} from './models/catalog.js';
 import {familyFor,variantLabel,recentModels,sectionFor,displayTitle} from './models/library.js';
-import {stylesFor,styleMatches,actionPhotoForPreset} from './models/visual-styles.js';
+import CalligraphyTools from './CalligraphyTools.jsx';
+import {stylesFor,styleMatches,actionPhotoForPreset,applyCalligraphyPreset} from './models/visual-styles.js';
 import {nationalAddressPresets,findAddressPreset,applyAddressPreset} from './models/national-address-presets.js';
 const routeFromHash=()=>{
  const requested=location.hash.match(/^#\/model\/([a-zA-Z0-9_-]+)(?:\?|$)/)?.[1];
@@ -71,7 +72,7 @@ function Control({p,value,change,t,lang,model}){
   }
   if(p.type==='boolean')return <button className={'switch '+(value?'checked':'')} type="button" role="switch" aria-checked={!!value} aria-label={label} onClick={()=>change(!value)}><span/></button>;
   if(p.name==='wifi_password')return <input type="password" autoComplete="off" aria-label={label} value={value} onChange={e=>change(e.target.value)}/>;
-  if(p.type==='select')return <select aria-label={label} value={String(value)} onChange={e=>change(p.options.find(x=>String(x.value)===e.target.value)?.value)}>{p.options.map(o=><option key={String(o.value)} value={String(o.value)}>{(['crazy_icon','sweep_icon','sweep_direction','sweep_style','side_icon','crazy_style','part_to_generate','sweep_color_mode'].includes(p.name)?localized(o.label,lang):p.name==='egypt_category'?t['egyptCategory_'+o.value]:(model==='calligraphy_name'&&p.name==='display_mode'?t['calligraphy_'+o.value]:t[o.value]))||localized(o.label,lang)}</option>)}</select>;
+  if(p.type==='select')return <select aria-label={label} value={String(value)} onChange={e=>change(p.options.find(x=>String(x.value)===e.target.value)?.value)}>{p.options.map(o=><option key={String(o.value)} value={String(o.value)}>{(['crazy_icon','sweep_icon','sweep_direction','sweep_style','side_icon','crazy_style','part_to_generate','sweep_color_mode'].includes(p.name)?localized(o.label,lang):p.name==='egypt_category'?t['egyptCategory_'+o.value]:(model==='calligraphy_name'&&['display_mode','secondary_fit'].includes(p.name)?t['calligraphy_'+o.value]:t[o.value]))||localized(o.label,lang)}</option>)}</select>;
   if(p.type==='color')return <label className="color-field" title={label}><input aria-label={label} type="color" value={value} onChange={e=>change(e.target.value)}/><span dir="ltr">{value.toUpperCase()}</span></label>;
   if(p.type==='range')return <div className="range-line"><input aria-label={label} type="range" min={p.min} max={p.max} step={p.step} value={value} onChange={e=>change(+e.target.value)} style={{'--fill':((value-p.min)/(p.max-p.min)*100)+'%'}}/><input aria-label={label+' '+t.range} className="number" type="number" min={p.min} max={p.max} step={p.step} value={value} onChange={e=>{if(e.target.value!=='')change(clamp(+e.target.value,p.min,p.max));}}/>{(/(?:width|height|depth|diameter|thickness|radius|rise|clearance|length|slot|wall|size|hole)$/.test(p.name)&&!['grid_height','grid_x','grid_y'].includes(p.name)&&!(model==='calligraphy_name'&&['secondary_width','secondary_height'].includes(p.name)))&&<span className="unit">mm</span>}</div>;
   if(p.type==='number')return <input className="number wide" type="number" aria-label={label} value={value} onChange={e=>{if(e.target.value!=='')change(+e.target.value)}}/>;
@@ -101,7 +102,7 @@ export default function App(){
   const alternate=isAlternateAssembly(params.export_part);
   const renderParts=model==='calligraphy_name'&&(!params.show_second_name||!params.sub_text?.trim())?['part_1']:model==='lab_sweep'&&params.part_to_generate==='text_caps'?['caps']:model==='monogram'&&alternate?['SnapFit_Initial','SnapFit_Name']:parts.length&&!alternate?parts:['unified'];
   const partLabel=part=>model==='calligraphy_name'&&['part_1','part_2'].includes(part)?t['calligraphy_'+part]:part==='part_4'&&model==='uae_plate'?t.regionalSecondaryPart:part==='part_3'&&(model==='egypt_plate'||isRegionalPlate(model))?(isRegionalPlate(model)?t.regionalAccentPart:t.egyptStripPart):part==='part_2'&&['electronics','silica'].includes(model)?t.lid:t[part]||localized(parsed.find(p=>p.name==='export_part')?.options?.find(o=>o.value===part)?.label||titleCase(part),lang);
-  const sections=useMemo(()=>parsed.filter(p=>!p.hidden&&(model!=='calligraphy_name'||(params.display_mode==='stand'?!['height','base_thickness'].includes(p.name):!['stand_height','stand_thickness'].includes(p.name)))&&(model!=='calligraphy_name'||params.show_second_name||!['sub_text','secondary_font','text_height','secondary_width','secondary_height','secondary_x','secondary_y','secondary_tilt','secondary_boldness','support_margin','text_color'].includes(p.name))&&(model!=='lab_sweep'||sweepColorControlVisible(p.name,params))&&!(model==='national_address'&&p.name==='address_style')&&(
+  const sections=useMemo(()=>parsed.filter(p=>!p.hidden&&(model!=='calligraphy_name'||(p.name!=='display_mode'&&(params.display_mode==='stand'?!['height','base_thickness'].includes(p.name):!['stand_height','stand_thickness','auto_balance','foot_contact_width'].includes(p.name))))&&(model!=='calligraphy_name'||params.show_second_name||!['sub_text','secondary_font','text_height','secondary_width','secondary_height','secondary_x','secondary_y','secondary_tilt','secondary_boldness','secondary_fit','support_margin','text_color'].includes(p.name))&&(model!=='lab_sweep'||sweepColorControlVisible(p.name,params))&&!(model==='national_address'&&p.name==='address_style')&&(
       model!=='qr_sign'||(!['qr_text','wifi_ssid','wifi_password','wifi_security','contact_name','contact_phone'].includes(p.name)
       ||(params.qr_type==='link'&&p.name==='qr_text')||(params.qr_type==='wifi'&&p.name.startsWith('wifi_'))||(params.qr_type==='contact'&&p.name.startsWith('contact_')))
     )&&(model!=='battery'||p.name!=='custom_diameter'||params.battery_type==='custom')&&(model!=='egypt_plate'||(
@@ -225,15 +226,7 @@ export default function App(){
   };
   const chooseVisualStyle=p=>{
     if(model==='national_address'){chooseAddressStyle(p.params.address_style);return;}
-    if(model==='calligraphy_name'&&p.params.display_mode==='stand'){setPreviewMode('beds');setBedIndex(0);}
-    setParams(old=>{
-      if(model!=='calligraphy_name')return {...old,...p.params};
-      const preset={...p.params};
-      // Never replace a personalized name just because the display style changes.
-      if(!['أحمد','روح','إدريس'].includes(old.main_name))delete preset.main_name;
-      if(old.sub_text&&!['Ahmed','خالد'].includes(old.sub_text))delete preset.sub_text;
-      return {...old,...preset};
-    });if(Object.keys(p.params).some(k=>k.endsWith('_color')))setColorsOverride({});setVisibility({});
+    setParams(old=>model==='calligraphy_name'?applyCalligraphyPreset(old,p):{...old,...p.params});if(Object.keys(p.params).some(k=>k.endsWith('_color')))setColorsOverride({});setVisibility({});
   };
   const saveDesign=()=>{try{localStorage.setItem('dahlan-design:'+model,JSON.stringify(currentSettings()));toastMessage(t.saved);}catch{toastMessage(t.failed);}};
   const restoreDesign=()=>{const saved=readStorage('dahlan-design:'+model,null);if(!saved){toastMessage(t.noSaved);return;}changeModel(model,null,saved);toastMessage(t.restored);};
@@ -308,6 +301,7 @@ export default function App(){
               <div className="address-style-art"><img src={new URL(import.meta.env.BASE_URL+'thumbnails/'+p.id+'-2.webp',location.href).href} alt="" loading="lazy" decoding="async"/>{params.address_style===p.style&&<span className="address-style-check"><CheckCircle2 size={18}/></span>}</div><strong>{p[lang]}</strong>
             </button>)}</div>
           </section>}
+          {model==='calligraphy_name'&&<CalligraphyTools params={params} exact={currentExact} t={t} onChange={change} onApply={patch=>setParams(old=>({...old,...patch}))}/>}
           {model==='calligraphy_name'&&<p className='notice'>{params.display_mode==='stand'?t.calligraphyStandHint:t.calligraphyHint}</p>}
           {isLab&&<LabTools key={model} model={model} params={params} change={change} exact={currentExact} lang={lang}/>}
           {!labValid&&<p className='notice' role='alert'>{t.labInvalid}</p>}

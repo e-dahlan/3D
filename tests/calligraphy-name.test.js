@@ -8,7 +8,8 @@ import {assemblySource} from '../src/lib/assembly-fit.js';
 import {indexedMesh,bounds,makePrintPlan} from '../src/lib/three-mf.js';
 import {defaultPreviewMode} from '../src/lib/assembly-preview.js';
 import {namePreset} from '../src/models/name-studio.js';
-import {stylesFor,actionPhotoForPreset,styleMatches} from '../src/models/visual-styles.js';
+import {stylesFor,actionPhotoForPreset,styleMatches,applyCalligraphyPreset} from '../src/models/visual-styles.js';
+import {activeThickness,thicknessPresets,inspectCalligraphy,supportHull,supportMargin,stabilityAdjustment} from '../src/lib/calligraphy-inspection.js';
 const source=fs.readFileSync('src/models/calligraphy_name.scad','utf8'),base=defaults(source);
 const fonts=p=>Object.fromEntries(fontFilesForParams(p).map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')]));
 async function render(p,part='all',fit=false){
@@ -40,17 +41,28 @@ test('separate colors have matching insertion pockets with no positive-volume in
  const groups=makePrintPlan('calligraphy_name',{...base,...flat},[{part:'part_1',buffer:body},{part:'part_2',buffer:detail}],{mode:'separate',colors:{part_1:base.base_color,part_2:base.text_color},bed:[220,215,245]});
  assert.equal(groups.length,2);assert.ok(groups.every(g=>Math.abs(bounds(g).min[2])<.01));
 });
-test('the default and first gallery preset are upright, without replacing personalized text or colors',()=>{
+test('three name content styles are independent of standing or flat orientation',()=>{
  assert.equal(base.display_mode,'stand');
- const [upright,flat]=stylesFor('calligraphy_name');
- assert.equal(upright.key,'desktop-stand');
- assert.equal(upright.ar,'ستاند أسم عربي أنجليزي');
- assert.equal(upright.en,'Arabic–English Name Stand');
- assert.deepEqual(upright.params,{display_mode:'stand'});
- assert.ok(styleMatches(upright,{...base,main_name:'فاطمة',show_second_name:false}));
- assert.equal(flat.params.display_mode,'flat');
- assert.equal(actionPhotoForPreset('calligraphy_name',upright),'actions/calligraphy_name--desktop-stand.webp');
- assert.equal(actionPhotoForPreset('calligraphy_name',flat),'actions/calligraphy_name.webp');
+ const styles=stylesFor('calligraphy_name');
+ assert.deepEqual(styles.map(p=>p.key),['bilingual','arabic-pair','arabic-only']);
+ for(const mode of ['stand','flat'])for(const preset of styles){
+  assert.ok(!Object.hasOwn(preset.params,'display_mode'));
+  const p=applyCalligraphyPreset({...base,display_mode:mode,main_name:'فاطمة'},preset);
+  assert.equal(p.display_mode,mode);assert.equal(p.main_name,'فاطمة');
+  assert.deepEqual(styles.filter(s=>styleMatches(s,p)).map(s=>s.key),[preset.key]);
+ }
+ const single=applyCalligraphyPreset({...base,sub_text:'Mariam'},styles[2]);
+ assert.equal(single.sub_text,'Mariam');assert.equal(single.show_second_name,false);
+ assert.equal(applyCalligraphyPreset(single,styles[0]).sub_text,'Mariam');
+ assert.equal(actionPhotoForPreset('calligraphy_name',styles[0]),'actions/calligraphy_name.webp');
+});
+test('thickness presets and geometric support checks',()=>{
+ assert.equal(activeThickness(base),'balanced');
+ for(const [key,patch] of Object.entries(thicknessPresets))assert.equal(activeThickness({...base,...patch}),key);
+ assert.equal(activeThickness({...base,base_thickness:5}),null);
+ const hull=supportHull([[0,0],[10,0],[0,8],[10,8],[5,4]]);
+ assert.equal(hull.length,4);assert.equal(supportMargin(hull,[5,4]),4);assert.equal(supportMargin(hull,[12,4]),-2);
+ assert.ok(stabilityAdjustment({...base,stand_thickness:10},{centerHeight:50}).stand_thickness>10);
 });
 test('the stand opens on the print bed without changing its freestanding geometry',()=>{
  assert.equal(defaultPreviewMode('calligraphy_name',base),'beds');
@@ -66,6 +78,9 @@ test('freestanding names use flat contact patches of their own lower strokes, wi
  for(const change of [{},{main_name:'روح',sub_text:'خالد',secondary_font:'Aref Ruqaa:style=Bold'},{main_name:'إدريس',show_second_name:false},{main_name:'عبدالرحمن',sub_text:'محمد',secondary_font:'Amiri:style=Bold'},{main_name:'فاطمة',show_second_name:false,width:65,stand_height:45},{main_name:'نورة',show_second_name:false,arabic_font:'Cairo:style=Bold'}]){
   const p={...base,display_mode:'stand',...change},b=await render(p),d=bounds([{buffer:b}]),m=indexedMesh(b);
   assert.deepEqual(topology(b),{closed:true,components:1},p.main_name);
+  const report=inspectCalligraphy([{part:'unified',buffer:b}],p);
+  assert.equal(report.connected,true);assert.ok(report.margin>0,p.main_name+' center inside support hull');
+  assert.ok(report.tipAngle>0&&['stable','caution'].includes(report.status));
   assert.ok(Math.abs(d.min[2])<.001&&d.size[2]>p.stand_height-1&&d.size[1]>=p.stand_thickness,p.main_name);
   // Integrate the solid's centroid and genuine floor-triangle area. Two
   // lower strokes straddle the center of mass, with full body depth.
@@ -97,4 +112,13 @@ test('standing color geometry stays aligned when laid onto its back, and fitted 
   assert.ok(Math.abs(bounds(groups[0]).size[2]-(p.stand_thickness+(fit?0:p.text_height)))<.02);
   if(fit)assert.ok(bounds(groups[1]).size[2]<3);
  }
+});
+
+test('rounded edges, independent placement, and stretched secondary lettering remain printable',async()=>{
+ const p={display_mode:'flat',main_name:'روح',sub_text:'خالد',secondary_font:'Aref Ruqaa:style=Bold',primary_x:-6,primary_y:4,primary_tilt:5,secondary_fit:'stretch',secondary_width:50,secondary_height:24,edge_radius:.6,...thicknessPresets.thick};
+ const b=await render(p),r=inspectCalligraphy([{part:'unified',buffer:b}],p);
+ assert.deepEqual(topology(b),{closed:true,components:1});assert.equal(r.status,'connected');
+ assert.ok(bounds([{buffer:b}]).size[2]>=p.base_thickness);
+ const sharp=await render({...p,edge_radius:0});
+ assert.ok(indexedMesh(b).triangles.length>indexedMesh(sharp).triangles.length);
 });

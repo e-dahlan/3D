@@ -137,9 +137,10 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
   const calligraphyScene='// D3_CALLIGRAPHY_SCENE';
   if(source.includes(calligraphyScene)){
     const probe=source.slice(0,source.indexOf(calligraphyScene))+'\nlinear_extrude(1)primary_raw();\ntranslate([0,0,3])linear_extrude(1)secondary_raw();\ntranslate([0,0,6])linear_extrude(1)offset(delta=support_margin)secondary_raw();';
-    const number=(name,fallback)=>Number(source.match(new RegExp('\\b'+name+'\\s*=\\s*([\\d.]+)'))?.[1]??fallback);
+    const number=(name,fallback)=>Number(source.match(new RegExp('\\b'+name+'\\s*=\\s*([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))'))?.[1]??fallback);
+    const enabled=name=>!new RegExp('\\b'+name+'\\s*=\\s*false\\b').test(source);
     const stand=/\bdisplay_mode\s*=\s*"stand"/.test(source);
-    const layout=calligraphyLayout(await compile(probe,fontData,log),{width:number('width',140),height:stand?number('stand_height',85):number('height',60),bite:Math.max(stand?.95:.45,number('join_overlap',.75)),stand});
+    const layout=calligraphyLayout(await compile(probe,fontData,log),{width:number('width',140),height:stand?number('stand_height',85):number('height',60),bite:Math.max(stand?.95:.45,number('join_overlap',.75)),stand,smartJoin:enabled('smart_join'),smartDots:enabled('smart_dots'),minDetail:number('detail_min_size',1.4),autoBalance:enabled('auto_balance'),footWidth:number('foot_contact_width',0),primaryX:number('primary_x',0),primaryY:number('primary_y',0),primaryTilt:number('primary_tilt',0)});
     for(const [marker,code] of [['PRIMARY',layout.primary],['SECONDARY',layout.secondary],['BACKING',layout.backing]]){
       source=source.replace(new RegExp('// D3_CALLIGRAPHY_'+marker+'[^\\n]*\\n[^}]*?\\n}'),()=>code+'\n}');
     }

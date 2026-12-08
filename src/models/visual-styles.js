@@ -36,7 +36,7 @@ export const visualStyles={
  }),
  keychain:[base('keychain','round','مستديرة','Rounded',{base_shape:'round'}),generated('keychain','hex','سداسية','Hexagon',{base_shape:'hex'}),generated('keychain','square','مستطيلة','Rectangle',{base_shape:'square'})],
  dual:[base('dual','pill','كبسولة','Capsule',{tag_shape:'Pill_Capsule'}),generated('dual','contour','حدود الاسم','Name contour',{tag_shape:'Contour_Hug'}),generated('dual','heart','قلب','Heart',{tag_shape:'Heart_Badge'}),generated('dual','rectangle','مستطيلة','Rectangle',{tag_shape:'Rounded_Rect'})],
- calligraphy_name:[generated('calligraphy_name','desktop-stand','ستاند أسم عربي أنجليزي','Arabic–English Name Stand',{display_mode:'stand'}),base('calligraphy_name','bilingual','عربي وإنجليزي','Arabic & English',{display_mode:'flat',main_name:'أحمد',sub_text:'Ahmed',show_second_name:true,secondary_font:'Liberation Serif:style=Bold Italic',base_color:'#384B65',text_color:'#ECC16D'}),generated('calligraphy_name','arabic-pair','اسمان بالعربية','Two Arabic names',{display_mode:'flat',main_name:'روح',sub_text:'خالد',show_second_name:true,secondary_font:'Aref Ruqaa:style=Bold',base_color:'#9D6050',text_color:'#F5DFBB'}),generated('calligraphy_name','arabic-only','اسم عربي واحد','Single Arabic name',{display_mode:'flat',main_name:'إدريس',show_second_name:false,base_color:'#4E8D83'})],
+ calligraphy_name:[base('calligraphy_name','bilingual','عربي وإنجليزي','Arabic & English',{main_name:'أحمد',sub_text:'Ahmed',show_second_name:true,secondary_font:'Liberation Serif:style=Bold Italic',base_color:'#384B65',text_color:'#ECC16D'}),generated('calligraphy_name','arabic-pair','اسمان بالعربية','Two Arabic names',{main_name:'روح',sub_text:'خالد',show_second_name:true,secondary_font:'Aref Ruqaa:style=Bold',base_color:'#9D6050',text_color:'#F5DFBB'}),generated('calligraphy_name','arabic-only','اسم عربي واحد','Single Arabic name',{main_name:'إدريس',show_second_name:false,base_color:'#4E8D83'})],
  monogram:[base('monogram','none','بدون إطار','No frame',{frame_style:'None'}),generated('monogram','circle','إطار دائري','Circle',{frame_style:'Classic_Circle'}),generated('monogram','hex','إطار سداسي','Hexagon',{frame_style:'Hexagon_Crest'}),generated('monogram','arch','قوس','Arch',{frame_style:'Islamic_Arch'})],
  bookmark:[base('bookmark','star','نجمة','Star',{head_shape:'Islamic_Star_8'}),generated('bookmark','circle','دائرة','Circle',{head_shape:'Circle'}),generated('bookmark','heart','قلب','Heart',{head_shape:'Heart'}),generated('bookmark','crescent','هلال','Crescent',{head_shape:'Crescent_Moon'})],
  parking:[base('parking','rounded','بطاقة ناعمة','Rounded card',{plate_style:'Rounded_Card'}),generated('parking','plate','نمط لوحة سيارة','Plate style',{plate_style:'License_Plate'}),generated('parking','sport','كبسولة','Capsule',{plate_style:'Sport_Capsule'})],
@@ -48,7 +48,19 @@ export const visualStyles={
 };
 export const stylesFor=id=>visualStyles[id]||[];
 const cosmetic=new Set(['base_color','text_color','accent_color','secondary_color','strip_color','width','height','mount_type','show_caption']);
-export const styleMatches=(preset,params)=>Object.entries(preset.params).filter(([k])=>!cosmetic.has(k)&&(!['bilingual','arabic-pair','arabic-only','desktop-stand'].includes(preset.key)||!['main_name','sub_text'].includes(k))).every(([k,v])=>params[k]===v);
+const calligraphyKeys=new Set(['bilingual','arabic-pair','arabic-only']);
+const arabicText=text=>/\p{Script=Arabic}/u.test(text||'');
+const calligraphyStyle=params=>!params.show_second_name?'arabic-only':arabicText(params.sub_text)?'arabic-pair':'bilingual';
+export const styleMatches=(preset,params)=>calligraphyKeys.has(preset.key)&&Object.hasOwn(params,'show_second_name')?preset.key===calligraphyStyle(params):Object.entries(preset.params).filter(([k])=>!cosmetic.has(k)).every(([k,v])=>params[k]===v);
+// Content presets never change the orientation, dimensions or personalized main name.
+export function applyCalligraphyPreset(params,preset){
+ const next={...params,...preset.params,main_name:params.main_name||preset.params.main_name};
+ if(preset.key==='arabic-only')return {...next,sub_text:params.sub_text,secondary_font:params.secondary_font};
+ if(params.sub_text?.trim()&&arabicText(params.sub_text)===(preset.key==='arabic-pair')){
+  next.sub_text=params.sub_text;next.secondary_font=params.secondary_font;
+ }
+ return next;
+}
 // Each gallery preset has its own contextual shot; a wall hook is shown
 // attached to its matching panel instead of floating on its own.
 export function actionPhotoForPreset(id,preset){

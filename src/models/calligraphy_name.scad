@@ -14,15 +14,26 @@ stand_height=85; // [30:1:180]
 stand_thickness=22; // [10:1:50]
 text_height=1.2; // [.4:.2:3]
 stroke_boldness=.25; // [0:.05:1.2]
+edge_radius=.35; // [0:.05:2]
 /* [Layout] */
+primary_x=0; // [-30:1:30]
+primary_y=0; // [-30:1:30]
+primary_tilt=0; // [-20:1:20]
 secondary_width=52; // [15:1:90]
 secondary_height=32; // [10:1:70]
+secondary_fit="proportional"; // ["proportional","stretch"]
 secondary_x=0; // [-45:1:45]
 secondary_y=-29; // [-48:1:40]
 secondary_tilt=0; // [-25:1:25]
 secondary_boldness=.18; // [0:.01:.8]
 support_margin=.55; // [.3:.05:1.5]
 join_overlap=.75; // [.4:.05:1.8]
+/* [Smart] */
+smart_join=true;
+smart_dots=true;
+detail_min_size=1.4; // [.6:.1:3]
+auto_balance=true;
+foot_contact_width=0; // [0:.5:14]
 /* [Colors] */
 base_color="#384B65";
 text_color="#ECC16D";
@@ -44,7 +55,10 @@ module primary_raw(){
 module secondary_raw(){
  if(show_second_name&&len(sub_text)>0)
  translate([width*secondary_x/100,letter_height*secondary_y/100])rotate(secondary_tilt)
- offset(delta=secondary_boldness)d3_fit(sub_text,secondary_font,100,width*secondary_width/100,letter_height*secondary_height/100,"rtl");
+ offset(delta=secondary_boldness){
+  if(secondary_fit=="stretch") resize([width*secondary_width/100,letter_height*secondary_height/100,0])d3_fit(sub_text,secondary_font,100,1000,1000,"rtl");
+  else d3_fit(sub_text,secondary_font,100,width*secondary_width/100,letter_height*secondary_height/100,"rtl");
+ }
 }
 module primary_art(){ // D3_CALLIGRAPHY_PRIMARY
  primary_raw();
@@ -56,7 +70,23 @@ module secondary_backing(){ // D3_CALLIGRAPHY_BACKING
  offset(delta=support_margin)secondary_art();
 }
 module calligraphy_outline(){union(){primary_art();secondary_backing();}}
-module calligraphy_body(){linear_extrude(body_depth)calligraphy_outline();}
+// Round the extrusion edges inward, retaining the full connected interior.
+// Nested contour layers approximate a circular fillet; no convex hull, slab
+// or separate feet are introduced. Keep the second name's actual seat flat.
+module calligraphy_body(){
+ r=min(edge_radius,body_depth/4);
+ if(r<.025)linear_extrude(body_depth)calligraphy_outline();
+ else union(){
+  steps=6; dz=r/steps;
+  translate([0,0,r-.015])linear_extrude(body_depth-2*r+.03)calligraphy_outline();
+  for(i=[0:steps-1]){
+   z=i*dz;
+   inset=r-sqrt(max(0,r*r-(r-z-dz/2)*(r-z-dz/2)));
+   translate([0,0,z])linear_extrude(dz+.015)offset(delta=-inset)calligraphy_outline();
+   translate([0,0,body_depth-(i+1)*dz-.015])linear_extrude(dz+.015)union(){offset(delta=-inset)calligraphy_outline();secondary_backing();}
+  }
+ }
+}
 module calligraphy_pose(){
  // The name is the stand: no slab, rail or separate feet.
  if(display_mode=="stand")translate([0,body_depth/2,-stand_floor])rotate([90,0,0])children();
