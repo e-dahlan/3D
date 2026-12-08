@@ -19,7 +19,7 @@ export default function CalligraphyTools({params,exact,t,onChange,onApply}){
    {Object.entries(thicknessPresets).map(([key,p])=><button type="button" aria-pressed={profile===key} className={profile===key?'selected':''} key={key} onClick={()=>onApply(p)}>{t['calligraphyThickness_'+key]}<small dir="ltr">{stand?p.stand_thickness:p.base_thickness} mm</small></button>)}
   </div>
   {!profile&&<p>{t.calligraphyThicknessCustom}</p>}
-  <div className={'calligraphy-inspection '+(report?(good?'good':report.status==='unknown'?'':'warn'):'')} aria-live="polite">
+  <details className="model-info calligraphy-report"><summary>{stand?t.calligraphyStability:t.calligraphyConnection} {report&&<strong>{t['calligraphyReport_'+report.status]}</strong>}</summary><div className={'calligraphy-inspection '+(report?(good?'good':report.status==='unknown'?'':'warn'):'')} aria-live="polite">
    <h3>{good?<CheckCircle2 size={16}/>:report&&report.status!=='unknown'?<AlertTriangle size={16}/>:<ShieldCheck size={16}/>} {stand?t.calligraphyStability:t.calligraphyConnection}</h3>
    <strong>{report?t['calligraphyReport_'+report.status]:t.calligraphyReportWaiting}</strong>
    {report&&report.status!=='unknown'&&<p>{report.connected?t.calligraphyConnected:t.calligraphyDisconnected}</p>}
@@ -31,6 +31,6 @@ export default function CalligraphyTools({params,exact,t,onChange,onApply}){
    {report?.count>1&&<p>{t.calligraphyWorstCase}</p>}
    {needsAdjustment&&<button type="button" className="calligraphy-adjust" onClick={()=>onApply(stabilityAdjustment(params,report))}>{t.calligraphyImproveStability}</button>}
    {stand&&<p>{t.calligraphyEstimate}</p>}
-  </div>
+  </div></details>
  </section>;
 }

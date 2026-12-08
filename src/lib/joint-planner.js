@@ -210,6 +210,27 @@ export function cutSpec(group,bed,manual,efficient=true,mount="separate"){
  const count=Math.max(2,Math.ceil(box.size[axis]/bed[axis])),fraction=manual?manual.fraction:efficient?Math.floor(count/2)/count:.5;
  return {box,axis,count,fraction,cut:box.min[axis]+box.size[axis]*fraction};
 }
+// Candidate planes stay inside the required printer-sized split interval.
+ // Favor material with usable penetration depth, reasonable contact area and
+ // a short seam outline (less visible joint line). This is a geometric
+ // heuristic, not a structural simulation or slicer support calculation.
+export function chooseCutPlane(buffer,spec,bed,mount="separate"){
+ const {axis,box,count,fraction}=spec,idx=index(buffer,axis),{mesh,a,b,size}=idx,eff=jointBed(bed,mount),left=Math.floor(count/2);
+ const lo=Math.max(.06,1-(count-left)*eff[axis]/box.size[axis]),hi=Math.min(.94,left*eff[axis]/box.size[axis]);
+ if(hi<lo)return spec;
+ const candidates=[fraction,...[.025,-.025,.05,-.05,.085,-.085,.12,-.12].map(d=>clamp(fraction+d,lo,hi))].filter((f,i,all)=>all.findIndex(n=>Math.abs(n-f)<.001)===i);
+ const evaluate=f=>{
+  const cut=box.min[axis]+box.size[axis]*f,lines=section(idx,cut);
+  if(!lines.length)return {f,cut,score:-Infinity,solid:0};
+  let solid=0,deep=0;const n=20,perimeter=lines.reduce((sum,l)=>sum+l.length,0);
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const p=[mesh.min[a]+size[a]*(i+.5)/n,mesh.min[b]+size[b]*(j+.5)/n];const span=spans(idx,...p).find(([l,h])=>l<cut&&h>cut);if(span){solid++;deep+=Math.min(1,Math.min(cut-span[0],span[1]-cut)/8)}}
+  const area=solid/(n*n)*size[a]*size[b],coverage=solid?deep/solid:0;
+  const score=coverage*.7+Math.log1p(area)*.095-Math.log1p(perimeter)*.055-Math.abs(f-fraction)*.65;
+  return {f,cut,score,solid};
+ };
+ const base=evaluate(fraction),best=candidates.map(evaluate).filter(v=>v.solid>=base.solid*.8).sort((a,b)=>b.score-a.score)[0];
+ return best&&best.score>base.score+.075?{...spec,fraction:best.f,cut:best.cut,optimized:true}:spec;
+}
 export function planJoints(buffer,axis,cut,clearance=.25,options={}){
  const idx=index(buffer,axis),{mesh,a,b,size}=idx,lines=section(idx,cut),contour=contourIndex(lines),type=jointTypes.includes(options.type)?options.type:'auto',shapes=variants(type,options.diameter,Math.max(size[a],size[b])>=85),fixed=Number(options.count)>0,joints=[],invalid=[];
  const box=options.box||{min:mesh.min,size},normalize=p=>[(p[0]-box.min[a])/Math.max(1e-10,box.size[a]),(p[1]-box.min[b])/Math.max(1e-10,box.size[b])];
@@ -229,7 +250,8 @@ export function planJoints(buffer,axis,cut,clearance=.25,options={}){
   options.points.slice(0,MAX_JOINTS).forEach((uv,i)=>{
    if(!Array.isArray(uv)||uv.length!==2||uv.some(n=>!Number.isFinite(n)||n<0||n>1)){invalid.push(i);return;}
    const p=[box.min[a]+box.size[a]*uv[0],box.min[b]+box.size[b]*uv[1]];
-   let joint=null;for(const shape of shapes){const candidate=tryPoint(p,shape);if(candidate&&joints.every(j=>spacing(j,candidate))){joint=candidate;break;}}
+   const previous=options.fixedJoints?.[i],allowed=previous?[{type:previous.type,w:previous.w,h:previous.h}]:shapes;
+   let joint=null;for(const shape of allowed){const candidate=tryPoint(p,shape);if(candidate&&(!previous||candidate.depth>=previous.depth-.01)&&joints.every(j=>spacing(j,candidate))){joint=previous?{...candidate,depth:previous.depth,uv:[...uv]}:{...candidate,uv:[...uv]};break;}}
    joint?joints.push(joint):invalid.push(i);
   });
   target=options.points.length;
@@ -333,10 +355,41 @@ export function planJoints(buffer,axis,cut,clearance=.25,options={}){
    }
   }
  }
- return {joints,invalid,target,coverage,axis,cut,axes:[a,b],dimensions:[box.size[a],box.size[b]],origin:[box.min[a],box.min[b]],segments:lines.map(({p,q})=>[...normalize(p),...normalize(q)])};
+ // Sample the real solid and socket depth for the placement heatmap.
+ // Green means at least one allowed connector size fits at the sampled
+ // centre; red means solid but not enough material, empty is not material.
+ let safety=null;
+ if(options.safety&&lines.length){
+  const n=Math.max(16,Math.min(70,Math.ceil(Math.sqrt(Math.max(size[a],size[b])*30)))),nx=Math.max(4,Math.round(n*size[a]/Math.max(size[a],size[b]))),ny=Math.max(4,Math.round(n*size[b]/Math.max(size[a],size[b]))),cells=[],smallShapes=[...shapes].sort((a,b)=>a.w*a.h-b.w*b.h).slice(0,4);
+  for(let u=0;u<nx;u++)for(let v=0;v<ny;v++){
+   const uv=[(u+.5)/nx,(v+.5)/ny],p=[box.min[a]+box.size[a]*uv[0],box.min[b]+box.size[b]*uv[1]];
+   if(!spans(idx,...p).some(([lo,hi])=>lo<cut&&hi>cut))continue;
+   const good=smallShapes.some(shape=>tryPoint(p,shape));
+   cells.push([u,v,good?1:0]);
+  }
+  const dots=[],seed=seamSeeds(idx,lines,contour,cut),stride=Math.max(1,Math.ceil(seed.midpoints.length/500));
+  for(let i=0;i<seed.midpoints.length;i+=stride){const p=seed.midpoints[i],shape=smallShapes.find(shape=>tryPoint(p,shape));if(shape)dots.push([...normalize(p),Math.min(shape.w,shape.h)]);}
+  safety={nx,ny,cells,dots};
+ }
+ return {joints,invalid,target,coverage,safety,axis,cut,axes:[a,b],dimensions:[box.size[a],box.size[b]],origin:[box.min[a],box.min[b]],segments:lines.map(({p,q})=>[...normalize(p),...normalize(q)])};
 }
 export function pinPrimitive(j,axis,clearance=0,length=2*j.depth,position=j.p){
  const w=j.w+2*clearance,h=j.h+2*clearance,localW=axis===2?w:h,localH=axis===2?h:w;
  const shape=j.type==='round'?'cylinder(h='+length+',r='+w/2+',center=true,$fn=32);':'cube('+JSON.stringify([localW,localH,length])+',center=true);';
  return 'translate('+JSON.stringify(position)+')rotate('+JSON.stringify(axis===0?[0,90,0]:axis===1?[90,0,0]:[0,0,0])+')'+shape;
+}
+
+// Find a small engraving footprint separate from the connector holes.
+// Check exact contour margin and penetration in both halves.
+export function seamMarkPosition(buffer,axis,cut,joints,step){
+ const idx=index(buffer,axis),{mesh,a,b,size}=idx,lines=section(idx,cut),contour=contourIndex(lines),shape={type:'flat',w:step>=10?10:7,h:4};
+ const points=candidatePoints(idx,seamSeeds(idx,lines,contour,cut),shape,.2);
+ let best=null,score=-Infinity;
+ for(const p of points){
+  if(joints.some(j=>Math.abs(p[0]-j.p[a])<(shape.w+j.w)/2+2&&Math.abs(p[1]-j.p[b])<(shape.h+j.h)/2+2))continue;
+  const margin=socketMargin(contour,p,shape,.2);
+  if(margin<.8||margin<=score||availableDepth(idx,p,cut,shape,.2)<1.5)continue;
+  best=[0,0,0];best[axis]=cut;best[a]=p[0];best[b]=p[1];score=margin;
+ }
+ return best;
 }
