@@ -100,10 +100,9 @@ Five additional decorative miniatures follow the supplied reference layouts: Dub
 
 The Egyptian decorative miniature plate offers six category strip colors from the reference, paired Arabic and Latin character cells (1–3 letters, 1–4 digits, optional English row), keychain/mirror/desk/custom widths, six hanging modes, adjustable hole diameter, flush or raised lettering, and three non-overlapping color inlays. It is for decoration, not road use. Amiri Bold and Barlow Condensed Bold are open-font approximations of the traditional reference.
 
-## Name Studio and print preparation
+## Model library and print preparation
 
-The Name Studio (`#/names`) applies a shared name, font and colors to eight
-parametric products. The additional models include a three-color LED lightbox,
+The model library includes customizable name designs, a three-color LED lightbox,
 office plaque, wall grid, drawer divider, flip parking number, photo lithophane,
 personal stamp, spool holder, router mount, battery rail, Ramadan lantern,
 logo cookie cutter, name magnet, and freestanding lettering. Image uploads

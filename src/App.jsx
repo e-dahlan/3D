@@ -2,7 +2,6 @@ import React,{useEffect,useMemo,useRef,useState,useCallback} from 'react';
 import {Box,Boxes,Braces,ChevronDown,ChevronRight,Code2,Download,FileUp,Globe2,Grid2X2,Layers3,Maximize2,RotateCcw,Rotate3D,SlidersHorizontal,Sparkles,Terminal,CheckCircle2,AlertTriangle,LoaderCircle,Square,Type,X,Eye,EyeOff,Lock,PackageOpen,Settings2,PanelTop,Printer,ArrowLeft,Ruler,Camera} from 'lucide-react';
 import Viewport from './Viewport.jsx';
 import Gallery,{readList,PhotoDialog,photosOf} from './Gallery.jsx';
-import NameStudio from './NameStudio.jsx';
 import ModelWorkshop from "./ModelWorkshop.jsx";
 import PrintTools from './PrintTools.jsx';
 import LabTools,{modelUsageNotes} from './LabTools.jsx';
@@ -37,9 +36,8 @@ const routeFromHash=()=>{
 const modelFromHash=()=>routeFromHash()?.id||null;
 const initialParams=()=>{const route=routeFromHash(),p=defaults(samples[route?.id||'keychain']||''),clean=cleanSettings(samples[route?.id||'keychain']||'',route?.settings||{});return {...(route?.preset?applyAddressPreset(p,route.preset.style):p),...(route?.id==='lab_sweep'?migrateSweepParams(clean.params,clean.colors):clean.params)};};
 const openModel=(id,params)=>{const colors=params&&id==='monogram'?{English_Initial:params.base_color,Arabic_Name:params.text_color,SnapFit_Initial:params.base_color,SnapFit_Name:params.text_color}:params&&id==='topper'?{Backing_Stick:params.base_color,Front_Text:params.text_color}:{};location.hash=params?settingsHash(id,{params,colors,names:[],copies:1,printMode:'ams'}):'/model/'+id;};
-const openNameStudio=()=>{location.hash='/names';};
 const openWorkshop=()=>{location.hash='/tools';};
-const outsidePage=()=>location.hash==='#/names'?'names':location.hash==='#/tools'?'tools':'gallery';
+const outsidePage=()=>location.hash==='#/tools'?'tools':'gallery';
 const initialSettings=()=>cleanSettings(samples[modelFromHash()||'keychain']||'',routeFromHash()?.settings||{});
 const openGallery=()=>{location.hash='/';};
 const readStorage=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
@@ -253,14 +251,12 @@ export default function App(){
       <button className="brand brand-home" onClick={openGallery} aria-label={t.model}><div className="logo"><Box size={25} strokeWidth={2.1}/><span/></div><div><div className="brand-name">{t.brand}<span>.</span></div></div></button>
       <span className="nav-divider"/>
       <button className={'nav-button library-nav '+(page==='gallery'?'active':'')} onClick={openGallery} aria-label={t.model}><Boxes size={18}/><span>{t.model}</span></button>
-      <button className={'nav-button name-nav '+(page==='names'?'active':'')} onClick={openNameStudio} aria-label={t.nameStudioNav}><Type size={17}/><span>{t.nameStudioNav}</span></button>
-
       <button className={'nav-button workshop-nav '+(page==='tools'?'active':'')} onClick={openWorkshop} aria-label={t.workshopNav}><Settings2 size={17}/><span>{t.workshopNav}</span></button>
       <div className="grow"/>
       {page==='studio'&&<div className={'status '+displayStatus}>{statusIcon}<span>{statusLabel}</span></div>}
       <button className="language" onClick={()=>{setLang(l=>l==='en'?'ar':'en');setToast('');}}><Globe2 size={18}/><span>{t.lang}</span></button>
     </header>
-    {page==='gallery'?<Gallery lang={lang} t={t} onOpen={openModel}/>:page==='names'?<NameStudio lang={lang} t={t} onOpen={openModel}/>:page==='tools'?<ModelWorkshop lang={lang} printer={printer} setPrinter={setPrinter} customBed={customBed} setCustomBed={setCustomBed}/>:<main className="workspace">
+    {page==='gallery'?<Gallery lang={lang} t={t} onOpen={openModel}/>:page==='tools'?<ModelWorkshop lang={lang} printer={printer} setPrinter={setPrinter} customBed={customBed} setCustomBed={setCustomBed}/>:<main className="workspace">
       <section className="left-panel">
         <div className="workspace-intro">
           <div className="intro-title">
