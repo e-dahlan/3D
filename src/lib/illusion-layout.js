@@ -1,6 +1,5 @@
-// Work with the real shaped font silhouettes, including holes and detached
-// dots. Find a compact diagonal envelope that contains their shared visual
-// hull, without splitting or stretching individual Arabic joining clusters.
+// Pair the actual native-shaped Arabic contours, keeping natural joins.
+// Give the glyphs printable feet and integrate accents without extra rods.
 import {caps,nearest as nearestContour} from './direct-name.js';
 const merge=intervals=>{
  const out=[];for(const v of intervals.sort((a,b)=>a[0]-b[0])){
@@ -19,46 +18,12 @@ export function scanIntervals(groups,y){
  }
  return merge(intervals);
 }
-const nearest=(x,intervals)=>Math.min(...intervals.map(([a,b])=>Math.max(a-x,0,x-b)));
-function distance(a,b){
- let max=0;
- for(const [l,r] of a){
-  max=Math.max(max,nearest(l,b),nearest(r,b));
-  for(let j=1;j<b.length;j++){
-   const mid=(b[j-1][1]+b[j][0])/2;
-   if(mid>l&&mid<r)max=Math.max(max,nearest(mid,b));
-  }
- }
- return max;
-}
-const rect=(x,y,w,h)=>{
- const points=[[x-w/2,y],[x+w/2,y],[x+w/2,y+h],[x-w/2,y+h]];
- return {points,edges:points.map((p,i)=>[p,points[(i+1)%4]]),box:[x-w/2,y,x+w/2,y+h]};
-};
-// If a full horizontal height range has no ink (a floating dot), a thin
-// vertical stem connects that gap only. Natural gaps between letters at
-// the same height are never filled with a horizontal connector.
-function lineGaps(groups){
- const ext=merge(groups.map(g=>[g.box[1],g.box[3]])),added=[];
- for(let i=1;i<ext.length;i++){
-  const lo=ext[i-1][1],hi=ext[i][0];if(hi-lo<.01)continue;
-  const above=groups.filter(g=>Math.abs(g.box[1]-hi)<.01);
-  const below=groups.filter(g=>Math.abs(g.box[3]-lo)<.01);
-  if(!above.length||!below.length)continue;
-  const a=above[0],b=below[0],point=a.points.reduce((p,q)=>q[1]<p[1]?q:p);
-  const x=Math.max(b.box[0]+.2,Math.min(b.box[2]-.2,point[0]));
-  // Span the blank vertical band at an actual nearby stroke. The separate
-  // 3D supports are handled by the mesh connectivity pass.
-  added.push(rect(x,lo-.12,.55,hi-lo+.24));
- }
- return added;
-}
 // Choose only the paired silhouette strips needed to reveal both names.
 // Unlike a full Cartesian product, this eliminates duplicate strokes.
 // Coverage is checked at every contour/strip crossing height; pairs that
 // share a low stroke are preferred over floating intersections.
-function compactCells(groups,lo,hi){
- const H=hi-lo,pitch=Math.max(.95,H*.38);
+function compactCells(groups,lo,hi,scale=.38){
+ const H=hi-lo,pitch=Math.max(.95,H*scale);
  const strips=groups.map(g=>{
   const a=Math.min(...g.map(p=>p.box[0]))-.04,b=Math.max(...g.map(p=>p.box[2]))+.04;
   const n=Math.max(1,Math.min(40,Math.ceil((b-a)/pitch)));
@@ -120,21 +85,91 @@ function naturalGroups(groups,n){
  }
  return chunks.map(([l,r])=>({l,r,groups:groups.filter(g=>g.box[0]>=l-1e-5&&g.box[2]<=r+1e-5)}));
 }
-function dotConnections(shapes,H){
- const added=[],large=shapes.filter(g=>(g.box[2]-g.box[0])*(g.box[3]-g.box[1])>H*H*.14);
- if(!large.length)return added;
- for(const dot of shapes)if(!large.includes(dot)){
-  let best={d:Infinity};
-  for(const body of large){const p=nearestContour(dot,body);if(p.d<best.d)best=p;}
-  if(best.d>Math.min(2.2,H*.3)**2||!best.a||best.d<1e-5)continue;
-  const [a,b]=[best.a,best.b],angle=Math.atan2(b[1]-a[1],b[0]-a[0]),r=Math.max(.24,Math.min(.34,H*.037)),points=[];
-  for(let i=0;i<=8;i++){const t=angle+Math.PI/2+i*Math.PI/8;points.push([a[0]+r*Math.cos(t),a[1]+r*Math.sin(t)]);}
-  for(let i=0;i<=8;i++){const t=angle-Math.PI/2+i*Math.PI/8;points.push([b[0]+r*Math.cos(t),b[1]+r*Math.sin(t)]);}
-  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
-  added.push({points,edges:points.map((p,i)=>[p,points[(i+1)%points.length]]),box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]});
+// Contour-only type treatment for freestanding two-view Arabic lettering.
+// Flatten deep descenders, lower separate glyph bodies, and move diacritics
+// into direct positive-area contact with their own glyph. No added strokes.
+function remapContour(g,fn,split=null){
+ const edges=[];
+ for(const [a,b] of g.edges){
+  if(split!=null&&(a[1]-split)*(b[1]-split)<0){
+   const t=(split-a[1])/(b[1]-a[1]),p=[a[0]+(b[0]-a[0])*t,split];
+   edges.push([fn(a),fn(p)],[fn(p),fn(b)]);
+  }else edges.push([fn(a),fn(b)]);
  }
- return added;
+ const points=edges.flat(),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+ return {points,edges,box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
 }
+const areaOf=g=>Math.abs(g.edges.reduce((n,[a,b])=>n+a[0]*b[1]-b[0]*a[1],0)/2);
+const shiftContour=(g,x,y)=>remapContour(g,([a,b])=>[a+x,b+y]);
+function physicalProfiles(groups){
+ const H=Math.max(...groups.map(g=>g.box[3]))-Math.min(...groups.map(g=>g.box[1])),areaMax=Math.max(...groups.map(areaOf));
+ const bodies=groups.filter(g=>g.box[3]-g.box[1]>=H*.31||(areaOf(g)>areaMax*.24&&g.box[3]-g.box[1]>=H*.22));
+ if(!bodies.length)bodies.push(groups.reduce((a,b)=>areaOf(a)>areaOf(b)?a:b));
+ const dots=groups.filter(g=>!bodies.includes(g)),attachments=bodies.map(body=>({body,dots:[]}));
+ for(const dot of dots){
+  const cx=(dot.box[0]+dot.box[2])/2;
+  let best=null;
+  for(const entry of attachments){
+   const body=entry.body,pair=nearestContour(dot,body),outside=Math.max(body.box[0]-cx,0,cx-body.box[2]);
+   const cost=pair.d+outside**2*6+(outside>.01?H*H*.45:0);
+   if(!best||cost<best.cost)best={entry,pair,cost};
+  }
+  // Beneath connected Arabic letters the points belong to their own
+  // horizontal span, not to the next letter (e.g. ي beside ر).
+  const vertical=g=>scanIntervals([{edges:g.edges.map(([a,b])=>[[a[1],a[0]],[b[1],b[0]]])}],cx);
+  const a=vertical(dot),b=vertical(best.entry.body);
+  if(a.length&&b.length){
+   const bottom=a[0][0],top=a.at(-1)[1],bodyBottom=b[0][0],bodyTop=b.at(-1)[1];
+   if(top<bodyBottom+.001)best.pair={a:[cx,top],b:[cx,bodyBottom],d:(bodyBottom-top)**2};
+   else if(bottom>bodyTop-.001&&(bottom-bodyTop)**2<best.pair.d+H*H*.02)best.pair={a:[cx,bottom],b:[cx,bodyTop],d:(bottom-bodyTop)**2};
+  }
+  best.entry.dots.push({dot,pair:best.pair});
+ }
+ const output=[];
+ for(const {body,dots} of attachments){
+  const bottom=body.box[1];
+  const below=dots.filter(({dot,pair})=>(dot.box[1]+dot.box[3])/2<pair.b[1]-.02);
+  // Shorten only the part below the dotted baseline; leave the bowl
+  // readable and allow two distinct lower dots to act as integral feet.
+  const baseline=below.reduce((v,{pair})=>Math.max(v,pair.b[1]-bottom),0);
+  const target=below.reduce((v,{dot,pair})=>{
+   const dh=dot.box[3]-dot.box[1],scale=Math.min(1,H*.13/Math.max(.1,dh)),bite=Math.min(H*.040,Math.max(.15,dh*.30));
+   return Math.max(v,Math.max(.12,(pair.a[1]-dot.box[1])*scale-bite-.06));
+  },0);
+  const flat=Math.min(baseline,Math.max(.12,target)),lift=Math.max(0,target-baseline);
+  const fy=(x,y)=>lift+(baseline>.0001&&y-bottom<baseline?(y-bottom)*flat/baseline:y-bottom-baseline+flat);
+  const core=remapContour(body,([x,y])=>[x,fy(x,y)],bottom+baseline);
+  output.push(core);
+  for(const {dot,pair} of dots){
+   const under=(dot.box[1]+dot.box[3])/2<pair.b[1]-.02;
+   const dh=dot.box[3]-dot.box[1],centerY=(dot.box[1]+dot.box[3])/2,s=under?Math.min(1,H*.13/Math.max(.1,dh)):1;
+   // Move the actual accent, keeping the shape, to contact its closest
+   // original glyph contour. Its overlap is in the same material, not a rod.
+   const goal=[pair.b[0],Math.max(0,fy(pair.b[0],pair.b[1]))],vx=pair.b[0]-pair.a[0],vy=pair.b[1]-pair.a[1],length=Math.hypot(vx,vy);
+   let nx=length>1e-6?vx/length:0,ny=length>1e-6?vy/length:(under?1:-1);
+   const bite=Math.min(H*.040,Math.max(.15,dh*.30));
+   const ay= centerY+(pair.a[1]-centerY)*s;
+   const tx=goal[0]+nx*bite-pair.a[0],ty=goal[1]+ny*bite-ay;
+   let a=remapContour(dot,([x,y])=>[x+tx,centerY+(y-centerY)*s+ty]);
+   if(a.box[1]<0)a=shiftContour(a,0,-a.box[1]);
+   output.push(a);
+  }
+ }
+ return output;
+}
+function contourCode(g){
+ const key=p=>p.map(v=>Math.round(v*1e6)).join(','),adj=new Map(),points=[],paths=[];
+ const ids=new Map(),vertex=p=>{const k=key(p);if(!ids.has(k)){ids.set(k,points.length);points.push(p.map(v=>+v.toFixed(6)));}return ids.get(k);};
+ for(const [a,b] of g.edges){const u=vertex(a),v=vertex(b);if(u===v)continue;if(!adj.has(u))adj.set(u,[]);adj.get(u).push(v);}
+ // Cap boundary edges from the triangulation are consistently oriented.
+ for(const [start,ends] of adj)while(ends.length){
+  let i=start,path=[],budget=points.length+3;
+  do{path.push(i);i=adj.get(i)?.pop();if(i===undefined)break;}while(i!==start&&budget-->0);
+  if(i===start&&path.length>=3)paths.push(path);
+ }
+ return paths.length?'polygon(points='+JSON.stringify(points)+',paths='+JSON.stringify(paths)+');':'';
+}
+
 function transformed(g,x,y,sx,sy){
  const f=p=>[(p[0]-x)*sx,(p[1]-y)*sy];
  return {points:g.points.map(f),edges:g.edges.map(([a,b])=>[f(a),f(b)]),box:[...f(g.box.slice(0,2)),...f(g.box.slice(2,4))]};
@@ -142,60 +177,38 @@ function transformed(g,x,y,sx,sy){
 // Compact Arabic is intentionally typographic rather than an exact full-word
 // projection. Whole naturally joined clusters are grounded individually, and
 // the two corresponding clusters share one locally sized sculptural cell.
-export function groupedIllusionLayout(buffer,connectDots=true){
- const original=[caps(buffer,1),caps(buffer,4)];
- if(original.some(g=>!g.length))throw Error('Both names need printable text / أدخل اسمين قابلين للطباعة');
+export function groupedIllusionLayout(buffer){
+ const raw=[caps(buffer,1),caps(buffer,4)];
+ if(raw.some(g=>!g.length))throw Error('Both names need printable text / أدخل اسمين قابلين للطباعة');
+ const original=raw.map(physicalProfiles);
  const count=Math.max(1,Math.min(...original.map(g=>naturalGroups(g,40).length)));
  const groups=original.map(g=>naturalGroups(g,count));
- const rows=[],links=[];let center=0,prev=null,minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ const rows=[],profileCode=[],targets=[[],[]];let center=0,prev=null,minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
  for(let i=0;i<count;i++){
   const pair=groups.map(g=>g[i]),heights=pair.map(g=>{g.bottom=Math.min(...g.groups.map(p=>p.box[1]));g.top=Math.max(...g.groups.map(p=>p.box[3]));return g.top-g.bottom;});
-  // Geometric mean keeps the small letters small instead of scaling every
-  // Arabic glyph to the full word height (as the old letter splitter did).
   const h=Math.sqrt(heights[0]*heights[1]),width=pair.map(g=>g.r-g.l),meanWidth=Math.sqrt(width[0]*width[1]);
   const profiles=pair.map((g,j)=>{
    const cx=(g.l+g.r)/2,sx=Math.max(.82,Math.min(1.22,meanWidth/width[j])),sy=h/heights[j];
-   const shapes=g.groups.map(p=>transformed(p,cx,g.bottom,sx,sy)),extra=connectDots?[...lineGaps(shapes),...dotConnections(shapes,h)]:[];
-   for(const e of extra)links.push(`if(i==${i}&&j==${j})polygon(points=${JSON.stringify(e.points)});`);
-   return {spec:[g.l-.0001,g.r+.0001,cx,g.bottom,sx,sy],shapes:[...shapes,...extra],w:width[j]*sx};
+   const shapes=g.groups.map(p=>transformed(p,cx,g.bottom,sx,sy));
+   for(const e of shapes)profileCode.push(`if(i==${i}&&j==${j})${contourCode(e)}`);
+   return {spec:[g.l-.0001,g.r+.0001,cx,g.bottom,sx,sy],shapes,w:width[j]*sx};
   });
   const widths=profiles.map(p=>p.w);
   if(prev)center+=(Math.max((prev[0]+widths[0])/2,(prev[1]+widths[1])/2)+.43)*Math.SQRT2;
   prev=widths;
-  const cells=compactCells(profiles.map(p=>p.shapes),0,h);
+  // A long indivisible word uses broader cells: a narrow mask can cut
+  // the real diagonal stroke at its root and force unwanted movement.
+  const cells=compactCells(profiles.map(p=>p.shapes),0,h,count===1?.68:.38);
   rows.push([center,h,...profiles.map(p=>p.spec),cells]);
+  for(let j=0;j<2;j++)targets[j].push(...profiles[j].shapes.map(g=>shiftContour(g,center*Math.SQRT1_2,0)));
   for(const [l,r,b,t] of cells){
    minX=Math.min(minX,center+(l+b)*Math.SQRT1_2);maxX=Math.max(maxX,center+(r+t)*Math.SQRT1_2);
    minY=Math.min(minY,(b-r)*Math.SQRT1_2);maxY=Math.max(maxY,(t-l)*Math.SQRT1_2);
   }
  }
- for(const r of rows)r[0]-=(minX+maxX)/2;
- // The actual selected strip footprint—not the full hypothetical product—
- // controls the dimensions of the pedestal.
- return {rows,links:links.join('\n'),width:maxX-minX+.8,depth:maxY-minY+.8,cy:(minY+maxY)/2,heightScale:Math.max(...original.flatMap(g=>g.map(p=>p.box[3])))/Math.max(...rows.map(r=>r[1]))};
-}
-
-export function continuousIllusionLayout(buffer,connectDots=true){
- const original=[caps(buffer,1),caps(buffer,4)];
- if(original.some(g=>!g.length))throw Error('Both names need printable text / أدخل اسمين قابلين للطباعة');
- const extra=original.map(g=>connectDots?lineGaps(g):[]);
- const groups=original.map((g,i)=>[...g,...extra[i]]);
- const allY=groups.flatMap(g=>g.flatMap(p=>p.points.map(v=>v[1]))).sort((a,b)=>a-b);
- const lo=Math.max(...groups.map(g=>Math.min(...g.map(p=>p.box[1])))),hi=Math.min(...groups.map(g=>Math.max(...g.map(p=>p.box[3]))));
- const levels=[lo+.0001,hi-.0001];for(let y=lo+.065;y<hi;y+=.13)levels.push(y);
- // Include just either side of every true contour vertex; the active edge
- // intervals change only at these heights.
- for(const y of allY){if(y-.0001>lo)levels.push(y-.0001);if(y+.0001<hi)levels.push(y+.0001);}
- let band=0;
- for(const y of levels){
-  const a=scanIntervals(groups[0],y),b=scanIntervals(groups[1],y);
-  if(a.length&&b.length)band=Math.max(band,distance(a,b),distance(b,a));
- }
- // 0.55 mm tolerance for edge sampling, boolean precision and support posts.
- const maxBand=(groups[0].reduce((n,g)=>Math.max(n,Math.abs(g.box[0]),Math.abs(g.box[2])),0)+groups[1].reduce((n,g)=>Math.max(n,Math.abs(g.box[0]),Math.abs(g.box[2])),0));
- band=Math.min(maxBand+.65,Math.max(1.2,band+.55));
- const links=extra.map((gs,j)=>gs.map(g=>`if(j==${j})translate([${g.box[0]},${g.box[1]}])square([${g.box[2]-g.box[0]},${g.box[3]-g.box[1]}]);`).join('\n')).join('\n');
- return {band,links};
+ const dx=(minX+maxX)/2,heightScale=Math.max(...raw.flatMap(g=>g.map(p=>p.box[3])))/Math.max(...rows.map(r=>r[1]));
+ for(const r of rows)r[0]-=dx;
+ return {rows,profileCode:profileCode.join('\n'),width:maxX-minX+.8,depth:maxY-minY+.8,cy:(minY+maxY)/2,heightScale,targets:targets.map(gs=>gs.map(g=>remapContour(g,([x,y])=>[x-dx*Math.SQRT1_2,y*heightScale])))};
 }
 
 // Orthographic projections of the actual printable triangle mesh, with the

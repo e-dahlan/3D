@@ -1,10 +1,9 @@
-// DAHLAN LAB — Latin letter cells and native whole-word Arabic dual projections.
+// DAHLAN LAB — Latin letter cells and directly grounded Arabic dual projections.
 /* [Text] */
 label="DUAL";
 second_text="NAME";
 font_name="Noto Sans Mono:style=Black"; // ["Noto Sans Mono:style=Black","Liberation Sans:style=Bold","Montserrat:style=Bold","Barlow Condensed:style=Bold"]
-arabic_layout="compact"; // ["compact":Compact (مرتب),"faithful":Original lettering (شكل الخط الأصلي)]
-arabic_font="Cairo:style=Bold"; // ["Cairo:style=Bold","Noto Kufi Arabic:style=Bold","Amiri:style=Bold"]
+arabic_font="Noto Kufi Arabic:style=Bold"; // ["Noto Kufi Arabic:style=Bold","Changa:style=Bold","Cairo:style=Bold","Amiri:style=Bold"]
 /* [Dimensions] */
 font_size=12; // [3:1:40]
 letter_spacing=12; // [2:1:45]
@@ -43,6 +42,7 @@ function projected_width(i)=min(widths[i],pitch(i)/sqrt(2)*.91);
 function whole_width(j)=size_x(illusion_words[j])*H/size_y(illusion_words[j]);
 whole_span=(whole_width(0)+whole_width(1))/sqrt(2);
 continuous_band=max(whole_width(0),whole_width(1)); // LAB_ILLUSION_BAND
+compact_grounded=false; // LAB_ILLUSION_GROUNDED
 compact_rows=[]; // LAB_ILLUSION_ROWS
 compact_width=0; // LAB_ILLUSION_WIDTH
 compact_depth=0; // LAB_ILLUSION_DEPTH
@@ -66,10 +66,10 @@ module whole_projection(j){
 }
 module group_profile(i,j){
  s=compact_rows[i][2+j];
- scale([s[4],s[5]])translate([-s[2],-s[3]])intersection(){
+ if(!compact_grounded)scale([s[4],s[5]])translate([-s[2],-s[3]])intersection(){
   whole_raw(j);translate([s[0],-H])square([s[1]-s[0],3*H]);
  }
- // LAB_ILLUSION_GROUP_LINKS
+ // LAB_ILLUSION_PROFILE_CONTOURS
 }
 module group_projection(i,j){
  k=1/sqrt(2);sign=j==0?-1:1;
@@ -120,7 +120,7 @@ module rail2(){
  else translate([0,H*shear/2])offset(r=min(2,max(.35,frame_width)))square([max(1,rail_width-2*min(2,max(.35,frame_width))),max(1,rail_depth-2*min(2,max(.35,frame_width)))],center=true);
 }
 module plate(){linear_extrude(thickness)rail2();}
-module letters(){translate([0,0,thickness+(compact_mode()?.29:.44)])multmatrix([[1,0,0,0],[0,1,shear,0],[0,0,1,0],[0,0,0,1]]){
+module letters(){translate([0,0,thickness+(compact_mode()?.41:.44)])multmatrix([[1,0,0,0],[0,1,shear,0],[0,0,1,0],[0,0,0,1]]){
  if(compact_mode())scale([1,1,compact_height_scale])grouped_letters();
  else if(illusion_continuous)whole_letters();
  else for(i=[0:n-1])translate([center(i),0,0])intersection(){projected_solid(i,0);projected_solid(i,1);}
@@ -128,7 +128,7 @@ module letters(){translate([0,0,thickness+(compact_mode()?.29:.44)])multmatrix([
 module art_floor(){translate([0,0,thickness])linear_extrude(.48)offset(delta=-min(.6,frame_width*.3))rail2();}
 module assembly(){union(){art_floor();letters();
  // LAB_ILLUSION_SOLID_LINKS
- // LAB_ILLUSION_REPAIR
+
 }}
 // LAB_ILLUSION_ROW_SCENE
 if(export_part=="base")plate();
