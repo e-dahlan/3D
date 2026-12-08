@@ -126,3 +126,21 @@ test('large solid section preserves coverage while leaving a substantial perimet
  assert.ok(p.joints.every(j=>j.margin>=9.8),JSON.stringify(p.joints));
  assert.ok(p.coverage.maxGap<38);
 });
+test('separate rectangular and square keys print on their largest face, round dowels stay upright',async()=>{
+ for(const {model,type,diameter} of [
+  {model:'cube([80,30,20]);',type:'square',diameter:4},
+  {model:'cube([80,30,20]);',type:'round',diameter:4},
+  {model:'cube([80,30,2.6]);',type:'flat',diameter:4},
+  {model:'cube([80,2.6,30]);',type:'flat',diameter:4},
+ ]){
+  const buffer=await compile(model,{}),options={manual:{axis:0,fraction:.5},jointType:type,diameter,jointPoints:[[.5,.5]],jointMount:'separate'};
+  const result=await splitOversizedPlan([[{part:'source',buffer}]],[100,100,100],.2,()=>{},options);
+  assert.equal(result.pinCount,1);
+  const j=result.jointDetails[0].joints[0],pin=result.groups.flat().find(m=>m.joiner),box=bounds([pin]),length=2*j.depth-.36;
+  const wanted=[j.w,j.h,length].sort((a,b)=>a-b),actual=[...box.size].sort((a,b)=>a-b);
+  assert.ok(actual.every((n,i)=>Math.abs(n-wanted[i])<.001),'rotation preserves all connector dimensions');
+  assert.ok(Math.abs(box.size[2]-(type==='round'?length:wanted[0]))<.001,JSON.stringify({type,box,j}));
+  assert.ok(Math.abs(box.min[2])<.001);
+  assert.ok(closed(pin.buffer));
+ }
+});

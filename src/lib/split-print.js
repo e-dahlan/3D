@@ -59,7 +59,17 @@ export async function splitOversizedPlan(plan,bed,clearance=.25,log=()=>{},optio
   if(joints.length){
    if(maleSide===-1){
    let x=0;
-   const pinCode=joints.map(j=>{const w=j.w,h=j.h,p=[x+w/2,0,j.depth-.18];x+=w+3;return pinPrimitive(j,2,0,2*j.depth-.36,p);}).join('');
+   const pinCode=joints.map(j=>{
+    const length=2*j.depth-.36,dimensions=[j.w,j.h,length];
+    // Independent rectangular keys print flat on their largest face.
+    // Rotate only the printable key, never the socket or integrated pin.
+    // Cylindrical dowels retain their existing upright orientation.
+    const shortest=j.type==='round'?2:dimensions.indexOf(Math.min(...dimensions));
+    const size=shortest===0?[length,j.h,j.w]:shortest===1?[j.w,length,j.h]:dimensions;
+    const rotate=shortest===0?[0,90,0]:shortest===1?[90,0,0]:[0,0,0];
+    const p=[x+size[0]/2,0,size[2]/2];x+=size[0]+3;
+    return 'translate('+JSON.stringify(p)+')rotate('+JSON.stringify(rotate)+')'+pinPrimitive(j,2,0,length,[0,0,0]);
+   }).join('');
    const buffer=await compile(pinCode,{},log);
    pins.push(...splitIndependentMesh({part:main.part,buffer,joiner:true}).map(m=>[m]));
    }
