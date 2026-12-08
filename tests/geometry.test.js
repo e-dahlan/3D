@@ -15,8 +15,8 @@ function topology(buffer){
  for(let i=0;i<n;i++){const f=[0,12,24].map(j=>get(84+i*50+12+j));for(let j=0;j<3;j++){let a=f[j],b=f[(j+1)%3],k=Math.min(a,b)+','+Math.max(a,b);edges.set(k,(edges.get(k)||0)+1);parent[root(a)]=root(b);}}
  return {components:new Set(parent.map((_,i)=>root(i))).size,nonManifold:[...edges.values()].filter(n=>n!==2).length};
 }
-test('all 48 default SCAD sources produce closed surfaces, no detached solid except intentional body and lid',async()=>{
- const files=readdirSync(new URL('../src/models/',import.meta.url)).filter(f=>f.endsWith('.scad')&&!f.startsWith('lab_'));assert.equal(files.length,48);
+test('all 49 default SCAD sources produce closed surfaces, no detached solid except intentional body and lid',async()=>{
+ const files=readdirSync(new URL('../src/models/',import.meta.url)).filter(f=>f.endsWith('.scad')&&!f.startsWith('lab_'));assert.equal(files.length,49);
  for(const f of files){const name=f.slice(0,-5),s=source(name),p=defaults(s),b=await compile(prepareSource(s,{...p,export_part:allPartOf(s)}),data);
   const expected=['electronics','silica','lightbox','modular_drawer','flip_parking','wax_stamp','ramadan_lantern'].includes(name)?2:1;
   assert.deepEqual(topology(b),{components:expected,nonManifold:0},name);
