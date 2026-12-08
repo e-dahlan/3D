@@ -1,17 +1,18 @@
 // Split an oversized physical print group by exact Manifold CSG and, where
-// the seam has sampled solid material, embed paired dowel sockets. Pins are
-// separate printable parts. No scaling or automatic cutting of the source file.
+// the seam has sampled solid material, make matching sockets and either
+// separate printable keys or a male key integrated directly into one piece.
 import {compile} from './compiler.js';
-import {bounds,packAssemblies} from './three-mf.js';
-import {cutSpec,planJoints,pinPrimitive} from './joint-planner.js';
+import {bounds,packAssemblies,splitIndependentMesh} from './three-mf.js';
+import {cutSpec,planJoints,pinPrimitive,jointBed,jointMounts} from './joint-planner.js';
 const fits=(g,bed)=>bounds(g).size.every((n,i)=>n<=bed[i]+.01);
 export async function splitOversizedPlan(plan,bed,clearance=.25,log=()=>{},options={}){
  const out=[],pins=[],warnings=[],jointDetails=[];let steps=0,manual=options.manual;
+ const mount=options.connectors!==false&&jointMounts.includes(options.jointMount)?options.jointMount:'separate',maleSide=mount==='lower'?0:mount==='upper'?1:-1;
  async function trim(group){
   const forced=manual;manual=null;
   if(!forced&&fits(group,bed)){out.push(group);return;}
   if(++steps>30)throw Error('Model requires too many pieces; reduce its dimensions.');
-  let {box,axis,count,fraction,cut}=cutSpec(group,bed,forced,!!options.efficient);
+  let {box,axis,count,fraction,cut}=cutSpec(group,bed,forced,!!options.efficient,mount);
   if(![0,1,2].includes(axis)||!Number.isFinite(cut)||fraction<=0||fraction>=1)throw Error("Invalid cutting plane");
   options.onProgress?.(steps);
   const main=[...group].sort((a,b)=>bounds([b]).size.reduce((x,y)=>x*y,1)-bounds([a]).size.reduce((x,y)=>x*y,1))[0];
@@ -26,7 +27,7 @@ export async function splitOversizedPlan(plan,bed,clearance=.25,log=()=>{},optio
    // If the suggested automatic seam is hollow, try nearby planes without
    // exceeding the planned number of printer-sized sections.
    if(!forced&&!requested&&!planned.joints.length){
-    const left=Math.floor(count/2),min=Math.max(.06,1-(count-left)*bed[axis]/box.size[axis]),max=Math.min(.94,left*bed[axis]/box.size[axis]);
+    const effective=jointBed(bed,mount),left=Math.floor(count/2),min=Math.max(.06,1-(count-left)*effective[axis]/box.size[axis]),max=Math.min(.94,left*effective[axis]/box.size[axis]);
     for(const delta of [.025,-.025,.05,-.05,.08,-.08]){
      const f=Math.max(min,Math.min(max,fraction+delta));
      if(Math.abs(f-fraction)<.001)continue;
@@ -44,23 +45,30 @@ export async function splitOversizedPlan(plan,bed,clearance=.25,log=()=>{},optio
    for(const m of group){
     const b=bounds([m]);if(b.max[axis]<=min[axis]+1e-6||b.min[axis]>=max[axis]-1e-6)continue;
     let code='intersection(){import("mesh.stl");translate('+JSON.stringify(min)+')cube('+JSON.stringify(max.map((x,i)=>x-min[i]))+');}';
-    if(m===main&&tools)code='difference(){'+code+tools+'}';
+    if(m===main&&tools){
+     if(side===maleSide){
+      const male=joints.map(j=>{const projection=j.depth-.18,embed=Math.min(.8,j.depth*.5),p=[...j.p];p[axis]+=(side===0?1:-1)*(projection-embed)/2;return pinPrimitive(j,axis,0,projection+embed,p);}).join('');
+      code='union(){'+code+male+'}';
+     }else code='difference(){'+code+tools+'}';
+    }
     const buffer=await compile(code,{},log,true,{'mesh.stl':m.buffer});
     if(buffer)halves[side].push({...m,buffer});
    }
   }
   if(halves.some(g=>!g.length))throw Error('No solid seam found for this cut.');
   if(joints.length){
+   if(maleSide===-1){
    let x=0;
    const pinCode=joints.map(j=>{const w=j.w,h=j.h,p=[x+w/2,0,j.depth-.18];x+=w+3;return pinPrimitive(j,2,0,2*j.depth-.36,p);}).join('');
    const buffer=await compile(pinCode,{},log);
-   pins.push([{part:main.part,buffer,joiner:true}]);
-   jointDetails.push({step:steps,axis,cut,joints:joints.map(({type,w,h,depth,uv})=>({type,w,h,depth,uv}))});
+   pins.push(...splitIndependentMesh({part:main.part,buffer,joiner:true}).map(m=>[m]));
+   }
+   jointDetails.push({step:steps,axis,cut,mount,target:planned.target,coverage:planned.coverage,joints:joints.map(({type,w,h,depth,uv})=>({type,w,h,depth,uv}))});
   }
   for(const half of halves)await trim(half);
  }
  for(const g of plan)await trim(g);
- if(pins.length)out.push(...packAssemblies(pins,bed));
+ if(pins.length){const packed=packAssemblies(pins,bed);if(packed.some(g=>!fits(g,bed)))throw Error("A connector exceeds the print bed; select a smaller joint size.");out.push(...packed);}
  if(out.length>36)throw Error('Too many print beds.');
- return {groups:out,joined:steps-warnings.length,plain:warnings.length,cuts:steps,jointDetails,pinCount:jointDetails.reduce((n,j)=>n+j.joints.length,0)};
+ return {groups:out,joined:steps-warnings.length,plain:warnings.length,cuts:steps,jointDetails,pinCount:maleSide===-1?jointDetails.reduce((n,j)=>n+j.joints.length,0):0,integratedCount:maleSide!==-1?jointDetails.reduce((n,j)=>n+j.joints.length,0):0,partial:jointDetails.filter(j=>j.joints.length<j.target||j.coverage?.uncovered).length};
 }

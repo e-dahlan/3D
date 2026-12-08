@@ -10,7 +10,7 @@ self.onmessage=async({data})=>{
    const buffer=transformModel(data.buffer,data.scale,data.rotation,data.axisScale);
    self.postMessage({type:'transform',buffer},[buffer]);
   }else if(data.type==='joints'){
-   const {axis,cut,box,fraction}=cutSpec([{buffer:data.buffer}],data.bed,data.manual,true);
+   const {axis,cut,box,fraction}=cutSpec([{buffer:data.buffer}],data.bed,data.manual,true,data.options?.mount);
    const plan=planJoints(data.buffer,axis,cut,data.clearance,{...data.options,box});
    self.postMessage({type:'joints',...plan,fraction});
   }else if(data.type==='inspect'){

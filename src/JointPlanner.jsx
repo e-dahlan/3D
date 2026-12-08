@@ -1,46 +1,72 @@
-import React,{useEffect,useRef,useState} from 'react';
-import {Crosshair,Plus,Trash2,CheckCircle2,AlertTriangle,LoaderCircle,RefreshCw} from 'lucide-react';
-const L={
- ar:{title:'أماكن الوصلات',suggest:'معاينة المواضع',loading:'جاري فحص سطح القطع…',instruction:'اضغط داخل مساحة المجسم لإضافة وصلة، واضغط على العلامة لحذفها.',autoHint:'المواضع المقترحة بعد فحص سماكة السطح. قد يتغير القطع التلقائي قليلًا إذا لم تتوفر وصلة في هذا الموضع.',clear:'مسح المواضع',useSuggested:'استخدام المقترحات',valid:'موضع صالح',invalid:'موضع غير صالح',unknown:'لم يُفحص بعد',empty:'لا يوجد مكان بسماكة كافية لهذا النوع والمقاس. جرّب نوعًا تلقائيًا أو مقاسًا أصغر أو غيّر مستوى القطع.',click:'أضف موضعًا على المقطع',failed:'تعذر فحص سطح القطع',round:'دائري',square:'مربع',flat:'مستطيل مسطح',axis:'المحور',manual:'مواضع يدوية',automatic:'تلقائي',position:'الموضع',add:'إضافة'},
- en:{title:'Joint positions',suggest:'Preview positions',loading:'Inspecting the cut surface…',instruction:'Click inside the section to place a joint. Click a marker to remove it.',autoHint:'Suggested positions are checked against the solid. An automatic cut may shift slightly if a seam has no suitable joints.',clear:'Clear positions',useSuggested:'Use suggested positions',valid:'Valid position',invalid:'Invalid position',unknown:'Not yet checked',empty:'No sufficiently thick area for this type and size. Try automatic type, a smaller size, or a different cut plane.',click:'Add a position on the section',failed:'Could not inspect this section',round:'Round',square:'Square',flat:'Flat rectangular',axis:'Axis',manual:'Manual positions',automatic:'Automatic',position:'Position',add:'Add'}
+import React,{useEffect,useMemo,useRef,useState} from 'react';
+import {Crosshair,Plus,Minus,Trash2,AlertTriangle,LoaderCircle,Maximize2,Hand,MousePointer2,X,Check} from 'lucide-react';
+import {MAX_JOINTS} from './lib/joint-planner.js';
+const words={
+ ar:{title:'محرر الوصلات',open:'فتح محرر الوصلات',loading:'جاري تحليل سطح القطع…',manual:'اضغط لإضافة وصلة، واسحب أي علامة لتعديل موضعها. كبّر بعجلة الفأرة أو الأزرار.',auto:'توزيع تلقائي على المناطق المتباعدة الصالحة. يمكنك تحويل المقترحات إلى مواضع يدوية.',fit:'احتواء المقطع',pan:'تحريك',place:'تحديد',clear:'مسح الكل',suggest:'تعديل المقترحات يدويًا',valid:'صالح',invalid:'غير صالح',unknown:'قيد الفحص',empty:'لا يوجد موضع بسماكة كافية. جرّب تغيير المقاس أو القطع.',failed:'تعذر تحليل المقطع',round:'دائري',square:'مربع',flat:'مستطيل',done:'تم',position:'الموضع',add:'إضافة',move:'تحديث الموضع',coords:'الإحداثيات من بداية المقطع (مم)',count:'الوصلات',short:'لم تتوفر مساحة للعدد الكامل من الوصلات المقترحة.',coverage:'توجد أجزاء بعيدة عن أقرب وصلة. غيّر مستوى القطع أو عدّل المواضع يدويًا.',gap:'أقصى مسافة بين سطح القطع وأقرب وصلة',choose:'اختر موضعًا لتعديله أو أضف موضعًا جديدًا',zoom:'تكبير',min:'تصغير',plane:'مستوى القطع',manualHint:'المواضع اليدوية للقطع الأول فقط؛ القطوع الإضافية تلقائية.'},
+ en:{title:'Joint editor',open:'Open joint editor',loading:'Analyzing the cut surface…',manual:'Click to place a joint, drag a marker to move it. Zoom with the wheel or buttons.',auto:'Automatic spread across suitable regions. Convert suggestions to manual positions to edit.',fit:'Fit section',pan:'Pan',place:'Place',clear:'Clear all',suggest:'Edit suggestions manually',valid:'Valid',invalid:'Invalid',unknown:'Checking',empty:'No sufficiently thick position. Try a smaller size or another cut.',failed:'Could not inspect the section',round:'Round',square:'Square',flat:'Flat',done:'Done',position:'Position',add:'Add',move:'Update position',coords:'Coordinates from section minimum (mm)',count:'Joints',short:'Not enough solid space for the full suggested count.',coverage:'Some regions are far from a joint. Try another cut plane or adjust positions manually.',gap:'Maximum distance from section to nearest joint',choose:'Select an existing point or add a new one',zoom:'Zoom in',min:'Zoom out',plane:'Cut plane',manualHint:'Manual positions apply to the first cut only; additional cuts are automatic.'}
 };
-export default function JointPlanner({lang,mesh,bed,manual,axis,cut,clearance,diameter,jointType,jointCount,placement,points,setPoints,disabled,onValidation}){
- const t=L[lang],worker=useRef(),svg=useRef(),[plan,setPlan]=useState(null),[pending,setPending]=useState(false),[error,setError]=useState(false),[show,setShow]=useState(false),[suggestions,setSuggestions]=useState(null),[u,setU]=useState(50),[v,setV]=useState(50);
- const isManual=placement==='manual';
- const evaluate=(usePoints=isManual)=>{if(!mesh||disabled)return;worker.current?.terminate();setPending(true);setError(false);onValidation?.(null);
-  const w=new Worker(new URL('./upload.worker.js',import.meta.url),{type:'module'});worker.current=w;
-  const done=data=>{if(worker.current!==w)return;worker.current=null;w.terminate();setPending(false);if(data.type!=='joints'){setError(true);return;}if(usePoints){setPlan(data);onValidation?.(data.invalid.length===0&&points.length>0);}else{setPlan(data);setSuggestions(data.joints.map(j=>j.uv));}};
-  w.onmessage=({data})=>done(data);w.onerror=()=>done({type:'error'});w.postMessage({type:'joints',buffer:mesh.buffer,bed,manual:manual?{axis,fraction:cut/100}:undefined,clearance,options:{type:jointType,diameter:diameter||undefined,count:jointCount,points:usePoints?points:undefined}});
- };
- useEffect(()=>{worker.current?.terminate();worker.current=null;setPlan(null);setSuggestions(null);setPending(false);onValidation?.(null);if(isManual)setShow(true);},[mesh,bed,manual,axis,cut,clearance,diameter,jointType,jointCount,placement]);
- useEffect(()=>{if((show||isManual)&&mesh&&!disabled){const timer=setTimeout(()=>evaluate(isManual&&points.length>0),180);return()=>{clearTimeout(timer);worker.current?.terminate();worker.current=null;}}},[show,isManual,mesh,bed,manual,axis,cut,clearance,diameter,jointType,jointCount,points,disabled]);
- useEffect(()=>()=>worker.current?.terminate(),[]);
- const add=(a,b)=>{if(isManual&&points.length<6)setPoints([...points,[Math.max(0,Math.min(1,a)),Math.max(0,Math.min(1,b))]])};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const same=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<.00001;
+function SectionEditor({t,plan,points,setPoints,isManual,pending}){
+ const svg=useRef(),gesture=useRef(),[box,setBox]=useState(null),[mode,setMode]=useState('place'),[selected,select]=useState(-1),[draft,setDraft]=useState(null),[hover,setHover]=useState(null),[u,setU]=useState(''),[v,setV]=useState('');
+ const [w,h]=plan?.dimensions||[100,100],pad=Math.max(w,h)*.065,base=useMemo(()=>({x:-pad,y:-pad,w:w+2*pad,h:h+2*pad}),[w,h,pad]);
+ const view=box||base,zoom=base.w/view.w,marker=Math.max(view.w,view.h)*.011,axes=plan?.axes||[0,1];
  const hits=isManual?points:plan?.joints.map(j=>j.uv)||[];
- const xaxis=plan?.axes?.[0]??((axis+1)%3),yaxis=plan?.axes?.[1]??((axis+2)%3);
- const ratio=plan?.dimensions?.[0]/Math.max(.001,plan?.dimensions?.[1])||1;
- return <div className="joint-planner">
-  <div className="joint-heading"><strong><Crosshair size={15}/>{t.title}</strong><button className="nav-button" disabled={disabled||!mesh||pending} onClick={()=>{if(!show)setShow(true);else evaluate(isManual&&points.length>0)}}><RefreshCw size={14}/>{t.suggest}</button></div>
-  {(show||isManual)&&<><small>{isManual?t.instruction:t.autoHint}</small>
-   <div className="joint-section">
-    <div className="joint-axis" dir="ltr">{'XYZ'[yaxis]} ↑</div>
-    <svg ref={svg} viewBox="0 0 100 100" preserveAspectRatio="none" className={isManual?'clickable':''} role="img" aria-label={t.title} onClick={e=>{if(!isManual)return;const r=svg.current.getBoundingClientRect();add((e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height)}} style={{aspectRatio:Math.max(.8,Math.min(2.8,ratio))}}>
-     <rect width="100" height="100" fill="#151c25"/>
-     {[20,40,60,80].map(n=><g key={n} stroke="#303d4b" strokeWidth=".35"><line x1={n} y1="0" x2={n} y2="100"/><line x1="0" y1={n} x2="100" y2={n}/></g>)}
-     {(plan?.segments||[]).map(([x,y,a,b],i)=><line key={i} x1={x*100} y1={(1-y)*100} x2={a*100} y2={(1-b)*100} stroke="#d0ddeb" strokeWidth=".7" vectorEffect="non-scaling-stroke"/>)}
-     {isManual&&points.length===0&&(plan?.joints||[]).map((j,i)=><circle key={'s'+i} cx={j.uv[0]*100} cy={(1-j.uv[1])*100} r="2.4" fill="#8ac9e9" stroke="#c0e7fc" strokeWidth=".5"/>)}
-     {hits.map(([a,b],i)=><g key={i} onClick={e=>{if(isManual){e.stopPropagation();setPoints(points.filter((_,j)=>j!==i))}}}><circle cx={a*100} cy={(1-b)*100} r="3.5" fill={isManual?(plan?.invalid?.includes(i)?'#eb6a43':plan&&!pending&&plan.joints.some(j=>Math.hypot(j.uv[0]-a,j.uv[1]-b)<.0001)?'#55b994':'#de9b46'):'#74cfac'} stroke="#eaf4f1" strokeWidth=".5"/><text x={a*100} y={(1-b)*100+1.1} textAnchor="middle" fontSize="3.3" fill="#0f171e" fontWeight="bold">{i+1}</text></g>)}
-    </svg>
-    <div className="joint-axis" dir="ltr">{'XYZ'[xaxis]} → {plan?.dimensions?.map(n=>n.toFixed(1)).join(' × ')} {plan?'mm':''}</div>
-    {pending&&<div className="joint-pending"><LoaderCircle size={18} className="spin"/>{t.loading}</div>}
-   </div>
-   {error&&<small className="joint-warning">{t.failed}</small>}
-   {isManual&&<>
-    <div className="joint-add"><label>{'XYZ'[xaxis]} %<input type="number" min="0" max="100" value={u} onChange={e=>setU(+e.target.value||0)}/></label><label>{'XYZ'[yaxis]} %<input type="number" min="0" max="100" value={v} onChange={e=>setV(+e.target.value||0)}/></label><button className="nav-button" disabled={disabled||points.length>=6} onClick={()=>add(u/100,v/100)}><Plus size={15}/>{t.add}</button></div>
-    <div className="joint-actions"><button className="nav-button" disabled={!points.length} onClick={()=>setPoints([])}><Trash2 size={14}/>{t.clear}</button><button className="nav-button" disabled={!suggestions?.length} onClick={()=>setPoints(suggestions)}>{t.useSuggested}</button></div>
-   </>}
-   {plan&&!pending&&plan.joints.length===0&&!points.length&&<div className="workshop-note warn"><AlertTriangle size={15}/>{t.empty}</div>}
-   {hits.length>0&&<div className="joint-point-list">{hits.map((uv,i)=>{const j=plan?.joints?.find(j=>Math.hypot(j.uv[0]-uv[0],j.uv[1]-uv[1])<.0001),invalid=isManual&&plan?.invalid?.includes(i);return <div key={i}><span>{i+1} · {j?t[j.type]:t.position} {j?' · '+j.w+' × '+j.h+' mm':''}</span><small className={invalid?'joint-warning':''}>{pending||!plan?t.unknown:invalid?t.invalid:j?t.valid:t.unknown}</small>{isManual&&<button className="tool" aria-label={t.clear+' '+(i+1)} onClick={()=>setPoints(points.filter((_,n)=>n!==i))}><Trash2 size={13}/></button>}</div>})}</div>}
-  </>}
- </div>;
+ const active=selected>=0&&selected<hits.length?hits[selected]:null;
+ useEffect(()=>{setBox(null);select(-1);setDraft(null);setHover(null)},[w,h,plan?.cut,plan?.axis]);
+ useEffect(()=>{if(active){setU((active[0]*w).toFixed(2));setV((active[1]*h).toFixed(2))}else{setU((w/2).toFixed(2));setV((h/2).toFixed(2))}},[active?.[0],active?.[1],w,h]);
+ const toSvg=e=>{const el=svg.current,matrix=el?.getScreenCTM();if(!matrix)return null;const p=el.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(matrix.inverse())};
+ const uv=p=>[clamp(p.x/w,0,1),clamp(1-p.y/h,0,1)];
+ function scale(factor,anchor){setBox(old=>{const b=old||base,z=clamp(base.w/b.w*factor,1,100),nw=base.w/z,nh=base.h/z,p=anchor||{x:b.x+b.w/2,y:b.y+b.h/2};return z===1?null:{x:p.x-(p.x-b.x)*nw/b.w,y:p.y-(p.y-b.y)*nh/b.h,w:nw,h:nh}})}
+ useEffect(()=>{const el=svg.current;if(!el)return;const wheel=e=>{e.preventDefault();scale(Math.exp(-clamp(e.deltaY,-120,120)*.003),toSvg(e))};el.addEventListener('wheel',wheel,{passive:false});return()=>el.removeEventListener('wheel',wheel)},[base]);
+ const setAt=(i,p)=>setPoints(points.map((q,n)=>n===i?p:q));
+ const add=p=>{if(!isManual||points.length>=MAX_JOINTS)return;select(points.length);setPoints([...points,p])};
+ const pointerDown=e=>{if(!plan||e.button===2)return;const p=toSvg(e);if(!p)return;const hit=e.target.closest('[data-joint]'),index=hit?Number(hit.dataset.joint):-1,pan=mode==='pan'||e.button===1||e.altKey||!isManual;
+  if(index>=0&&isManual&&!pan)select(index);
+  gesture.current={p,client:[e.clientX,e.clientY],view:{...view},matrix:svg.current.getScreenCTM().inverse(),kind:pan?'pan':index>=0?'move':'add',index,moved:false};svg.current.setPointerCapture(e.pointerId);e.preventDefault();
+ };
+ const pointerMove=e=>{const p=toSvg(e);if(!p)return;setHover(uv(p));const g=gesture.current;if(!g)return;if(Math.hypot(e.clientX-g.client[0],e.clientY-g.client[1])>3)g.moved=true;if(!g.moved)return;
+  if(g.kind==='pan'){const start=svg.current.createSVGPoint();start.x=g.client[0];start.y=g.client[1];const end=svg.current.createSVGPoint();end.x=e.clientX;end.y=e.clientY;const a=start.matrixTransform(g.matrix),b=end.matrixTransform(g.matrix);setBox({...g.view,x:clamp(g.view.x+a.x-b.x,-w*1.2,w*1.2),y:clamp(g.view.y+a.y-b.y,-h*1.2,h*1.2)})}
+  if(g.kind==='move')setDraft({index:g.index,uv:uv(p)});
+ };
+ const pointerUp=e=>{const g=gesture.current;gesture.current=null;setDraft(null);if(!g)return;const p=toSvg(e);if(!p)return;if(g.kind==='move'&&g.moved)setAt(g.index,uv(p));if(g.kind==='add'&&!g.moved&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h)add(uv(p));};
+ const path=useMemo(()=>(plan?.segments||[]).map(([x,y,a,b])=>'M'+(x*w)+' '+((1-y)*h)+'L'+(a*w)+' '+((1-b)*h)).join(' '),[plan?.segments,w,h]);
+ const gridStep=(()=>{const raw=Math.max(view.w,view.h)/12,pow=10**Math.floor(Math.log10(raw));return [1,2,5,10].map(n=>n*pow).find(n=>n>=raw)||raw})();
+ const lines=(lo,length)=>Array.from({length:Math.min(40,Math.ceil(length/gridStep)+1)},(_,i)=>(Math.floor(lo/gridStep)+i)*gridStep);
+ const labelPoint=(p,i)=>{const shown=draft?.index===i?draft.uv:p,x=shown[0]*w,y=(1-shown[1])*h,j=plan?.joints.find(j=>same(j.uv,p)),bad=isManual&&plan?.invalid.includes(i),color=bad?'#ff795e':j?'#62d9ad':'#e6b052';return <g key={i} data-joint={i} style={{cursor:isManual?'move':'default'}}>{j&&(j.type==='round'?<circle cx={x} cy={y} r={j.w/2} fill={color} fillOpacity=".27" stroke={color} vectorEffect="non-scaling-stroke"/>:<rect x={x-j.w/2} y={y-j.h/2} width={j.w} height={j.h} fill={color} fillOpacity=".27" stroke={color} vectorEffect="non-scaling-stroke"/>)}<circle cx={x} cy={y} r={marker*1.1} fill={color} stroke={selected===i?'white':'#18212b'} strokeWidth={selected===i?3:1} vectorEffect="non-scaling-stroke"/><text x={x} y={y} dominantBaseline="central" textAnchor="middle" fontSize={marker*1.35} fontWeight="bold" fill="#101820" pointerEvents="none">{i+1}</text></g>};
+ const saveCoords=()=>{if(!plan)return;const x=Number(u),y=Number(v);if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>w||y>h)return;const p=[x/w,y/h];active?setAt(selected,p):add(p)};
+ return <div className="joint-editor-body">
+  <div className="joint-zoom-bar"><button className="nav-button" onClick={()=>scale(1.6)} title={t.zoom}><Plus size={17}/></button><button className="nav-button" onClick={()=>scale(1/1.6)} title={t.min}><Minus size={17}/></button><button className="nav-button" onClick={()=>setBox(null)}><Maximize2 size={15}/>{t.fit}</button><span dir="ltr">{zoom.toFixed(1)}×</span>{isManual&&<><button className={'nav-button '+(mode==='place'?'active':'')} onClick={()=>setMode('place')}><MousePointer2 size={15}/>{t.place}</button><button className={'nav-button '+(mode==='pan'?'active':'')} onClick={()=>setMode('pan')}><Hand size={15}/>{t.pan}</button></>}</div>
+  <div className="joint-large-section">
+   <svg ref={svg} viewBox={view.x+' '+view.y+' '+view.w+' '+view.h} preserveAspectRatio="xMidYMid meet" aria-label={t.title} style={{cursor:mode==='pan'||!isManual?'grab':'crosshair'}} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={()=>{gesture.current=null;setDraft(null)}} onPointerLeave={()=>setHover(null)}>
+    <rect x={view.x} y={view.y} width={view.w} height={view.h} fill="#111a24"/>
+    {lines(view.x,view.w).map(x=><line key={'x'+x} x1={x} x2={x} y1={view.y} y2={view.y+view.h} stroke="#2c3b4a" vectorEffect="non-scaling-stroke"/>)}
+    {lines(view.y,view.h).map(y=><line key={'y'+y} y1={y} y2={y} x1={view.x} x2={view.x+view.w} stroke="#2c3b4a" vectorEffect="non-scaling-stroke"/>)}
+    <rect width={w} height={h} fill="none" stroke="#5d6c80" strokeDasharray="4" vectorEffect="non-scaling-stroke"/>
+    <path d={path} stroke="#dde8f0" strokeWidth="1.4" vectorEffect="non-scaling-stroke" fill="none"/>
+    {hits.map(labelPoint)}
+   </svg>
+   {pending&&<div className="joint-editor-loading"><LoaderCircle className="spin" size={15}/>{t.loading}</div>}
+   <div className="joint-coordinate-readout" dir="ltr">{'XYZ'[axes[0]]}: {hover?(hover[0]*w).toFixed(2):'—'} mm | {'XYZ'[axes[1]]}: {hover?(hover[1]*h).toFixed(2):'—'} mm · {w.toFixed(1)} × {h.toFixed(1)} mm · {gridStep.toFixed(gridStep<1?2:0)} mm/grid</div>
+  </div>
+  {isManual&&<div className="joint-coordinate-controls"><small>{t.coords}</small><div className="joint-add"><label>{'XYZ'[axes[0]]}<input type="number" step=".01" min="0" max={w} value={u} onChange={e=>setU(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')saveCoords()}}/></label><label>{'XYZ'[axes[1]]}<input type="number" step=".01" min="0" max={h} value={v} onChange={e=>setV(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')saveCoords()}}/></label><button className="nav-button" disabled={!plan||!active&&points.length>=MAX_JOINTS} onClick={saveCoords}>{active?t.move:t.add}</button>{active&&<button className="nav-button" onClick={()=>select(-1)}><Plus size={15}/>{t.add}</button>}</div></div>}
+  <div className="joint-point-list">{hits.map((p,i)=>{const j=plan?.joints.find(j=>same(j.uv,p)),bad=isManual&&plan?.invalid.includes(i);return <div key={i} className={selected===i?'selected':''} onClick={()=>isManual&&select(i)}><span>{i+1} · {j?t[j.type]:t.position} {j?' · '+j.w+' × '+j.h+' mm':''}</span><span dir="ltr">{(p[0]*w).toFixed(2)}, {(p[1]*h).toFixed(2)}</span><small className={bad?'joint-warning':''}>{pending?t.unknown:bad?t.invalid:j?t.valid:t.unknown}</small>{isManual&&<button className="tool" aria-label={t.clear+' '+(i+1)} onClick={e=>{e.stopPropagation();select(-1);setPoints(points.filter((_,n)=>n!==i))}}><Trash2 size={14}/></button>}</div>})}</div>
+ </div>
+}
+export default function JointPlanner({lang,mesh,bed,manual,axis,cut,clearance,diameter,jointType,jointCount,jointMount,placement,points,setPoints,onManual,disabled,onValidation}){
+ const t=words[lang],worker=useRef(),dialog=useRef(),[plan,setPlan]=useState(null),[pending,setPending]=useState(false),[error,setError]=useState(false),[open,setOpen]=useState(false),isManual=placement==='manual';
+ useEffect(()=>{setPlan(null);onValidation?.(null)},[mesh,bed,manual,axis,cut,clearance,diameter,jointType,jointCount,jointMount]);
+ useEffect(()=>{if(!mesh||disabled||(!open&&!isManual))return;setPending(true);setError(false);onValidation?.(null);
+  const timer=setTimeout(()=>{const w=new Worker(new URL('./upload.worker.js',import.meta.url),{type:'module'});worker.current=w;const done=data=>{if(worker.current!==w)return;worker.current=null;w.terminate();setPending(false);if(data.type!=='joints'){setError(true);return;}setPlan(data);if(isManual)onValidation?.(!!points.length&&!data.invalid.length)};w.onmessage=({data})=>done(data);w.onerror=()=>done({type:'error'});w.postMessage({type:'joints',buffer:mesh.buffer,bed,manual:manual?{axis,fraction:cut/100}:undefined,clearance,options:{type:jointType,diameter:diameter||undefined,count:jointCount,mount:jointMount,points:isManual&&points.length?points:undefined}})},100);
+  return()=>{clearTimeout(timer);worker.current?.terminate();worker.current=null;};
+ },[open,isManual,mesh,bed,manual,axis,cut,clearance,diameter,jointType,jointCount,jointMount,points,disabled]);
+ useEffect(()=>{if(open&&!dialog.current?.open)dialog.current?.showModal();if(!open&&dialog.current?.open)dialog.current.close()},[open]);
+ const count=isManual?points.length:plan?.joints.length;
+ return <div className="joint-planner"><div className="joint-heading"><strong><Crosshair size={16}/>{t.title}</strong>{count!=null&&<small>{count} {t.count}</small>}</div><button className="nav-button joint-open" disabled={disabled||!mesh} onClick={()=>setOpen(true)}><Maximize2 size={16}/>{t.open}</button>{isManual&&<small>{t.manualHint}</small>}
+  <dialog ref={dialog} className="joint-editor-dialog" dir={lang==='ar'?'rtl':'ltr'} onCancel={()=>setOpen(false)} onClose={()=>setOpen(false)}>
+   <div className="joint-editor-header"><div><strong>{t.title}</strong><small>{isManual?t.manual:t.auto}</small></div><button className="tool" onClick={()=>setOpen(false)} aria-label={t.done}><X size={20}/></button></div>
+   {open&&<><SectionEditor t={t} plan={plan} pending={pending} points={points} setPoints={setPoints} isManual={isManual}/>{error&&<div className="workshop-note warn">{t.failed}</div>}{plan&&!pending&&!plan.joints.length&&<div className="workshop-note warn"><AlertTriangle size={15}/>{t.empty}</div>}{!isManual&&plan&&!pending&&plan.joints.length<plan.target&&<div className="workshop-note warn">{t.short} ({plan.joints.length}/{plan.target})</div>}{!isManual&&plan?.coverage&&<small>{t.gap}: {plan.coverage.maxGap} mm</small>}{!isManual&&plan?.coverage?.uncovered&&<div className="workshop-note warn"><AlertTriangle size={15}/>{t.coverage}</div>}
+    <div className="joint-editor-footer">{isManual?<button className="nav-button" disabled={!points.length} onClick={()=>setPoints([])}><Trash2 size={15}/>{t.clear}</button>:<button className="nav-button" disabled={pending||!plan?.joints.length} onClick={()=>onManual?.(plan)}><Crosshair size={15}/>{t.suggest}</button>}<button className="workshop-primary" onClick={()=>setOpen(false)}><Check size={16}/>{t.done}</button></div></>}
+  </dialog>
+ </div>
 }

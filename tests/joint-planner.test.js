@@ -39,3 +39,54 @@ test('thin plate chooses a flat connector in solid material, not a large circula
  const p=planJoints(buffer,0,60,.15,{type:'auto',count:2});
  assert.equal(p.joints.length,2);assert.ok(p.joints.every(j=>j.type==='flat'));
 });
+test('adaptive placement covers top and bottom even when the top seam is thinner',async()=>{
+ // Broad bottom slab and thin upper wall connected by a narrow vertical rib.
+ const buffer=await compile('union(){cube([100,120,12]);translate([0,0,12])cube([100,2.6,100]);translate([0,0,112])cube([100,120,2.6]);}',{});
+ const p=planJoints(buffer,0,50,.2,{type:'auto'});
+ assert.ok(p.target>2);assert.ok(p.joints.length>=5,JSON.stringify(p.joints));
+ assert.ok(p.joints.some(j=>j.uv[1]>.9),'upper seam must get a connector');
+ assert.ok(p.joints.some(j=>j.uv[1]<.15),'bottom seam must get a connector');
+ assert.ok(p.joints.some(j=>j.uv[0]>.8)&&p.joints.some(j=>j.uv[0]<.2),'both outer edges must be covered');
+ assert.ok(p.joints.some(j=>j.type==='flat'),'thin wall uses a low-profile connector');
+ const fixed=planJoints(buffer,0,50,.2,{type:'auto',count:2});
+ assert.equal(fixed.joints.length,2);
+ assert.ok(Math.abs(fixed.joints[0].uv[1]-fixed.joints[1].uv[1])>.7);
+});
+test('large solid faces get more adaptive joints than small ones and wide coverage',async()=>{
+ const small=await compile('cube([100,20,20]);',{}),large=await compile('cube([100,150,120]);',{});
+ const p=planJoints(small,0,50,.2),q=planJoints(large,0,50,.2);
+ assert.ok(q.joints.length>p.joints.length);assert.ok(q.joints.length>=8);
+ for(const axis of [0,1]){assert.ok(q.joints.some(j=>j.uv[axis]<.15));assert.ok(q.joints.some(j=>j.uv[axis]>.85));}
+});
+test('integrated pins are solid protrusions on the chosen piece with sockets in the other, no pin bed',async()=>{
+ const buffer=await compile('cube([80,30,20]);',{});
+ for(const axis of [0,1,2])for(const jointMount of ['lower','upper']){
+  const result=await splitOversizedPlan([[{part:'source',buffer}]],[100,100,100],.2,()=>{},{jointType:'square',diameter:3,jointPoints:[[.3,.5],[.7,.5]],manual:{axis,fraction:.5},jointMount});
+  assert.equal(result.pinCount,0);assert.equal(result.integratedCount,2);assert.equal(result.groups.length,2);
+  assert.ok(result.groups.flat().every(m=>!m.joiner&&closed(m.buffer)));
+  const male=result.groups[jointMount==='lower'?0:1][0],female=result.groups[jointMount==='lower'?1:0][0],seam=[40,15,10][axis];
+  assert.ok(jointMount==='lower'?bounds([male]).max[axis]>seam+1:bounds([male]).min[axis]<seam-1);
+  assert.ok(vol(male.buffer)>vol(buffer)/2);assert.ok(vol(female.buffer)<vol(buffer)/2);
+ }
+});
+test('integrated automatic splitting reserves protrusion allowance and all pieces fit the bed',async()=>{
+ const buffer=await compile('cube([350,40,40]);',{}),bed=[176,176,178];
+ const result=await splitOversizedPlan([[{part:'source',buffer}]],bed,.2,()=>{},{jointMount:'lower',jointCount:2,efficient:true});
+ assert.equal(result.pinCount,0);assert.ok(result.integratedCount>=2);
+ assert.ok(result.groups.every(g=>bounds(g).size.every((v,i)=>v<=bed[i]+.01)));
+ assert.ok(result.groups.flat().every(m=>closed(m.buffer)));
+});
+test('many independent connectors are packed into printable rows, not one oversized strip',async()=>{
+ const buffer=await compile('cube([130,80,80]);',{}),bed=[85,85,85];
+ const result=await splitOversizedPlan([[{part:'source',buffer}]],bed,.2,()=>{},{jointCount:24,diameter:4,efficient:true});
+ assert.equal(result.pinCount,24);
+ assert.ok(result.groups.every(g=>bounds(g).size.every((v,i)=>v<=bed[i]+.01)));
+ assert.ok(result.groups.flat().every(m=>closed(m.buffer)));
+});
+test('coverage warns when a distant thin portion cannot accept any connector',async()=>{
+ const buffer=await compile('union(){cube([100,80,10]);translate([0,0,10])cube([100,.6,115]);}',{});
+ const p=planJoints(buffer,0,50,.2);
+ assert.ok(p.joints.length);
+ assert.ok(p.coverage.uncovered);
+ assert.ok(p.coverage.maxGap>100);
+});

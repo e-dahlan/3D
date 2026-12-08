@@ -7,7 +7,7 @@ import {isAlternateAssembly} from './parser.js';
 // groups printable components by filament, including disconnected lettering.
 const splitCache=new WeakMap();
 // Split genuinely independent closed STL shells; preserve their coordinates.
-function splitIndependentMesh(mesh){
+export function splitIndependentMesh(mesh){
  const buffer=mesh.buffer;
  let components=splitCache.get(buffer);
  if(!components){
