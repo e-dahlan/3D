@@ -28,6 +28,6 @@ export const studioModels=[
  ['ramadan_lantern','personal','Ramadan LED lantern','فانوس رمضان للإضاءة','Crescent or arched windows and removable cap for LED','هلال أو نوافذ مقوسة وغطاء منفصل لإضاءة LED'],
  ['logo_cookie','utility','Image cookie cutter & stamp','قالب قص وختم من صورة','Create a cutter or mirrored stamp from uploaded artwork','رفع صورة وتحويلها إلى قالب قص أو ختم معكوس'],
  ['name_magnet','personal','Personalized name magnet','مغناطيس اسم للثلاجة','Nameplate with recessed magnet sockets','لوحة اسم مع تجاويف للمغناطيس'],
- ['calligraphy_name','personal','Arabic–English Name Stand','ستاند أسم عربي أنجليزي','Flowing Arabic lettering with an optional raised second name, without a rectangular backing','اسم عربي بخط فني مع اسم ثانٍ عربي أو إنجليزي بارز، بدون لوحة خلفية مستطيلة'],
+ ['calligraphy_name','personal','Arabic & English name stand','ستاند اسم عربي وإنجليزي','Flowing Arabic lettering with an optional raised second name, without a rectangular backing','اسم عربي بخط فني مع اسم ثانٍ عربي أو إنجليزي بارز، بدون لوحة خلفية مستطيلة'],
  ['standalone_name','personal','Freestanding name','اسم ثلاثي الأبعاد مستقل','Connected lettering with a discreet rear supporting rail','حروف مجسمة متصلة بدعامة خلفية رفيعة'],
 ].map(([id,group,en,ar,descEn,descAr])=>({id,group,en,ar,descEn,descAr,photos:['thumbnails/'+id+'.webp','thumbnails/'+id+'-2.webp']}));

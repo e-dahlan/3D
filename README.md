@@ -380,3 +380,29 @@ Generated intermediate meshes and scenes are stored in `/tmp/d3-action`
 (overridable with `D3_ACTION_DIR`). Use `D3_ACTION_OVERWRITE=1` to rerender
 existing images. The audit checks closed mesh edges and print-bed dimensions;
 physical fit, strength and slicer support must still be tested before printing.
+
+### Model quality and local projects
+
+The model library uses consistent 4:3 preview frames and searchable bilingual
+synonyms, including Arabic diacritics, dialect variants and Arabic/Western digits.
+The print panel displays model-specific printing guidance, exact build-volume fit,
+part/color counts and background mesh-edge/overhang screening. Support detection
+is approximate; slicer previews and real-world fit tests remain essential.
+
+My Projects stores named design and print-preparation versions in this browser
+using IndexedDB (including uploaded binary meshes, transformed meshes, generated
+cut parts, pin positions and seam information). Recent edited sessions are saved
+locally automatically; named versions remain separate. Undo/redo groups rapid
+edits and keeps a bounded in-memory history. A .d3d project archive contains the
+full project, including private text and images, and can be reimported locally.
+These files are not cloud-synced. The application also exposes older saved design
+settings in the project dialog.
+
+Run the reproducible boundary audit:
+    node scripts/audit-model-quality.mjs
+This compiles the default and the minimum/maximum of one primary numeric
+parameter for each independently customizable model, reports actual STL size
+and topology, and flags rendering/edge failures. It does not exhaustively test
+every parameter combination, mesh self-intersection, or physical print strength.
+In phase two all 60 models (180 audited cases) passed after changing vertical
+maze paths to stable planar-capsule extrusions instead of 3D convex hulls.

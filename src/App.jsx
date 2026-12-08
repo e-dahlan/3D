@@ -1,6 +1,9 @@
 import React,{useEffect,useMemo,useRef,useState,useCallback} from 'react';
 import {Box,Boxes,Braces,ChevronDown,ChevronRight,Code2,Download,FileUp,Globe2,Grid2X2,Layers3,Maximize2,RotateCcw,Rotate3D,SlidersHorizontal,Sparkles,Terminal,CheckCircle2,AlertTriangle,LoaderCircle,Square,Type,X,Eye,EyeOff,Lock,PackageOpen,Settings2,PanelTop,Printer,ArrowLeft,Ruler,Camera} from 'lucide-react';
 import Viewport from './Viewport.jsx';
+import ModelQuality from './ModelQuality.jsx';
+import {ProjectControls,ProjectsDialog,useProjectHistory,projectText} from './ProjectControls.jsx';
+import {makeProject,putProject,draftId} from './lib/projects.js';
 import SoftwarePreview from './SoftwarePreview.jsx';
 import Gallery,{readList,PhotoDialog,photosOf} from './Gallery.jsx';
 import ModelWorkshop from "./ModelWorkshop.jsx";
@@ -79,6 +82,7 @@ function Control({p,value,change,t,lang,model}){
   return <input type="text" dir="auto" aria-label={label} value={value} maxLength={1000} onChange={e=>change(e.target.value)}/>;
 }
 export default function App(){
+  const [projectsOpen,setProjectsOpen]=useState(false),[workshopVersion,setWorkshopVersion]=useState(0),[restoredSplit,setRestoredSplit]=useState(null),[studioSession,setStudioSession]=useState(0);
   const [studioPhoto,setStudioPhoto]=useState(null),[sideTab,setSideTab]=useState('customize'),[workshopSeed,setWorkshopSeed]=useState(null);
   const [lang,setLang]=useState(()=>localStorage.getItem('formforge-lang')==='ar'?'ar':'en');
   const t=dict[lang];
@@ -154,7 +158,7 @@ export default function App(){
   useEffect(()=>{if(webglFail&&previewMode==='exploded')setPreviewMode('assembled')},[webglFail,previewMode]);
   useEffect(()=>{document.title='DAHLAN 3D | '+(lang==='ar'?'مكتبة التصاميم':'Model Studio');document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';localStorage.setItem('formforge-lang',lang);},[lang]);
   useEffect(()=>{localStorage.setItem('dahlan-printer',JSON.stringify(printer));localStorage.setItem('dahlan-custom-bed',JSON.stringify(customBed));},[printer,customBed]);
-  useEffect(()=>{const route=()=>{const next=routeFromHash();if(next){const pending=pendingVariant.current;pendingVariant.current=null;changeModel(next.id,next.preset,pending?.id===next.id?pending.settings:next.settings);setPage('studio');}else setPage(outsidePage());window.scrollTo(0,0);};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
+  useEffect(()=>{const route=()=>{const next=routeFromHash();if(next){const pending=pendingVariant.current;pendingVariant.current=null;changeModel(next.id,next.preset,pending?.id===next.id?pending.settings:next.settings);if(pending?.project){setRestoredSplit(pending.project.split||null);setJoinClearance(pending.project.joinClearance??.25)}setStudioSession(n=>n+1);setPage('studio');}else setPage(outsidePage());window.scrollTo(0,0);};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
   useEffect(()=>{if(page==='studio'){try{localStorage.setItem('dahlan-recent-models',JSON.stringify(recentModels(readList('dahlan-recent-models'),model)))}catch{}}},[page,model]);
   function stopJob(ref){const old=ref.current;if(old){ref.current=null;old.worker.terminate();clearTimeout(old.timeout);old.reject?.(new Error('cancelled'));}}
   function run(ref,list,onProgress){
@@ -198,7 +202,7 @@ export default function App(){
     const nextSource=samples[next]||'';
     const clean=cleanSettings(nextSource,settings||{});
     const nextParams={...(preset?applyAddressPreset(defaults(nextSource),preset.style):defaults(nextSource)),...(next==='lab_sweep'?migrateSweepParams(clean.params,clean.colors):clean.params)};
-    setSideTab('customize');setModel(next);setSource(nextSource);setParams(nextParams);setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setAssemblyGap(clean.fitClearance);setPreviewMode(defaultPreviewMode(next,nextParams));setBedIndex(0);setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
+    setRestoredSplit(null);setSplitResult(null);setSideTab('customize');setModel(next);setSource(nextSource);setParams(nextParams);setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setAssemblyGap(clean.fitClearance);setPreviewMode(defaultPreviewMode(next,nextParams));setBedIndex(0);setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
   }
   async function exportModel(multi){
     if(!ready||busy||splitBusy||(!multi&&batchProject))return;setBusy(true);setErr('');
@@ -222,10 +226,10 @@ export default function App(){
       const triangles=meshes.reduce((n,m)=>n+new DataView(m.buffer).getUint32(80,true),0);
       if(triangles>2000000)throw Error(lang==='ar'?'المجسم أكبر من حد أدوات الطباعة (مليونا مثلث).':'Model exceeds the Print Tools limit of two million triangles.');
       const buffer=stlFromPrintPlan([meshes],bed);
-      setWorkshopSeed({buffer,name:(displayTitle(selected,lang)||model)+'.stl',triangles,size:buffer.byteLength,id:Date.now(),format:'binary',removed:0});openWorkshop();
+      setWorkshopVersion(n=>n+1);setWorkshopSeed({buffer,name:(displayTitle(selected,lang)||model)+'.stl',triangles,size:buffer.byteLength,id:Date.now(),format:'binary',removed:0});openWorkshop();
     }catch(e){toastMessage(e.message||t.failed)}finally{setBusy(false)}
   }
-  const change=(name,value)=>{if(model==='calligraphy_name'&&name==='display_mode'&&value==='stand'){setPreviewMode('beds');setBedIndex(0);}setParams(p=>name==='secret_word'?{...p,secret_word:value,wheel_turns:''}:name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:name==='battery_brand'?{...p,[name]:value,...({Makita:{rail_width:66,rail_length:70},DeWalt:{rail_width:62,rail_length:64},Milwaukee:{rail_width:68,rail_length:72}}[value]||{})}:name==='emirate'?{...p,[name]:value,accent_color:value==='AbuDhabi'?'#4C4C4E':'#0090D7',secondary_color:value==='AbuDhabi'?'#C32032':'#BA2C87'}:{...p,[name]:value});if(['egypt_category','emirate'].includes(name))setColorsOverride({});};
+  const change=(name,value)=>{setRestoredSplit(null);if(model==='calligraphy_name'&&name==='display_mode'&&value==='stand'){setPreviewMode('beds');setBedIndex(0);}setParams(p=>name==='secret_word'?{...p,secret_word:value,wheel_turns:''}:name==='egypt_category'?{...p,[name]:value,strip_color:egyptPlateColors[value]||p.strip_color}:name==='battery_brand'?{...p,[name]:value,...({Makita:{rail_width:66,rail_length:70},DeWalt:{rail_width:62,rail_length:64},Milwaukee:{rail_width:68,rail_length:72}}[value]||{})}:name==='emirate'?{...p,[name]:value,accent_color:value==='AbuDhabi'?'#4C4C4E':'#0090D7',secondary_color:value==='AbuDhabi'?'#C32032':'#BA2C87'}:{...p,[name]:value});if(['egypt_category','emirate'].includes(name))setColorsOverride({});};
   // In linked-color modes the preview chips update the same shared main color.
   const changeSweepColor=(part,value)=>setParams(p=>({...p,[sweepColorField(part,p)]:value}));
   const chooseAddressStyle=style=>{
@@ -234,6 +238,26 @@ export default function App(){
   };
   useEffect(()=>{if(splitWorker.current){splitWorker.current.terminate();splitWorker.current=null;}clearTimeout(splitTimer.current);setSplitBusy(false);setSplitResult(null);setSplitError('');setBedIndex(0);},[basePlan,joinClearance]);
   const currentSettings=()=>({params,colors:colorsOverride,names:batchNames,copies,printMode,fitClearance:assemblyGap});
+  const savedCut=splitResult?.base===basePlan?splitResult:null;
+  const studioSnapshot=useMemo(()=>({model,settings:currentSettings(),printer,customBed,joinClearance,split:savedCut?Object.fromEntries(Object.entries(savedCut).filter(([key])=>key!=='base')):restoredSplit}),[model,params,colorsOverride,batchNames,copies,printMode,assemblyGap,printer,customBed,joinClearance,savedCut,restoredSplit]);
+  function restoreSnapshot(s){
+    const clean=cleanSettings(samples[s.model]||'',s.settings);
+    setParams({...defaults(samples[s.model]||''),...(s.model==='lab_sweep'?migrateSweepParams(clean.params,clean.colors):clean.params)});setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setAssemblyGap(clean.fitClearance);setPrinter(s.printer);setCustomBed(s.customBed);setJoinClearance(s.joinClearance??.25);setSplitResult(null);setRestoredSplit(s.split||null);
+  }
+  const studioHistory=useProjectHistory(studioSnapshot,model+':'+studioSession,restoreSnapshot,{enabled:page==='studio',valid:page==='studio'&&!splitBusy,kind:'studio',name:displayTitle(selected,lang)||model,compare:(a,b)=>a.model===b.model&&a.split?.groups===b.split?.groups&&JSON.stringify(a.settings)===JSON.stringify(b.settings)&&a.printer===b.printer&&JSON.stringify(a.customBed)===JSON.stringify(b.customBed)&&a.joinClearance===b.joinClearance});
+  useEffect(()=>{if(restoredSplit&&ready&&basePlan.length){setSplitResult({...restoredSplit,base:basePlan});setPreviewMode('beds');setBedIndex(0);setRestoredSplit(null)}},[restoredSplit,ready,basePlan]);
+  function openProject(p){
+    const s=p.state;
+    if(p.kind==='studio'&&!catalog.some(m=>m.id===s.model))throw Error('Unknown design');
+    putProject(makeProject(p.kind,p.name,s,draftId(p.kind))).catch(()=>toastMessage(lang==='ar'?'لم يُحفظ آخر مشروع تلقائيًا.':'Could not update last-session recovery.'));
+    setPrinter(printers.some(x=>x.id===s.printer)||s.printer==='custom'?s.printer:'a1');setCustomBed(s.customBed);
+    if(p.kind==='workshop'){setWorkshopSeed({project:s});setWorkshopVersion(n=>n+1);setPage('tools');openWorkshop();return;}
+    if(!catalog.some(m=>m.id===s.model))throw Error('Unknown design');
+    if(location.hash==='#/model/'+s.model){changeModel(s.model,null,s.settings);setRestoredSplit(s.split||null);setJoinClearance(s.joinClearance??.25);setStudioSession(n=>n+1);setPage('studio');}
+    else{pendingVariant.current={id:s.model,settings:s.settings,project:s};openModel(s.model);}
+  }
+  const legacyProjects=()=>catalog.flatMap(m=>{const settings=readStorage('dahlan-design:'+m.id,null);return settings?[makeProject('studio',displayTitle(m,lang),{model:m.id,settings,printer,customBed},'legacy:'+m.id)]:[]});
+
   const chooseFamilyVariant=next=>{
     if(next===model||!modelFamily?.ids.includes(next))return;
     familyDrafts.current[model]=currentSettings();
@@ -245,12 +269,12 @@ export default function App(){
     pendingVariant.current={id:next,settings:previous||{params:shared,printMode,fitClearance:assemblyGap,copies:1}};
     openModel(next);
   };
-  const chooseVisualStyle=p=>{
+  const chooseVisualStyle=p=>{setRestoredSplit(null);
     if(model==='national_address'){chooseAddressStyle(p.params.address_style);return;}
     setParams(old=>model==='calligraphy_name'?applyCalligraphyPreset(old,p):{...old,...p.params});if(Object.keys(p.params).some(k=>k.endsWith('_color')))setColorsOverride({});setVisibility({});
   };
-  const saveDesign=()=>{try{localStorage.setItem('dahlan-design:'+model,JSON.stringify(currentSettings()));toastMessage(t.saved);}catch{toastMessage(t.failed);}};
-  const restoreDesign=()=>{const saved=readStorage('dahlan-design:'+model,null);if(!saved){toastMessage(t.noSaved);return;}changeModel(model,null,saved);toastMessage(t.restored);};
+  const saveDesign=()=>{document.querySelector('.studio-project-controls .project-actions button')?.click();setSideTab('customize');};
+  const restoreDesign=()=>setProjectsOpen(true);
   const shareDesign=async()=>{const link=location.origin+location.pathname+settingsHash(model,currentSettings());try{await navigator.clipboard.writeText(link);toastMessage(t.linkCopied);}catch{window.prompt(t.shareDesign,link);}};
   const uploadImage=async file=>{if(!file)return;setImageBusy(true);try{const data=await imageGrid(file);setParams(p=>({...p,image_data:data}));toastMessage(t.imageReady);}catch{toastMessage(t.imageError);}finally{setImageBusy(false);}};
   const startSplit=()=>{
@@ -273,12 +297,13 @@ export default function App(){
       <button className="brand brand-home" onClick={openGallery} aria-label={t.model}><div className="logo"><Box size={25} strokeWidth={2.1}/><span/></div><div><div className="brand-name">{t.brand}<span>.</span></div></div></button>
       <span className="nav-divider"/>
       <button className={'nav-button library-nav '+(page==='gallery'?'active':'')} onClick={openGallery} aria-label={t.model}><Boxes size={18}/><span>{t.model}</span></button>
-      <button className={'nav-button workshop-nav '+(page==='tools'?'active':'')} onClick={()=>{setWorkshopSeed(null);openWorkshop()}} aria-label={t.workshopNav}><Settings2 size={17}/><span>{t.workshopNav}</span></button>
+      <button className={'nav-button workshop-nav '+(page==='tools'?'active':'')} onClick={()=>{if(page!=='tools'){setWorkshopSeed(null);setWorkshopVersion(n=>n+1)}openWorkshop()}} aria-label={t.workshopNav}><Settings2 size={17}/><span>{t.workshopNav}</span></button>
+      <button className="nav-button projects-nav" onClick={()=>setProjectsOpen(true)} aria-label={projectText(lang).projects}><PackageOpen size={18}/><span>{projectText(lang).projects}</span></button>
       <div className="grow"/>
       {page==='studio'&&<div className={'status '+displayStatus}>{statusIcon}<span>{statusLabel}</span></div>}
       <button className="language" onClick={()=>{setLang(l=>l==='en'?'ar':'en');setToast('');}}><Globe2 size={18}/><span>{t.lang}</span></button>
     </header>
-    {page==='gallery'?<Gallery lang={lang} t={t} onOpen={openModel}/>:page==='tools'?<ModelWorkshop lang={lang} printer={printer} setPrinter={setPrinter} customBed={customBed} setCustomBed={setCustomBed} seed={workshopSeed}/>:<main className="workspace">
+    {page==='gallery'?<Gallery lang={lang} t={t} onOpen={openModel}/>:page==='tools'?<ModelWorkshop key={workshopVersion} onProjects={()=>setProjectsOpen(true)} lang={lang} printer={printer} setPrinter={setPrinter} customBed={customBed} setCustomBed={setCustomBed} seed={workshopSeed}/>:<main className="workspace">
       <section className="left-panel">
         <div className="workspace-intro">
           <div className="intro-title">
@@ -317,7 +342,7 @@ export default function App(){
             <button className={'tool render-quick '+(status==='loading'?'active':'')} title={status==='loading'?t.cancel:t.render} aria-label={status==='loading'?t.cancel:t.render} disabled={!addressValid} onClick={status==='loading'?()=>{stopJob(job);setStatus('idle');}:render}>{status==='loading'?<Square size={14}/>:<Sparkles size={16}/>}</button>
           </div>}
         </div>
-        <div className="param-scroll customize-scroll" hidden={sideTab!=='customize'}>{!isReadyModel&&basicFields.length>0&&<section className="parameter-group basic-fields"><div className="basic-section-heading"><Type size={16}/>{lang==='ar'?'الإعدادات الأساسية':'Essential settings'}</div><div className="group-content">{allControls.some(p=>p.name==='short_letters')&&<div className="address-help">{addressValid?t.addressHint:t.invalid}</div>}{allControls.some(p=>p.name==='plate_serial')&&<div className="address-help">{addressValid?t.regionalHint:t.regionalInvalid}</div>}{basicFields.map(renderField)}</div></section>}{modelFamily&&<section className="family-chooser" aria-labelledby="family-chooser-title">
+        <div className="param-scroll customize-scroll" hidden={sideTab!=='customize'}><div className="studio-project-controls"><ProjectControls lang={lang} kind="studio" name={currentTitle} snapshot={studioSnapshot} history={studioHistory} disabled={busy||splitBusy} onProjects={()=>setProjectsOpen(true)}/></div>{!isReadyModel&&basicFields.length>0&&<section className="parameter-group basic-fields"><div className="basic-section-heading"><Type size={16}/>{lang==='ar'?'الإعدادات الأساسية':'Essential settings'}</div><div className="group-content">{allControls.some(p=>p.name==='short_letters')&&<div className="address-help">{addressValid?t.addressHint:t.invalid}</div>}{allControls.some(p=>p.name==='plate_serial')&&<div className="address-help">{addressValid?t.regionalHint:t.regionalInvalid}</div>}{basicFields.map(renderField)}</div></section>}{modelFamily&&<section className="family-chooser" aria-labelledby="family-chooser-title">
           <div className="family-chooser-head"><div><h3 id="family-chooser-title">{modelFamily[lang]}</h3><p>{t.libraryChooseStyleHint}</p></div><span>{modelFamily.ids.length}</span></div>
           <div className="family-options">{modelFamily.ids.map(id=>{const m=catalog.find(v=>v.id===id);return m&&<button key={id} className={'family-option '+(id===model?'selected':'')} type="button" aria-pressed={id===model} aria-label={variantLabel(id,lang,catalog)} onClick={()=>chooseFamilyVariant(id)}><img src={new URL(import.meta.env.BASE_URL+m.thumbnail,location.href).href} alt="" loading="lazy" decoding="async"/><strong>{variantLabel(id,lang,catalog)}</strong>{id===model&&<CheckCircle2 size={16}/>}</button>})}</div>
         </section>}
@@ -363,6 +388,7 @@ export default function App(){
           <div className="export-heading"><span><Download size={18}/><strong>{t.print}</strong></span><div className={'export-tag '+(ready?'ready':'')}>{ready?<CheckCircle2 size={13}/>:<span className="status-dot"/>}{ready?t.readyExport:t.renderFirst}</div></div>
 
           {multiColor&&<div className="print-mode"><label htmlFor="print-mode">{t.printMode}</label><select id="print-mode" value={printMode} disabled={busy} onChange={e=>setPrintMode(e.target.value)}><option value="ams">{t.printModeAms}</option><option value="separate">{t.printModeSeparate}</option></select><small>{printMode==='separate'?t.printModeSeparateHint:t.printModeAmsHint}</small>{fitEnabled&&<><label className="assembly-gap-label" htmlFor="assembly-gap">{t.fitClearanceLabel} <span dir="ltr">{assemblyGap.toFixed(2)} mm</span></label><input id="assembly-gap" type="range" min=".05" max=".4" step=".05" value={assemblyGap} disabled={busy} onChange={e=>setAssemblyGap(fitClearance(+e.target.value))}/><small>{t.fitSocketHint}</small></>}</div>}
+          <ModelQuality model={model} plan={printPlan} ready={ready&&sideTab==='print'} onBed={onBed} colorCount={new Set(Object.values(colorMap).map(c=>c.toLowerCase())).size} lang={lang}/>
           <div className="export-actions">
           <button className="export-button primary" disabled={!ready||busy||splitBusy} onClick={()=>exportModel(true)} title={t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>3MF</strong><small>{printPlateCount>1?t.multiPlates.replace("{count}",String(printPlateCount)):t.multiShort}</small></div><ChevronRight size={17}/></button>
           <button className="export-button secondary stl-download" title={t.single} disabled={!ready||busy||splitBusy||batchProject} onClick={()=>exportModel(false)}><div className="export-icon"><Download size={20}/></div><div><strong>STL</strong><small>{t.singleShort}</small></div>{busy?<LoaderCircle className="spin" size={17}/>:<ChevronRight size={17}/>}</button>
@@ -375,6 +401,7 @@ export default function App(){
         </div>
       </aside>
     </main>}
+    {projectsOpen&&<ProjectsDialog lang={lang} onClose={()=>setProjectsOpen(false)} onOpen={openProject} legacy={legacyProjects()}/>}
     {studioPhoto&&<PhotoDialog preview={studioPhoto} onClose={()=>setStudioPhoto(null)} onAngle={angle=>setStudioPhoto(p=>({...p,angle}))} t={t} lang={lang}/>}
     {toast&&<div className="toast" role="status">{toast}</div>}
   </div>;

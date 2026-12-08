@@ -21,8 +21,15 @@ function pp(p)=[(R-.05)*cos(p[0]),(R-.05)*sin(p[0]),bottom+(top-bottom)*p[1]];
 module d3_fit(v,f,s,w,h,dir="rtl"){m=textmetrics(v,size=s,font=f,direction=dir);k=min(1,w/max(.01,m.size.x),h/max(.01,m.size.y));scale(k)translate([-m.position.x-m.size.x/2,-m.position.y-m.size.y/2])text(v,size=s,font=f,direction=dir);}
 module cutpoint(p){translate(pp(p))rotate([0,90,p[0]])cylinder(r=pg+c,h=groove+1.6,center=true,$fn=18);}
 module path_segment(a,b){
- n=max(1,ceil(abs(a[0]-b[0])/7));
- for(i=[0:n-1])hull(){cutpoint(a+(b-a)*i/n);cutpoint(a+(b-a)*(i+1)/n);}
+ // Vertical segments use a planar capsule, avoiding CGAL's nearly
+ // coplanar 3D convex hull of two parallel radial cylinders.
+ if(abs(a[0]-b[0])<.000001)
+  translate(pp(a))rotate([0,90,a[0]])linear_extrude(height=groove+1.6,center=true)
+   hull(){circle(r=pg+c,$fn=18);translate([-(top-bottom)*(b[1]-a[1]),0])circle(r=pg+c,$fn=18);}
+ else{
+  n=max(1,ceil(abs(a[0]-b[0])/7));
+  for(i=[0:n-1])hull(){cutpoint(a+(b-a)*i/n);cutpoint(a+(b-a)*(i+1)/n);}
+ }
 }
 module maze(){
  difference(){cylinder(r=R,h=top);translate([0,0,3])cylinder(d=compartment_diameter,h=top);

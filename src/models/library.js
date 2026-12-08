@@ -1,3 +1,5 @@
+import {searchAliases} from './search-aliases.js';
+import {stylesFor} from './visual-styles.js';
 // Presentation-only taxonomy: model IDs and SCAD sources remain independently addressable.
 export const librarySections=[
  {id:'names',ar:'الأسماء المجسمة',en:'3D names',descAr:'ستاندات الأسماء، المونوغرام والمنحوتات النصية',descEn:'Name stands, monograms and text sculptures',cover:'calligraphy_name',ids:['monogram','calligraphy_name','lab_sweep','lab_illusion','lab_crazy']},
@@ -30,7 +32,7 @@ export const libraryFamilies=[
 const plateCountries={plate:['السعودية','Saudi Arabia'],egypt_plate:['مصر','Egypt'],uae_plate:['الإمارات','UAE'],bahrain_plate:['البحرين','Bahrain'],qatar_plate:['قطر','Qatar'],kuwait_plate:['الكويت','Kuwait'],jordan_plate:['الأردن','Jordan']};
 export function displayTitle(model,lang){
  const country=plateCountries[model?.id];
- return country?(lang==='ar'?'لوحة سيارة - ':'Vehicle plate - ')+country[lang==='ar'?0:1]:model?.[lang];
+ return country?(lang==='ar'?'لوحة سيارة - ':'Vehicle plate - ')+country[lang==='ar'?0:1]:model?.id==='calligraphy_name'?(lang==='ar'?'ستاند اسم عربي وإنجليزي':'Arabic & English name stand'):model?.[lang];
 }
 export const familyFor=id=>libraryFamilies.find(f=>f.ids.includes(id));
 export const libraryId=id=>familyFor(id)?.id||id;
@@ -48,17 +50,24 @@ export function buildLibrary(catalog){
    return [{...primary,ar:displayTitle(primary,'ar'),en:displayTitle(primary,'en'),...(f?{ar:f.ar,en:f.en,descAr:f.descAr,descEn:f.descEn}:{}),section,variants}];
  });
 }
-export function normalizeSearch(s){return String(s||'').toLowerCase().normalize('NFKC').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').trim();}
+export function normalizeSearch(s){return String(s||'').toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ـ/g,'').replace(/[٠-٩]/g,x=>String(x.charCodeAt(0)-1632)).replace(/[۰-۹]/g,x=>String(x.charCodeAt(0)-1776)).replace(/[^\p{L}\p{N}]+/gu,' ').trim();}
 const terms=m=>[m.id,m.ar,m.en,m.descAr,m.descEn].map(normalizeSearch).join(' ');
-const variantTerms=v=>[terms(v),variantLabel(v.id,'ar',[]),variantLabel(v.id,'en',[])].map(normalizeSearch).join(' ');
+const variantTerms=v=>[terms(v),displayTitle(v,'ar'),displayTitle(v,'en'),variantLabel(v.id,'ar',[]),variantLabel(v.id,'en',[]),searchAliases[v.id],...stylesFor(v.id).flatMap(s=>[s.ar,s.en])].map(normalizeSearch).join(' ');
 const contains=(s,w)=>s.includes(w)||s.split(/\s+/).some(token=>token.startsWith('ال')&&token.slice(2).includes(w));
 const matches=(s,words)=>words.every(w=>contains(s,w));
 export function normalizeFavorites(list){return [...new Set(list.map(libraryId))];}
 export function filterLibrary(entries,query='',section='all'){
- const words=normalizeSearch(query).split(/\s+/).filter(Boolean);
- return entries.filter(e=>(section==='all'||e.section===section)&&matches([terms(e),terms(sectionFor(e.id)||{}),sectionFor(e.id)?.descAr,sectionFor(e.id)?.descEn,...e.variants.map(variantTerms)].map(normalizeSearch).join(' '),words)).map(e=>{
-   const match=words.length&&e.variants.find(v=>matches(variantTerms(v),words));
-   return {...e,openId:match?.id||e.id};
- });
+ const q=normalizeSearch(query),words=q.split(/\s+/).filter(Boolean);
+ if(!words.length)return entries.filter(e=>section==='all'||e.section===section).map(e=>({...e,openId:e.id}));
+ const result=[];
+ for(const e of entries){
+  if(section!=='all'&&e.section!==section)continue;
+  const variants=e.variants.map(v=>({v,terms:variantTerms(v)}));
+  const family=terms(e),folder=terms(sectionFor(e.id)||{});
+  if(!matches([family,folder,...variants.map(v=>v.terms)].join(' '),words))continue;
+  const scores=variants.map(({v,terms})=>({v,score:matches(terms,words)?10+(terms.includes(q)?5:0)+(normalizeSearch(v.ar).includes(q)||normalizeSearch(v.en).includes(q)?10:0):0})).sort((a,b)=>b.score-a.score);
+  result.push({entry:{...e,openId:scores[0]?.score?scores[0].v.id:e.id},score:(scores[0]?.score||0)+(matches(family,words)?8:0)+(family.includes(q)?3:0)});
+ }
+ return result.sort((a,b)=>b.score-a.score).map(r=>r.entry);
 }
 export function recentModels(list,id,limit=12){return [id,...list.filter(x=>x!==id)].slice(0,limit);}

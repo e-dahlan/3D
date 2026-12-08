@@ -95,3 +95,13 @@ test('every independently customizable model has an actual, distinct WebP usage 
   assert.ok(b.byteLength>4000,m.id+' rendered image');
  }
 });
+
+test('search aliases rank actual models and normalize dialect, numbers and separator characters',()=>{
+ assert.equal(filterLibrary(library,'مِدَالِيَة')[0].id,'keychain');
+ assert.equal(filterLibrary(library,'ستاند جوال')[0].id,'phone_stand');
+ assert.equal(filterLibrary(library,'license Qatar')[0].id,'qatar_plate');
+ assert.equal(filterLibrary(library,'Gridfinity ٤٢')[0].openId,'gridfinity');
+ assert.equal(filterLibrary(library,'voice-fingerprint')[0].id,'lab_voice');
+ assert.equal(filterLibrary(library,'باركود')[0].id,'qr_sign');
+ assert.equal(displayTitle(catalog.find(m=>m.id==='calligraphy_name'),'ar'),'ستاند اسم عربي وإنجليزي');
+});
