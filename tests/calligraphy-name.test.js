@@ -7,6 +7,7 @@ import {defaults} from '../src/lib/parser.js';
 import {assemblySource} from '../src/lib/assembly-fit.js';
 import {indexedMesh,bounds,makePrintPlan} from '../src/lib/three-mf.js';
 import {namePreset} from '../src/models/name-studio.js';
+import {stylesFor,actionPhotoForPreset,styleMatches} from '../src/models/visual-styles.js';
 const source=fs.readFileSync('src/models/calligraphy_name.scad','utf8'),base=defaults(source);
 const fonts=p=>Object.fromEntries(fontFilesForParams(p).map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')]));
 async function render(p,part='all',fit=false){
@@ -21,21 +22,32 @@ function topology(b){
 }
 test('editable calligraphy creates solid connected names, including both Arabic and Latin secondary names',async()=>{
  for(const p of [{},{main_name:'روح',sub_text:'خالد',secondary_font:'Aref Ruqaa:style=Bold'},{main_name:'فاطمة',show_second_name:false,width:70,height:32},{main_name:'عبدالرحمن',sub_text:'محمد',secondary_font:'Amiri:style=Bold',width:170,height:70}]){
-  const b=await render(p),d=bounds([{buffer:b}]).size;
+  const b=await render({...p,display_mode:'flat'}),d=bounds([{buffer:b}]).size;
   assert.deepEqual(topology(b),{closed:true,components:1},JSON.stringify(p));
   assert.ok(d[0]>40&&d[1]>20&&d[2]>=3.99);
-  if(!p.show_second_name&&p.show_second_name===false)assert.equal(await render(p,'part_2'),null);
+  if(!p.show_second_name&&p.show_second_name===false)assert.equal(await render({...p,display_mode:'flat'},'part_2'),null);
  }
 });
 test('separate colors have matching insertion pockets with no positive-volume intersection and print on two beds',async()=>{
- const body=await render({},'part_1',true),detail=await render({},'part_2',true);
+ const flat={display_mode:'flat'};
+ const body=await render(flat,'part_1',true),detail=await render(flat,'part_2',true);
  assert.equal(topology(body).closed,true);
  assert.equal(topology(detail).closed,true);
  assert.ok(bounds([{buffer:detail}]).min[2]<base.base_thickness-.5);
  const hit=await compile('intersection(){import("/body.stl");import("/face.stl");}',{},()=>{},true,{'body.stl':body,'face.stl':detail});
  assert.equal(hit,null);
- const groups=makePrintPlan('calligraphy_name',base,[{part:'part_1',buffer:body},{part:'part_2',buffer:detail}],{mode:'separate',colors:{part_1:base.base_color,part_2:base.text_color},bed:[220,215,245]});
+ const groups=makePrintPlan('calligraphy_name',{...base,...flat},[{part:'part_1',buffer:body},{part:'part_2',buffer:detail}],{mode:'separate',colors:{part_1:base.base_color,part_2:base.text_color},bed:[220,215,245]});
  assert.equal(groups.length,2);assert.ok(groups.every(g=>Math.abs(bounds(g).min[2])<.01));
+});
+test('the default and first gallery preset are upright, without replacing personalized text or colors',()=>{
+ assert.equal(base.display_mode,'stand');
+ const [upright,flat]=stylesFor('calligraphy_name');
+ assert.equal(upright.key,'desktop-stand');
+ assert.deepEqual(upright.params,{display_mode:'stand'});
+ assert.ok(styleMatches(upright,{...base,main_name:'فاطمة',show_second_name:false}));
+ assert.equal(flat.params.display_mode,'flat');
+ assert.equal(actionPhotoForPreset('calligraphy_name',upright),'actions/calligraphy_name--desktop-stand.webp');
+ assert.equal(actionPhotoForPreset('calligraphy_name',flat),'actions/calligraphy_name.webp');
 });
 test('Name Studio opens a personalized single name without adding a sample second name',()=>{
  const p=namePreset('calligraphy_name','فاطمة','Aref Ruqaa','F','#384B65','#ECC16D');

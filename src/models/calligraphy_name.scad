@@ -6,7 +6,7 @@ show_second_name=true;
 sub_text="Ahmed";
 secondary_font="Liberation Serif:style=Bold Italic"; // ["Liberation Serif:style=Bold Italic","Liberation Serif:style=Bold","Aref Ruqaa:style=Bold","Amiri:style=Bold","Cairo","Noto Naskh Arabic:style=Bold","Reem Kufi","Playfair Display","Montserrat"]
 /* [Dimensions] */
-display_mode="flat"; // ["flat","stand"]
+display_mode="stand"; // ["stand","flat"]
 width=140; // [35:1:250]
 height=60; // [18:1:140]
 base_thickness=4; // [1.6:.2:8]
