@@ -1,4 +1,4 @@
-// DAHLAN LAB — rotating word lock; decorative puzzle, not security rated.
+// D3_NATIVE_MODEL — rotating word lock; decorative puzzle, not security rated.
 /* [Text] */
 secret_word="دحلان";
 font_name="Cairo:style=Bold"; // ["Cairo:style=Bold","Noto Kufi Arabic:style=Bold","Liberation Sans:style=Bold"]

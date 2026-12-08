@@ -5,7 +5,7 @@ import Gallery,{readList,PhotoDialog,photosOf} from './Gallery.jsx';
 import NameStudio from './NameStudio.jsx';
 import ModelWorkshop from "./ModelWorkshop.jsx";
 import PrintTools from './PrintTools.jsx';
-import LabTools from './LabTools.jsx';
+import LabTools,{modelUsageNotes} from './LabTools.jsx';
 import {LAB_IDS,LAB_MECHANICAL,normalizeSecret,familyNodes,mapExportCredits,normalizeIllusionName} from './lib/lab-data.js';
 import {imageModels,imageGrid,decodeGrid} from './lib/image-models.js';
 import {assemblyPreview,defaultPreviewMode} from './lib/assembly-preview.js';
@@ -80,7 +80,7 @@ function Control({p,value,change,t,lang,model}){
   return <input type="text" dir="auto" aria-label={label} value={value} maxLength={1000} onChange={e=>change(e.target.value)}/>;
 }
 export default function App(){
-  const [studioPhoto,setStudioPhoto]=useState(null);
+  const [studioPhoto,setStudioPhoto]=useState(null),[sideTab,setSideTab]=useState('customize');
   const [lang,setLang]=useState(()=>localStorage.getItem('formforge-lang')==='ar'?'ar':'en');
   const t=dict[lang];
   const [page,setPage]=useState(()=>modelFromHash()?'studio':outsidePage());
@@ -192,7 +192,7 @@ export default function App(){
     const nextSource=samples[next]||'';
     const clean=cleanSettings(nextSource,settings||{});
     const nextParams={...(preset?applyAddressPreset(defaults(nextSource),preset.style):defaults(nextSource)),...(next==='lab_sweep'?migrateSweepParams(clean.params,clean.colors):clean.params)};
-    setModel(next);setSource(nextSource);setParams(nextParams);setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setAssemblyGap(clean.fitClearance);setPreviewMode(defaultPreviewMode(next,nextParams));setBedIndex(0);setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
+    setSideTab('customize');setModel(next);setSource(nextSource);setParams(nextParams);setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setAssemblyGap(clean.fitClearance);setPreviewMode(defaultPreviewMode(next,nextParams));setBedIndex(0);setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
   }
   async function exportModel(multi){
     if(!ready||busy||splitBusy||(!multi&&batchProject))return;setBusy(true);setErr('');
@@ -248,9 +248,9 @@ export default function App(){
   const displayStatus=status==='ready'&&!currentExact?'waiting':status;
   const statusLabel=t[displayStatus]||t.idle;
   const statusIcon=displayStatus==='loading'?<LoaderCircle className="spin" size={14}/>:displayStatus==='ready'?<CheckCircle2 size={14}/>:['error','invalid'].includes(displayStatus)?<AlertTriangle size={14}/>:<span className="status-dot"/>;
-  return <div className={'app-shell '+(page!=='studio'?'gallery-shell':'')}>
+  return <div className={'app-shell '+(page!=='studio'?'gallery-shell':'studio-shell')}>
     <header className="navbar">
-      <button className="brand brand-home" onClick={openGallery} aria-label={t.model}><div className="logo"><Box size={25} strokeWidth={2.1}/><span/></div><div><div className="brand-name">{t.brand}<span>.</span></div><div className="brand-sub">{t.studio}</div></div></button>
+      <button className="brand brand-home" onClick={openGallery} aria-label={t.model}><div className="logo"><Box size={25} strokeWidth={2.1}/><span/></div><div><div className="brand-name">{t.brand}<span>.</span></div></div></button>
       <span className="nav-divider"/>
       <button className={'nav-button library-nav '+(page==='gallery'?'active':'')} onClick={openGallery} aria-label={t.model}><Boxes size={18}/><span>{t.model}</span></button>
       <button className={'nav-button name-nav '+(page==='names'?'active':'')} onClick={openNameStudio} aria-label={t.nameStudioNav}><Type size={17}/><span>{t.nameStudioNav}</span></button>
@@ -260,42 +260,54 @@ export default function App(){
       {page==='studio'&&<div className={'status '+displayStatus}>{statusIcon}<span>{statusLabel}</span></div>}
       <button className="language" onClick={()=>{setLang(l=>l==='en'?'ar':'en');setToast('');}}><Globe2 size={18}/><span>{t.lang}</span></button>
     </header>
-    {page==='gallery'?<Gallery lang={lang} t={t} onOpen={openModel} onNames={openNameStudio}/>:page==='names'?<NameStudio lang={lang} t={t} onOpen={openModel}/>:page==='tools'?<ModelWorkshop lang={lang} printer={printer} setPrinter={setPrinter} customBed={customBed} setCustomBed={setCustomBed}/>:<main className="workspace">
+    {page==='gallery'?<Gallery lang={lang} t={t} onOpen={openModel}/>:page==='names'?<NameStudio lang={lang} t={t} onOpen={openModel}/>:page==='tools'?<ModelWorkshop lang={lang} printer={printer} setPrinter={setPrinter} customBed={customBed} setCustomBed={setCustomBed}/>:<main className="workspace">
       <section className="left-panel">
-        <div className="workspace-intro"><div><div className="breadcrumb"><button className="breadcrumb-link" onClick={openGallery}>{t.model}</button><ChevronRight size={12}/>{currentFolder&&<><button className="breadcrumb-link" onClick={()=>{try{sessionStorage.setItem('dahlan-library-view',JSON.stringify({version:2,query:'',section:currentFolder.id,scope:'folders'}))}catch{};openGallery()}}>{currentFolder[lang]}</button><ChevronRight size={12}/></>}<span>{isReadyModel?t.readyModels:t.customize}</span></div><h1>{currentTitle}</h1><p>{desc}</p>{selected?.actionPhoto&&<button className="studio-action-link" type="button" onClick={()=>setStudioPhoto({model:usageModel,angle:photosOf(usageModel).indexOf(usageModel.actionPhoto),params})}><Camera size={15}/>{t.actionImage}</button>}{isLab&&<small className="lab-title-tag">DAHLAN LAB · {t.labExperimental}</small>}</div><div className="local-tag"><Lock size={13}/>{t.offline}</div></div>
-        {['plate','egypt_plate','uae_plate','bahrain_plate','qatar_plate','kuwait_plate','jordan_plate'].includes(model)&&<div className="print-detail-tip" role="note"><Printer size={17}/><div><strong>{t.smallDetailPrintTitle}</strong><span>{t.smallDetailPrintTip}</span></div></div>}
-        <div className="printer-bar"><div className="printer-title"><Printer size={18}/><span>{t.printer}</span></div><select aria-label={t.printer} value={printer} onChange={e=>setPrinter(e.target.value)}><option value="custom">{t.customPrinter}</option>{printerGroups.map(g=><optgroup key={g.brand} label={g.brand}>{g.models.map(([id,name,x,y,z])=><option value={id} key={id}>{name} · {x} × {y} × {z}</option>)}</optgroup>)}</select><div className="bed-size" dir="ltr">{bed.join(' × ')} mm</div><button className="nav-button bed-fit" title={t.fitBed} onClick={()=>setView({type:'bed'})}><Maximize2 size={15}/><span>{t.fitBed}</span></button>{printer==='custom'&&<div className="custom-bed"> {['X','Y','Z'].map((axis,i)=><BedLength key={axis} axis={axis} value={customBed[i]} change={v=>setCustomBed(old=>old.map((n,j)=>j===i?v:n))} t={t}/>)}</div> }</div>
-        <div className="viewport-panel">
-          <div className="viewport-header"><div className="viewport-title"><div className="icon-square"><Box size={17}/></div><div><strong>{t.viewport}</strong><small>{t.units} · {currentExact?t.exact:previewKind==='custom'?t.waiting:t.approx}</small></div></div>
-            <div className="view-tools"><button aria-label={t.wire} title={t.wire} aria-pressed={wire} className={'tool '+(wire?'active':'')} onClick={()=>setWire(v=>!v)}><Grid2X2 size={17}/></button><button aria-label={t.rotate} title={t.rotate} aria-pressed={rotate} className={'tool '+(rotate?'active':'')} onClick={()=>setRotate(v=>!v)}><Rotate3D size={17}/></button><button aria-label={t.resetCamera} title={t.resetCamera} onClick={()=>{setView({type:"iso"});setReset(n=>n+1)}} className="tool"><Maximize2 size={17}/></button><span className="divider"/><select aria-label={t.cameraView} title={t.cameraView} value={view.type==='bed'?'iso':view.type||'iso'} onChange={e=>setView({type:e.target.value})}><option value="iso">{t.iso}</option><option value="top">{t.top}</option><option value="bottom">{t.bottom}</option><option value="front">{model==='lab_illusion'?(lang==='ar'?'الاسم الأول':'First name'):t.front}</option>{model==='lab_illusion'&&<option value="side">{lang==='ar'?'الاسم الثاني':'Second name'}</option>}</select></div>
+        <div className="workspace-intro">
+          <div className="intro-title">
+            <div className="breadcrumb"><button className="breadcrumb-link" onClick={()=>{try{sessionStorage.removeItem('dahlan-library-view')}catch{};openGallery()}}>{t.libraryFolders}</button>{currentFolder&&<><ChevronRight size={12}/><button className="breadcrumb-link" onClick={()=>{try{sessionStorage.setItem('dahlan-library-view',JSON.stringify({version:2,query:'',section:currentFolder.id,scope:'folders'}))}catch{};openGallery()}}>{currentFolder[lang]}</button></>}</div>
+            <div className="model-title-row"><h1>{currentTitle}</h1>{selected?.actionPhoto&&<button className="tool studio-photo-tool" type="button" title={t.actionImage} aria-label={t.actionImage} onClick={()=>setStudioPhoto({model:usageModel,angle:photosOf(usageModel).indexOf(usageModel.actionPhoto),params})}><Camera size={16}/></button>}</div>
           </div>
-          <div className="preview-toolbar"><div className="preview-tabs">{[['assembled',t.assembled],['exploded',t.exploded],['beds',t.bedPreview]].map(([id,label])=><button key={id} disabled={!currentExact||(batchProject&&id!=='beds')} className={effectivePreview===id?'active':''} aria-pressed={effectivePreview===id} onClick={()=>{setPreviewMode(id);setBedIndex(0);if(id==='beds')setView({type:'bed'});}}>{label}</button>)}</div>{effectivePreview==='beds'&&printPlan.length>0&&<select aria-label={t.bedPreview} value={Math.min(bedIndex,printPlan.length-1)} onChange={e=>{setBedIndex(+e.target.value);}}>{printPlan.map((g,i)=><option key={i} value={i}>{t.bedNumber} {i+1} / {printPlan.length}</option>)}</select>}<button className={'tool '+(measure?'active':'')} aria-pressed={measure} title={t.measure} aria-label={t.measure} onClick={()=>setMeasure(v=>!v)}><Ruler size={16}/></button></div>
+          <div className="printer-bar">
+            <Printer size={17} aria-hidden="true"/>
+            <select aria-label={t.printer} value={printer} onChange={e=>setPrinter(e.target.value)}><option value="custom">{t.customPrinter}</option>{printerGroups.map(g=><optgroup key={g.brand} label={g.brand}>{g.models.map(([id,name,x,y,z])=><option value={id} key={id}>{name} · {x} × {y} × {z}</option>)}</optgroup>)}</select>
+            <button className="nav-button bed-fit" title={t.fitBed} aria-label={t.fitBed} onClick={()=>setView({type:'bed'})}><Maximize2 size={16}/><span>{t.fitBed}</span></button>
+            {printer==='custom'&&<div className="custom-bed">{['X','Y','Z'].map((axis,i)=><BedLength key={axis} axis={axis} value={customBed[i]} change={v=>setCustomBed(old=>old.map((n,j)=>j===i?v:n))} t={t}/>)}</div>}
+          </div>
+        </div>
+        <div className="viewport-panel">
+          <div className="viewport-header studio-viewport-toolbar">
+            <div className="view-mode-controls"><div className="preview-tabs">{[['assembled',t.previewAssembly],['exploded',t.previewExploded],['beds',t.previewBeds]].map(([id,label])=><button key={id} disabled={!currentExact||(batchProject&&id!=='beds')} className={effectivePreview===id?'active':''} aria-pressed={effectivePreview===id} onClick={()=>{setPreviewMode(id);setBedIndex(0);if(id==='beds')setView({type:'bed'});}}>{label}</button>)}</div>{effectivePreview==='beds'&&printPlan.length>0&&<select aria-label={t.previewBeds} value={Math.min(bedIndex,printPlan.length-1)} onChange={e=>{setBedIndex(+e.target.value);}}>{printPlan.map((g,i)=><option key={i} value={i}>{t.bedNumber} {i+1} / {printPlan.length}</option>)}</select>}</div>
+            <div className="view-tools"><button aria-label={t.wire} title={t.wire} aria-pressed={wire} className={'tool '+(wire?'active':'')} onClick={()=>setWire(v=>!v)}><Grid2X2 size={17}/></button><button aria-label={t.rotate} title={t.rotate} aria-pressed={rotate} className={'tool '+(rotate?'active':'')} onClick={()=>setRotate(v=>!v)}><Rotate3D size={17}/></button><button aria-label={t.resetCamera} title={t.resetCamera} onClick={()=>{setView({type:"iso"});setReset(n=>n+1)}} className="tool"><Maximize2 size={17}/></button><button className={'tool '+(measure?'active':'')} aria-pressed={measure} title={t.measure} aria-label={t.measure} onClick={()=>setMeasure(v=>!v)}><Ruler size={16}/></button><select aria-label={t.cameraView} title={t.cameraView} value={view.type==='bed'?'iso':view.type||'iso'} onChange={e=>setView({type:e.target.value})}><option value="iso">{t.iso}</option><option value="top">{t.top}</option><option value="bottom">{t.bottom}</option><option value="front">{model==='lab_illusion'?(lang==='ar'?'الاسم الأول':'First name'):t.front}</option>{model==='lab_illusion'&&<option value="side">{lang==='ar'?'الاسم الثاني':'Second name'}</option>}</select></div>
+          </div>
           <div className="viewport-body">
             <Viewport key={model==='lab_illusion'?'illusion':'studio'} model={previewKind} modelId={model} params={params} exact={previewExact} visibility={visibility} exploded={effectivePreview==='exploded'} measures={measure&&effectivePreview!=='exploded'} bed={bed} colors={colorMap} wire={wire} rotate={rotate} reset={reset} view={view} onDimensions={setDims} onError={()=>setWebglFail(true)}/>
-            <div className="viewport-overlay">
-              <div className={'render-tag '+(status==='ready'?'ready':'')}><span className="live-dot"/>{currentExact?t.exact:previewKind==='custom'?t.waiting:t.approx}</div>
-              <div className="axis-cube" aria-hidden="true"><svg viewBox="0 0 70 70"><path d="M35 9 59 23 35 37 11 23Z" fill="#495564" stroke="#748290"/><path d="M11 23 35 37 35 64 11 50Z" fill="#2b3440" stroke="#748290"/><path d="M35 37 59 23 59 50 35 64Z" fill="#3b4754" stroke="#748290"/><text x="35" y="25" fill="#fff" fontSize="10" textAnchor="middle">Z</text><text x="22" y="45" fill="#77d2a3" fontSize="10" textAnchor="middle">Y</text><text x="48" y="45" fill="#ff805c" fontSize="10" textAnchor="middle">X</text></svg></div>
-            </div>
             {webglFail&&<div className="center-notice">{t.webgl}</div>}
             {!currentExact&&previewKind==='custom'&&<div className="center-notice"><Box size={34}/>{!addressValid?(isLab?t.labInvalid:isRegionalPlate(model)?t.regionalInvalid:t.invalid):status==='loading'?t.loading:isReadyModel?t.loading:t.modelPending}</div>}
             {status==='error'&&<div className="render-error"><AlertTriangle size={16}/>{t.error} · {t.renderRetry}</div>}
-            <div className="viewport-hints"><span>{t.orbit}</span><span>·</span><span>{t.zoom}</span><span>·</span><span>{t.pan}</span></div>
-            <div className="part-picker"><span>{t.filament}</span><div className="part-list">{(currentExact?[...new Set(currentExact.map(m=>m.part))]:renderParts).map((part,i)=><div className="part-chip" key={part}><label title={t.partColor}><input type="color" aria-label={t.partColor+' '+partLabel(part)} value={colorMap[part]} onChange={e=>model==='lab_sweep'?changeSweepColor(part,e.target.value):setColorsOverride(c=>({...c,[part]:e.target.value}))}/></label><span>{partLabel(part)}</span>{currentExact&&<button aria-label={visibility[part]===false?t.on:t.off} title={t.viewParts} onClick={()=>setVisibility(v=>({...v,[part]:v[part]===false}))}>{visibility[part]===false?<EyeOff size={13}/>:<Eye size={13}/>}</button>}</div>)}</div></div>
           </div>
+          <div className="part-picker"><span>{t.previewColors}</span><div className="part-list">{(currentExact?[...new Set(currentExact.map(m=>m.part))]:renderParts).map((part,i)=><div className="part-chip" key={part}><label title={t.partColor}><input type="color" aria-label={t.partColor+' '+partLabel(part)} value={colorMap[part]} onChange={e=>model==='lab_sweep'?changeSweepColor(part,e.target.value):setColorsOverride(c=>({...c,[part]:e.target.value}))}/></label><span>{partLabel(part)}</span>{currentExact&&<button aria-label={visibility[part]===false?t.on:t.off} title={t.viewParts} onClick={()=>setVisibility(v=>({...v,[part]:v[part]===false}))}>{visibility[part]===false?<EyeOff size={13}/>:<Eye size={13}/>}</button>}</div>)}</div></div>
           <div className="viewport-footer"><div className="measurement"><Box size={15}/><span>{t.dimensions}</span><strong dir="ltr">{displayDims?displayDims.map(x=>x.toFixed(1)).join(' × ')+' mm':'—'}</strong></div><div className="footer-end"><span>{currentExact?totalTriangles.toLocaleString(lang):'—'} {t.triangles}</span>{onBed!==null&&<span className={'fit-status '+(onBed?'fits':'oversize')}>{onBed?<CheckCircle2 size={14}/>:<AlertTriangle size={14}/>} {onBed?t.fitsBed:t.exceedsBed}</span>}</div></div>
         </div>
-        <div className="below-view"><span><Lock size={13}/>{model==='lab_map'?t.labMapPrivacy:t.private}</span><span>{t.bedNotice}</span></div>
       </section>
       <aside className="sidebar">
-        <div className="side-head"><div className="side-title"><div className="icon-square accent"><SlidersHorizontal size={18}/></div><div><h2>{isReadyModel?t.readyModels:t.parameters}</h2><span>{isReadyModel?t.fixedGeometry:parsed.filter(p=>!p.hidden).length+' '+t.count}</span></div></div>{!isReadyModel&&<button className="tool reset" title={t.resetParams} aria-label={t.resetParams} onClick={()=>{const restored=defaults(source);setParams(restored);if(defaultPreviewMode(model,restored)==='beds'){setPreviewMode('beds');setBedIndex(0);}setColorsOverride({});}}><RotateCcw size={17}/></button>}</div>
-        <div className="param-scroll">{modelFamily&&<section className="family-chooser" aria-labelledby="family-chooser-title">
+        <div className="side-head studio-side-head">
+          <div className="studio-tabs" role="group" aria-label={t.parameters}>
+            <button className={sideTab==='customize'?'selected':''} type="button" aria-pressed={sideTab==='customize'} onClick={()=>setSideTab('customize')}><SlidersHorizontal size={16}/>{t.parameters}</button>
+            <button className={sideTab==='print'?'selected':''} type="button" aria-pressed={sideTab==='print'} onClick={()=>setSideTab('print')}><Download size={16}/>{t.printTab}</button>
+          </div>
+          {!isReadyModel&&<div className="studio-side-actions">
+            <button className="tool reset" title={t.resetParams} aria-label={t.resetParams} onClick={()=>{const restored=defaults(source);setParams(restored);if(defaultPreviewMode(model,restored)==='beds'){setPreviewMode('beds');setBedIndex(0);}setColorsOverride({});}}><RotateCcw size={16}/></button>
+            <button className={'tool render-quick '+(status==='loading'?'active':'')} title={status==='loading'?t.cancel:t.render} aria-label={status==='loading'?t.cancel:t.render} disabled={!addressValid} onClick={status==='loading'?()=>{stopJob(job);setStatus('idle');}:render}>{status==='loading'?<Square size={14}/>:<Sparkles size={16}/>}</button>
+          </div>}
+        </div>
+        <div className="param-scroll customize-scroll" hidden={sideTab!=='customize'}>{modelFamily&&<section className="family-chooser" aria-labelledby="family-chooser-title">
           <div className="family-chooser-head"><div><h3 id="family-chooser-title">{modelFamily[lang]}</h3><p>{t.libraryChooseStyleHint}</p></div><span>{modelFamily.ids.length}</span></div>
           <div className="family-options">{modelFamily.ids.map(id=>{const m=catalog.find(v=>v.id===id);return m&&<button key={id} className={'family-option '+(id===model?'selected':'')} type="button" aria-pressed={id===model} aria-label={variantLabel(id,lang,catalog)} onClick={()=>chooseFamilyVariant(id)}><img src={new URL(import.meta.env.BASE_URL+m.thumbnail,location.href).href} alt="" loading="lazy" decoding="async"/><strong>{variantLabel(id,lang,catalog)}</strong>{id===model&&<CheckCircle2 size={16}/>}</button>})}</div>
         </section>}
         {model!=='national_address'&&visualStyles.length>1&&<section className="family-chooser preset-chooser" aria-label={t.libraryChooseStyle}>
           <div className="family-chooser-head"><div><h3>{['monogram','bookmark'].includes(model)?t.librarySampleStyles:t.libraryChooseStyle}</h3></div><span>{visualStyles.length}</span></div>
           <div className="family-options">{visualStyles.map(p=><button type="button" key={p.key} aria-label={p[lang]} aria-pressed={styleMatches(p,params)} className={'family-option '+(styleMatches(p,params)?'selected':'')} onClick={()=>chooseVisualStyle(p)}><img src={new URL(import.meta.env.BASE_URL+p.photo,location.href).href} alt="" loading="lazy" decoding="async"/><strong>{p[lang]}</strong>{styleMatches(p,params)&&<CheckCircle2 size={16}/>}</button>)}</div>
-        </section>}{({qr_sign:t.qrGuide,electronics:t.lidGuide,silica:t.lidGuide,gridfinity:t.gridGuide,rack_shelf:t.rackGuide,cookie_tool:t.cookieGuide,basket:t.basketGuide})[model]&&<p className="notice">{({qr_sign:t.qrGuide,electronics:t.lidGuide,silica:t.lidGuide,gridfinity:t.gridGuide,rack_shelf:t.rackGuide,cookie_tool:t.cookieGuide,basket:t.basketGuide})[model]}</p>}{isReadyModel?<div className="ready-info"><PackageOpen size={32}/><h3>{t.fixedGeometry}</h3><p>{t.readyHint}</p></div>:<>
+        </section>}{isReadyModel?<div className="ready-info"><PackageOpen size={32}/><h3>{t.fixedGeometry}</h3><p>{t.readyHint}</p></div>:<>
           {model==='national_address'&&<section className="address-style-section" aria-labelledby="address-style-title">
             <div className="address-style-heading"><div><h3 id="address-style-title">{t.chooseAddressStyle}</h3><p>{t.addressStyleHint}</p></div><span className="address-style-count">{nationalAddressPresets.length}</span></div>
             <div className="address-style-grid">{nationalAddressPresets.map(p=><button key={p.style} type="button" aria-pressed={params.address_style===p.style} aria-label={p[lang]} className={'address-style-card '+(params.address_style===p.style?'selected':'')} onClick={()=>chooseAddressStyle(p.style)}>
@@ -303,13 +315,9 @@ export default function App(){
             </button>)}</div>
           </section>}
           {model==='calligraphy_name'&&<CalligraphyTools params={params} exact={currentExact} t={t} onChange={change} onApply={patch=>setParams(old=>({...old,...patch}))}/>}
-          {model==='calligraphy_name'&&<p className='notice'>{params.display_mode==='stand'?t.calligraphyStandHint:t.calligraphyHint}</p>}
-          {isLab&&<LabTools key={model} model={model} params={params} change={change} exact={currentExact} lang={lang} onView={type=>{setPreviewMode('assembled');setView({type});}}/>}
+
           {!labValid&&<p className='notice' role='alert'>{t.labInvalid}</p>}
           {imageModels.includes(model)&&<div className="image-upload-panel"><strong>{t.imageUpload}</strong><p>{t.imageLocal}</p><input type="file" accept="image/png,image/jpeg,image/webp" disabled={imageBusy} aria-label={t.imageUpload} onChange={e=>{uploadImage(e.target.files?.[0]);e.target.value='';}}/>{decodeGrid(params.image_data)&&<button className="nav-button" onClick={()=>change('image_data','')}>{t.removeImage}</button>}</div>}
-          {({lightbox:t.lightboxGuide,tool_battery_mount:t.toolMountGuide,ramadan_lantern:t.lanternGuide,logo_cookie:t.imageGuide,wax_stamp:t.imageGuide})[model]&&<p className="notice">{({lightbox:t.lightboxGuide,tool_battery_mount:t.toolMountGuide,ramadan_lantern:t.lanternGuide,logo_cookie:t.imageGuide,wax_stamp:t.imageGuide})[model]}</p>}
-          {model==='rack_shelf'&&<p className="notice" role="note">{t.rackSizeGuide}</p>}{model==='wall_grid'&&<p className="notice" role="note">{t.wallGridFitNote}</p>}
-          <PrintTools t={t} lang={lang} plan={printPlan} ready={ready} onBed={onBed} copies={copies} setCopies={v=>{setBatchNames([]);setCopies(v);}} names={batchNames} setNames={v=>{setCopies(1);setBatchNames(v);}} nameField={nameField} onSave={saveDesign} onRestore={restoreDesign} onShare={shareDesign} split={splitResult?.base===basePlan?splitResult:null} onSplit={LAB_MECHANICAL.has(model)&&model!=='lab_family'?undefined:startSplit} onUndo={()=>setSplitResult(null)} splitBusy={splitBusy} splitError={splitError} clearance={joinClearance} setClearance={setJoinClearance}/>
           <div className="render-settings"><div><span className="setting-label">{t.auto}</span><button className={'switch '+(autoRender?'checked':'')} role="switch" aria-label={t.auto} aria-checked={autoRender} onClick={()=>setAutoRender(x=>!x)}><span/></button></div>{!isLab&&<div><label htmlFor="shaping">{t.arabicMode}</label><select id="shaping" value={mode} onChange={e=>setMode(e.target.value)}><option value="auto">{t.modeAuto}</option><option value="native">{t.modeNative}</option><option value="visual">{t.modeVisual}</option></select></div>}</div>
           {Object.entries(sections).map(([sec,ps])=><section className="parameter-group" key={sec}>
             <button className="group-head" aria-expanded={!collapsed[sec]} onClick={()=>setCollapsed(c=>({...c,[sec]:!c[sec]}))}><span className="section-icon">{sec==='Text'?<Type size={15}/>:sec==='Colors'?<Layers3 size={15}/>:sec==='Dimensions'?<Box size={15}/>:<Settings2 size={15}/>}</span><strong>{t['section'+sec]||t[sec]||localized(sec,lang)}</strong><small>{ps.length}</small>{collapsed[sec]?<ChevronRight size={15}/>:<ChevronDown size={15}/>}</button>
@@ -319,14 +327,31 @@ export default function App(){
           {Object.values(params).some(hasArabic)&&englishFamilies.includes(params.font_name?.split(':')[0])&&<p className="notice">{t.fontFallback}</p>}
           {Object.entries(params).some(([k,v])=>/font/i.test(k)&&typeof v==='string'&&/^(Georgia|Times New Roman|Arial|Traditional Arabic|Tahoma)(:|$)/.test(v))&&<p className="notice">{t.fontSubstitutions}</p>}
           {mode==='visual'&&<p className="notice">{t.fontHint}</p>}
-          <div className="render-box"><button className="render-btn" disabled={!addressValid} onClick={status==='loading'?()=>{stopJob(job);setStatus('idle');}:render}>{status==='loading'?<Square size={13}/>:<Sparkles size={16}/>} {status==='loading'?t.cancel:t.render}</button>{status==='loading'&&<span className="compiling"><LoaderCircle size={13} className="spin"/> {t.progress} {progress}</span>}</div></>}
+          {isLab&&<LabTools key={model} model={model} params={params} change={change} exact={currentExact} lang={lang} onView={type=>{setPreviewMode('assembled');setView({type});}}/>}
+          <details className="model-info">
+            <summary>{t.modelInfo}<ChevronDown size={15}/></summary>
+            <div><p>{desc}</p>
+            {({qr_sign:t.qrGuide,electronics:t.lidGuide,silica:t.lidGuide,gridfinity:t.gridGuide,rack_shelf:t.rackGuide,cookie_tool:t.cookieGuide,basket:t.basketGuide,lightbox:t.lightboxGuide,tool_battery_mount:t.toolMountGuide,ramadan_lantern:t.lanternGuide,logo_cookie:t.imageGuide,wax_stamp:t.imageGuide})[model]&&<p>{({qr_sign:t.qrGuide,electronics:t.lidGuide,silica:t.lidGuide,gridfinity:t.gridGuide,rack_shelf:t.rackGuide,cookie_tool:t.cookieGuide,basket:t.basketGuide,lightbox:t.lightboxGuide,tool_battery_mount:t.toolMountGuide,ramadan_lantern:t.lanternGuide,logo_cookie:t.imageGuide,wax_stamp:t.imageGuide})[model]}</p>}
+            {modelUsageNotes[model]&&<p>{modelUsageNotes[model][lang==='ar'?0:1]}</p>}
+            {model==='calligraphy_name'&&<p>{params.display_mode==='stand'?t.calligraphyStandHint:t.calligraphyHint}</p>}
+            {model==='rack_shelf'&&<p>{t.rackSizeGuide}</p>}{model==='wall_grid'&&<p>{t.wallGridFitNote}</p>}
+            {['plate','egypt_plate','uae_plate','bahrain_plate','qatar_plate','kuwait_plate','jordan_plate'].includes(model)&&<p><strong>{t.smallDetailPrintTitle}</strong> · {t.smallDetailPrintTip}</p>}
+            <small>{model==='lab_map'?t.labMapPrivacy:t.private}</small></div>
+          </details>
+          </>}
         </div>
-        <div className="export-panel">
+        <div className="param-scroll print-scroll" hidden={sideTab!=='print'}>
+        <section className="export-panel">
           <div className="export-heading"><span><Download size={18}/><strong>{t.print}</strong></span><div className={'export-tag '+(ready?'ready':'')}>{ready?<CheckCircle2 size={13}/>:<span className="status-dot"/>}{ready?t.readyExport:t.renderFirst}</div></div>
-          <button className="export-button primary" disabled={!ready||busy||splitBusy||batchProject} onClick={()=>exportModel(false)}><div className="export-icon"><Download size={20}/></div><div><strong>{t.single}</strong><small>{LAB_MECHANICAL.has(model)?t.labSingleSub:t.singleSub}</small></div>{busy?<LoaderCircle className="spin" size={17}/>:<ChevronRight size={17}/>}</button>
+
           {multiColor&&<div className="print-mode"><label htmlFor="print-mode">{t.printMode}</label><select id="print-mode" value={printMode} disabled={busy} onChange={e=>setPrintMode(e.target.value)}><option value="ams">{t.printModeAms}</option><option value="separate">{t.printModeSeparate}</option></select><small>{printMode==='separate'?t.printModeSeparateHint:t.printModeAmsHint}</small>{fitEnabled&&<><label className="assembly-gap-label" htmlFor="assembly-gap">{t.fitClearanceLabel} <span dir="ltr">{assemblyGap.toFixed(2)} mm</span></label><input id="assembly-gap" type="range" min=".05" max=".4" step=".05" value={assemblyGap} disabled={busy} onChange={e=>setAssemblyGap(fitClearance(+e.target.value))}/><small>{t.fitSocketHint}</small></>}</div>}
-          <button className="export-button secondary" disabled={!ready||busy||splitBusy} onClick={()=>exportModel(true)} title={t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>{t.multi}</strong><small>{printPlateCount>1?t.multiPlates.replace("{count}",String(printPlateCount)):printMode==='separate'&&multiColor?t.singleColorBed:t.multiSub}</small></div><ChevronRight size={17}/></button>
-          {batchProject&&<p className="notice">{t.batchOnly3MF}</p>}<p className="export-note"><PackageOpen size={15}/><span>{t.compatHint}</span></p>
+          <div className="export-actions">
+          <button className="export-button primary" disabled={!ready||busy||splitBusy} onClick={()=>exportModel(true)} title={t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>3MF</strong><small>{printPlateCount>1?t.multiPlates.replace("{count}",String(printPlateCount)):t.multiShort}</small></div><ChevronRight size={17}/></button>
+          <button className="export-button secondary stl-download" title={t.single} disabled={!ready||busy||splitBusy||batchProject} onClick={()=>exportModel(false)}><div className="export-icon"><Download size={20}/></div><div><strong>STL</strong><small>{t.singleShort}</small></div>{busy?<LoaderCircle className="spin" size={17}/>:<ChevronRight size={17}/>}</button>
+          </div>
+          {batchProject&&<p className="notice">{t.batchOnly3MF}</p>}<details className="model-info export-help"><summary>{t.exportHelp}<ChevronDown size={15}/></summary><div><p>{LAB_MECHANICAL.has(model)?t.labSingleSub:t.singleSub}</p><p>{t.compatHint}</p></div></details>
+        </section>
+          <PrintTools t={t} lang={lang} plan={printPlan} ready={ready} onBed={onBed} copies={copies} setCopies={v=>{setBatchNames([]);setCopies(v);}} names={batchNames} setNames={v=>{setCopies(1);setBatchNames(v);}} nameField={nameField} onSave={saveDesign} onRestore={restoreDesign} onShare={shareDesign} split={splitResult?.base===basePlan?splitResult:null} onSplit={LAB_MECHANICAL.has(model)&&model!=='lab_family'?undefined:startSplit} onUndo={()=>setSplitResult(null)} splitBusy={splitBusy} splitError={splitError} clearance={joinClearance} setClearance={setJoinClearance}/>
         </div>
       </aside>
     </main>}

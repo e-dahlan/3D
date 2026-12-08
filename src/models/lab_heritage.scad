@@ -1,4 +1,4 @@
-// DAHLAN LAB — original architecture-inspired relief, not a historic building replica.
+// D3_NATIVE_MODEL — original architecture-inspired relief, not a historic building replica.
 /* [Text] */
 label="دار دحلان";
 house_number="2030";

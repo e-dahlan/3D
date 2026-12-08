@@ -1,16 +1,20 @@
 // Presentation-only taxonomy: model IDs and SCAD sources remain independently addressable.
 export const librarySections=[
- {id:'cars',ar:'لوحات سيارات',en:'Vehicle plates',descAr:'لوحات الدول المصغرة ولوحات رقم الجوال',descEn:'Miniature country plates and parking phone displays',cover:'plate',ids:['plate','egypt_plate','uae_plate','bahrain_plate','qatar_plate','kuwait_plate','jordan_plate','parking']},
- {id:'names',ar:'ميداليات',en:'Keychains & names',descAr:'ميداليات الأسماء، بطاقات الحقائب والأسماء المجسمة',descEn:'Name keychains, luggage tags and sculpted names',cover:'keychain',ids:['keychain','monogram','calligraphy_name','lab_sweep','lab_illusion','lab_crazy','name_magnet']},
- {id:'desk',ar:'ديكورات مكتبية',en:'Desk decor',descAr:'لوحات مكتبية، حوامل الجوال وفواصل الكتب',descEn:'Desk signs, phone stands and bookmarks',cover:'desk_sign',ids:['desk_sign','phone_stand','bookmark','qr_sign']},
- {id:'signs',ar:'لوحات المنزل والعناوين',en:'Home signs & addresses',descAr:'العنوان الوطني ولوحات الأبواب والأسماء المضيئة',descEn:'National addresses, door plaques and illuminated names',cover:'national_address',ids:['national_address','house_sign','lightbox']},
- {id:'gifts',ar:'ديكورات وهدايا',en:'Decor & keepsakes',descAr:'ذكريات، صور، ورد وشجرة العائلة',descEn:'Memories, photos, flowers and family trees',cover:'lab_rose',ids:['lab_rose','lab_map','lab_family','lab_heritage','lab_voice','lithophane','lab_shadow','wax_stamp']},
- {id:'storage',ar:'منظمات وتخزين',en:'Storage & organization',descAr:'أدراج، سلال ومنظمات جدارية وبطاريات',descEn:'Drawers, bins, wall storage and battery organizers',cover:'drawer',ids:['bin','drawer','battery','wall_grid','tool_battery_mount']},
- {id:'kitchen',ar:'المطبخ والمناسبات',en:'Kitchen & occasions',descAr:'قوالب، زينة كيك وفوانيس',descEn:'Cutters, cake toppers and lanterns',cover:'topper',ids:['topper','cookie_tool','stencil','ramadan_lantern']},
+ {id:'names',ar:'الأسماء المجسمة',en:'3D names',descAr:'ستاندات الأسماء، المونوغرام والمنحوتات النصية',descEn:'Name stands, monograms and text sculptures',cover:'calligraphy_name',ids:['monogram','calligraphy_name','lab_sweep','lab_illusion','lab_crazy']},
+ {id:'keychains',ar:'الميداليات والمغناطيس',en:'Keychains & magnets',descAr:'ميداليات، بطاقات حقائب ومغناطيس الأسماء',descEn:'Keychains, luggage tags and name magnets',cover:'keychain',ids:['keychain','name_magnet']},
+ {id:'cars',ar:'السيارات واللوحات',en:'Vehicles & plates',descAr:'لوحات الدول المصغرة ولوحات رقم الجوال',descEn:'Miniature country plates and parking phone displays',cover:'plate',ids:['plate','egypt_plate','uae_plate','bahrain_plate','qatar_plate','kuwait_plate','jordan_plate','parking']},
+ {id:'desk',ar:'المكتب',en:'Desk accessories',descAr:'لوحات المكتب، حوامل الجوال وفواصل الكتب',descEn:'Desk signs, phone stands and bookmarks',cover:'desk_sign',ids:['desk_sign','phone_stand','bookmark','qr_sign']},
+ {id:'signs',ar:'لوحات المنزل والعناوين',en:'Home signs & addresses',descAr:'العنوان الوطني ولوحات الأبواب',descEn:'National address and door plaques',cover:'national_address',ids:['national_address','house_sign']},
+ {id:'lighting',ar:'الإضاءة والفوانيس',en:'Lighting & lanterns',descAr:'لوحات مضيئة، ليتوفين، فوانيس وإسقاطات الظل',descEn:'Lightboxes, lithophanes, lanterns and shadow projectors',cover:'ramadan_lantern',ids:['lightbox','lithophane','lab_shadow','ramadan_lantern']},
+ {id:'gifts',ar:'الديكور والهدايا',en:'Decor & keepsakes',descAr:'شجرة العائلة، ذكريات الصور والأماكن والصوت والديكور التراثي',descEn:'Family trees, memory flowers, sound, places and heritage decor',cover:'lab_rose',ids:['lab_rose','lab_map','lab_family','lab_heritage','lab_voice']},
+ {id:'storage',ar:'التخزين والتنظيم',en:'Storage & organization',descAr:'علب، سلال، أدراج، بطاريات ومنظمات حائط',descEn:'Bins, baskets, drawers, batteries and wall organizers',cover:'drawer',ids:['bin','drawer','battery','wall_grid']},
+ {id:'kitchen',ar:'القوالب والأختام',en:'Cutters & stamps',descAr:'قوالب قص وزينة كيك وأختام شخصية',descEn:'Cookie cutters, cake decorations and personalized stamps',cover:'cookie_tool',ids:['cookie_tool','stencil','topper','wax_stamp']},
  {id:'printing',ar:'ملحقات الطباعة ثلاثية الأبعاد',en:'3D printing accessories',descAr:'حوامل الفلمنت، الفوهات وحافظات السيليكا',descEn:'Filament holders, nozzles and desiccant storage',cover:'spool_holder',ids:['spool_holder','nozzle_organizer','silica']},
- {id:'tools',ar:'حوامل وإلكترونيات',en:'Mounts & electronics',descAr:'منظمات الأسلاك، حوامل الشبكات وصناديق الأجهزة',descEn:'Cable organizers, network mounts and device enclosures',cover:'router_mount',ids:['cable','electronics','router_mount','rack_shelf']},
- {id:'lab',ar:'ألعاب وأفكار تفاعلية',en:'Puzzles & interactive designs',descAr:'صناديق الأسرار والألغاز الميكانيكية',descEn:'Secret boxes and mechanical puzzles',cover:'lab_cryptex',ids:['lab_cryptex','lab_maze']},
+ {id:'tools',ar:'حوامل وأدوات وإلكترونيات',en:'Mounts, tools & electronics',descAr:'منظمات الأسلاك، حوامل الراوتر والعدد وصناديق الأجهزة',descEn:'Cable organizers, network and tool mounts, device enclosures',cover:'router_mount',ids:['cable','electronics','router_mount','rack_shelf','tool_battery_mount']},
+ {id:'puzzles',ar:'الألعاب والألغاز',en:'Games & puzzles',descAr:'صناديق الأسرار والمتاهات الميكانيكية',descEn:'Secret boxes and mechanical mazes',cover:'lab_cryptex',ids:['lab_cryptex','lab_maze']},
 ];
+// Restore old folder bookmarks to their nearest current category.
+export const resolveLibrarySection=id=>id==='lab'?'puzzles':librarySections.some(s=>s.id===id)||id==='other'?id:'all';
 export const plateIds=['plate','uae_plate','bahrain_plate','qatar_plate','kuwait_plate','jordan_plate','egypt_plate'];
 export const libraryFamilies=[
  {id:'keychain',ids:['keychain','dual','luggage'],ar:'ميداليات وبطاقات أسماء',en:'Name keychains & tags',descAr:'اسم واحد، اسمان أو بطاقة تعريف للحقيبة.',descEn:'One name, two names or a luggage tag.',labels:[['اسم واحد','Single name'],['اسمان أو سطران','Two names / lines'],['بطاقة حقيبة','Luggage tag']]},
@@ -32,7 +36,6 @@ export const familyFor=id=>libraryFamilies.find(f=>f.ids.includes(id));
 export const libraryId=id=>familyFor(id)?.id||id;
 export const sectionFor=id=>librarySections.find(s=>s.ids.includes(libraryId(id)));
 export const variantLabel=(id,lang,catalog)=>{const f=familyFor(id);return f?.labels[f.ids.indexOf(id)]?.[lang==='ar'?0:1]||catalog.find(m=>m.id===id)?.[lang]||id};
-export const featuredIds=['keychain','national_address','plate','monogram','drawer','bin','phone_stand','cookie_tool'];
 export function buildLibrary(catalog){
  const models=new Map(catalog.map(m=>[m.id,m]));
  const ordered=librarySections.flatMap(section=>section.ids.map(id=>({id,section:section.id})));
@@ -42,7 +45,7 @@ export function buildLibrary(catalog){
  return ordered.flatMap(({id,section})=>{
    const primary=models.get(id);if(!primary)return [];
    const f=familyFor(id),variants=(f?.ids||[id]).map(v=>models.get(v)).filter(Boolean);
-   return [{...primary,ar:displayTitle(primary,'ar'),en:displayTitle(primary,'en'),...(f?{ar:f.ar,en:f.en,descAr:f.descAr,descEn:f.descEn}:{}),section,variants,isNew:variants.some(v=>v.isNew)}];
+   return [{...primary,ar:displayTitle(primary,'ar'),en:displayTitle(primary,'en'),...(f?{ar:f.ar,en:f.en,descAr:f.descAr,descEn:f.descEn}:{}),section,variants}];
  });
 }
 export function normalizeSearch(s){return String(s||'').toLowerCase().normalize('NFKC').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').trim();}

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createServer} from 'vite';
-import {buildLibrary,librarySections,libraryFamilies,featuredIds,filterLibrary,libraryId,recentModels,displayTitle,sectionFor,normalizeFavorites} from '../src/models/library.js';
+import {buildLibrary,librarySections,libraryFamilies,resolveLibrarySection,filterLibrary,libraryId,recentModels,displayTitle,sectionFor,normalizeFavorites} from '../src/models/library.js';
 import {visualStyles,styleMatches,actionPhotoForPreset} from '../src/models/visual-styles.js';
 import {defaults} from '../src/lib/parser.js';
 import {cleanSettings,settingsHash,readHashSettings} from '../src/lib/design-settings.js';
@@ -15,8 +15,6 @@ test('Every source remains reachable exactly once through 48 library cards',()=>
  assert.equal(library.flatMap(e=>e.variants).length,catalog.length);
  assert.deepEqual(library.flatMap(e=>e.variants.map(v=>v.id)).sort(),catalog.map(m=>m.id).sort());
  assert.equal(new Set(library.map(e=>e.id)).size,48);
- assert.equal(featuredIds.length,8);
- assert.ok(featuredIds.every(id=>library.some(e=>e.id===id)));
  assert.ok(librarySections.every(s=>library.some(e=>e.section===s.id)));
 });
 test('Country plates remain distinct models and address presets stay unified',()=>{
@@ -41,17 +39,26 @@ test('Country-specific decorative examples survive every plate style without ove
  }
 });
 test('Folder navigation classifies every model exactly once and preserves country favorites',()=>{
- assert.equal(librarySections.length,10);
+ assert.equal(librarySections.length,12);
+ assert.equal(new Set(librarySections.flatMap(s=>s.ids)).size,48);
+ assert.ok(catalog.every(m=>m.group===sectionFor(m.id).id));
+ assert.ok(catalog.every(m=>!m.isNew&&!m.experimental));
+ assert.equal(resolveLibrarySection('lab'),'puzzles');
  assert.ok(library.every(e=>e.section!=='other'));
  assert.equal(sectionFor('house_sign').id,'signs');
  assert.equal(sectionFor('office_sign').id,'desk');
  assert.equal(sectionFor('phone_stand').id,'desk');
- assert.equal(sectionFor('dual').id,'names');
+ assert.equal(sectionFor('dual').id,'keychains');
+ assert.equal(sectionFor('calligraphy_name').id,'names');
+ assert.equal(sectionFor('lab_cryptex').id,'puzzles');
+ assert.equal(sectionFor('lab_shadow').id,'lighting');
+ assert.equal(sectionFor('wax_stamp').id,'kitchen');
  assert.equal(sectionFor('lab_illusion').id,'names');
  assert.deepEqual(normalizeFavorites(['plate','qatar_plate','keychain','dual']),['plate','qatar_plate','keychain']);
  assert.equal(filterLibrary(library,'','cars').length,8);
- assert.equal(filterLibrary(library,'ميداليات','names').length,7);
- assert.ok(filterLibrary(library,'desk decor').some(e=>e.id==='desk_sign'));
+ assert.equal(filterLibrary(library,'ميداليات','keychains').length,2);
+ assert.equal(filterLibrary(library,'','names').length,5);
+ assert.ok(filterLibrary(library,'desk accessories').some(e=>e.id==='desk_sign'));
 });
 test('Arabic and English search finds variants without duplicate cards',()=>{
  assert.deepEqual(filterLibrary(library,'لوحة قطر').map(e=>e.id),['qatar_plate']);

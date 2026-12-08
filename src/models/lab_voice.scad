@@ -1,4 +1,4 @@
-// DAHLAN LAB — actual audio amplitudes; optional QR points to supplied URL.
+// D3_NATIVE_MODEL — actual audio amplitudes; optional QR points to supplied URL.
 /* [Text] */
 label="صوت الذكرى";
 caption="لحظة لا تنسى";

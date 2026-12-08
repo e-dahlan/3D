@@ -1,4 +1,4 @@
-// DAHLAN LAB — flat projection mask and adjustable-distance light support.
+// D3_NATIVE_MODEL — flat projection mask and adjustable-distance light support.
 /* [Text] */
 label="دحلان";
 font_name="Noto Kufi Arabic:style=Bold"; // ["Noto Kufi Arabic:style=Bold","Cairo:style=Bold","Aref Ruqaa:style=Bold"]

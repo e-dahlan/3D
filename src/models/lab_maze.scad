@@ -1,4 +1,4 @@
-// DAHLAN LAB — maze sleeve with inward follower. Fit must be tested before use.
+// D3_NATIVE_MODEL — maze sleeve with inward follower. Fit must be tested before use.
 /* [Text] */
 label="دحلان";
 font_name="Cairo:style=Bold"; // ["Cairo:style=Bold","Tajawal","Noto Kufi Arabic:style=Bold"]

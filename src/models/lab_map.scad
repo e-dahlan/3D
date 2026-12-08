@@ -1,4 +1,4 @@
-// DAHLAN LAB — memory site relief. External geographic data is opt-in.
+// D3_NATIVE_MODEL — memory site relief. External geographic data is opt-in.
 /* [Text] */
 label="مكان الذكريات";
 caption="نموذج توضيحي";

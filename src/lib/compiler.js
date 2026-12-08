@@ -22,7 +22,7 @@ export function prepareSource(source,values,mode='auto'){
     delete values.arabic_font;delete values.connect_arabic_dots;
   }
   const arabic=Object.values(values).some(hasArabic);
-  const useVisual=mode==='visual'&&!source.includes('// DAHLAN LAB');
+  const useVisual=mode==='visual'&&!source.includes('// D3_NATIVE_MODEL');
   const effective={...values};
   if(arabic&&useVisual&&Object.hasOwn(effective,'font_name'))effective.font_name='Amiri';
   let result=rewriteSource(source,effective,(v,p)=>{
@@ -42,7 +42,7 @@ export function prepareSource(source,values,mode='auto'){
   if(result.includes('/* FF_TEXT_BEGIN */')){
     result=result.replace(/\/\* FF_TEXT_BEGIN \*\/[\s\S]*?\/\* FF_TEXT_END \*\//,()=>fittedTextModule(fitValues,'ff_fit_label',useVisual));
   }
-  if(result.includes('module d3_fit(')&&result.includes('// DAHLAN LAB')){
+  if(result.includes('module d3_fit(')&&result.includes('// D3_NATIVE_MODEL')){
     result=result.replace(/^module d3_fit\([^\n]*$/m,()=>fittedTextModule(fitValues,'d3_fit',useVisual));
   }else if(result.includes('module d3_fit(')){
     result=result.replace(/module d3_fit\([^)]*\)\s*\{[\s\S]*?^\}/m,()=>fittedTextModule(fitValues,'d3_fit',useVisual));

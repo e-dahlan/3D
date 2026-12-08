@@ -1,4 +1,4 @@
-// DAHLAN LAB — circular-arc relief, generated from a radial text profile.
+// D3_NATIVE_MODEL — circular-arc relief, generated from a radial text profile.
 /* [Text] */
 label="STUDIO";
 caption="DAHLAN";

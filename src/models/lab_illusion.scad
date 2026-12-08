@@ -1,4 +1,4 @@
-// DAHLAN LAB — English dual-view letter cells.
+// D3_NATIVE_MODEL — English dual-view letter cells.
 /* [Text] */
 label="DUAL";
 second_text="NAME";

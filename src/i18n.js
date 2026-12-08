@@ -144,7 +144,7 @@ const labTranslations={
  audio_link:['رابط التسجيل الاختياري (QR)','Optional audio URL (QR)'],wave_style:['شكل الموجة','Wave style'],nfc_socket:['تجويف لشريحة NFC','NFC tag socket'],nfc_diameter:['قطر شريحة NFC','NFC tag diameter'],base:['القاعدة','Base'],art:['الموجة والنص','Wave and lettering'],
  maze_difficulty:['صعوبة المتاهة','Maze difficulty'],maze_seed:['رقم توليد المسار','Maze seed'],maze_preview:['حالة الغطاء','Lid preview'],maze_body:['أسطوانة المتاهة','Maze cylinder'],maze_cap:['الغطاء','Maze sleeve'],maze_body_color:['لون الأسطوانة','Maze body color'],maze_cap_color:['لون الغطاء','Maze lid color'],
  terrain_height:['الارتفاع التضاريسي','Terrain relief height'],building_scale:['مضاعف ارتفاع المباني','Building height scale'],frame:['الإطار','Frame'],map_tile:['مجسم الموقع','Location relief'],map_text:['الاسم والتاريخ','Caption'],frame_color:['لون الإطار','Frame color'],map_tile_color:['لون الموقع','Map relief color'],map_text_color:['لون النص','Caption color'],
- labExperimental:['تجريبي','Experimental'],labInvalid:['تحقق من كلمة السر (٣–٦ أحرف) أو صيغة أفراد العائلة.','Check the secret word (3–6 characters) or family relationship format.'],labSingleSub:['قطع منفصلة في ملف STL واحد؛ يفضّل مشروع 3MF','Spaced pieces in one STL; 3MF recommended'],labMapPrivacy:['يتصل بمصادر الخرائط عند طلب البيانات فقط','Map providers are contacted on request only']
+ labInvalid:['تحقق من كلمة السر (٣–٦ أحرف) أو صيغة أفراد العائلة.','Check the secret word (3–6 characters) or family relationship format.'],labSingleSub:['قطع منفصلة في ملف STL واحد؛ يفضّل مشروع 3MF','Spaced pieces in one STL; 3MF recommended'],labMapPrivacy:['يتصل بمصادر الخرائط عند طلب البيانات فقط','Map providers are contacted on request only']
 };
 Object.assign(dict.ar,Object.fromEntries(Object.entries(labTranslations).map(([k,v])=>[k,v[0]])));
 Object.assign(dict.en,Object.fromEntries(Object.entries(labTranslations).map(([k,v])=>[k,v[1]])));
@@ -227,3 +227,15 @@ const calligraphyToolsTranslations={
  calligraphy_foot_contact_width:['عرض نقاط الارتكاز (مم، 0 تلقائي)','Contact patch width (mm, 0 automatic)'],
 };
 for(const [key,[ar,en]] of Object.entries(calligraphyToolsTranslations)){dict.ar[key]=ar;dict.en[key]=en;}
+
+// Compact category browser and model workspace.
+Object.assign(dict.en,{
+ libraryFolders:'Categories',libraryFoldersTitle:'Categories',libraryFolderCount:'{count} categories',librarySwitchFolder:'Switch category',
+ previewAssembly:'Assembled',previewExploded:'Exploded',previewBeds:'Print beds',previewColors:'Colors',
+ printTab:'Print & export',modelInfo:'Model information',exportHelp:'File formats & printing',singleShort:'Single color',multiShort:'Print project'
+});
+Object.assign(dict.ar,{
+ libraryFolders:'التصنيفات',libraryFoldersTitle:'التصنيفات',libraryFolderCount:'{count} تصنيف',librarySwitchFolder:'تغيير التصنيف',
+ previewAssembly:'المجسم',previewExploded:'الأجزاء',previewBeds:'سرير الطباعة',previewColors:'الألوان',
+ printTab:'الطباعة والتصدير',modelInfo:'معلومات النموذج',exportHelp:'صيغ الملفات والطباعة',singleShort:'لون واحد',multiShort:'مشروع الطباعة'
+});

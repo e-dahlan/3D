@@ -30,4 +30,4 @@ export const studioModels=[
  ['name_magnet','personal','Personalized name magnet','مغناطيس اسم للثلاجة','Nameplate with recessed magnet sockets','لوحة اسم مع تجاويف للمغناطيس'],
  ['calligraphy_name','personal','Arabic–English Name Stand','ستاند أسم عربي أنجليزي','Flowing Arabic lettering with an optional raised second name, without a rectangular backing','اسم عربي بخط فني مع اسم ثانٍ عربي أو إنجليزي بارز، بدون لوحة خلفية مستطيلة'],
  ['standalone_name','personal','Freestanding name','اسم ثلاثي الأبعاد مستقل','Connected lettering with a discreet rear supporting rail','حروف مجسمة متصلة بدعامة خلفية رفيعة'],
-].map(([id,group,en,ar,descEn,descAr])=>({id,group,en,ar,descEn,descAr,original:true,isNew:true,photos:['thumbnails/'+id+'.webp','thumbnails/'+id+'-2.webp']}));
+].map(([id,group,en,ar,descEn,descAr])=>({id,group,en,ar,descEn,descAr,photos:['thumbnails/'+id+'.webp','thumbnails/'+id+'-2.webp']}));

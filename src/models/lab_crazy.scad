@@ -1,4 +1,4 @@
-// DAHLAN LAB — kinetic name tiles, drawn with geometric primitives.
+// D3_NATIVE_MODEL — kinetic name tiles, drawn with geometric primitives.
 /* [Text] */
 label="DAHLAN";
 font_name="Montserrat:style=Bold"; // ["Montserrat:style=Bold","Liberation Sans:style=Bold","Bangers","Cairo:style=Bold"]

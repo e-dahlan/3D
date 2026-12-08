@@ -1,4 +1,4 @@
-// DAHLAN LAB — six sliding petals controlled by a spiral cam.
+// D3_NATIVE_MODEL — six sliding petals controlled by a spiral cam.
 /* [Text] */
 petal_messages="أمي | أبي | الحب | الوفاء | الأمل | الفرح";
 font_name="Cairo:style=Bold"; // ["Cairo:style=Bold","Tajawal","Amiri:style=Bold"]
