@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createServer} from 'vite';
-import {buildLibrary,librarySections,libraryFamilies,resolveLibrarySection,filterLibrary,libraryId,recentModels,displayTitle,sectionFor,normalizeFavorites} from '../src/models/library.js';
+import {buildLibrary,librarySections,libraryFamilies,resolveLibrarySection,filterLibrary,libraryId,recentModels,displayTitle,sectionFor,normalizeFavorites,isPublicModel} from '../src/models/library.js';
 import {visualStyles,styleMatches,actionPhotoForPreset} from '../src/models/visual-styles.js';
 import {defaults} from '../src/lib/parser.js';
 import {cleanSettings,settingsHash,readHashSettings} from '../src/lib/design-settings.js';
@@ -11,10 +11,11 @@ const server=await createServer({server:{middlewareMode:true},appType:'custom',c
 const {catalog,samples}=await server.ssrLoadModule('/src/models/catalog.js');
 await server.close();
 const library=buildLibrary(catalog);
-test('Every source remains reachable exactly once through 52 library cards',()=>{
+test('Every public source remains reachable exactly once through 52 library cards',()=>{
  assert.equal(catalog.length,64);assert.equal(library.length,52);
- assert.equal(library.flatMap(e=>e.variants).length,catalog.length);
- assert.deepEqual(library.flatMap(e=>e.variants.map(v=>v.id)).sort(),catalog.map(m=>m.id).sort());
+ const publicModels=catalog.filter(m=>isPublicModel(m.id));
+ assert.equal(library.flatMap(e=>e.variants).length,publicModels.length);
+ assert.deepEqual(library.flatMap(e=>e.variants.map(v=>v.id)).sort(),publicModels.map(m=>m.id).sort());
  assert.equal(new Set(library.map(e=>e.id)).size,52);
  assert.ok(librarySections.every(s=>library.some(e=>e.section===s.id)));
 });
@@ -106,4 +107,11 @@ test('search aliases rank actual models and normalize dialect, numbers and separ
  assert.equal(filterLibrary(library,'voice-fingerprint')[0].id,'lab_voice');
  assert.equal(filterLibrary(library,'باركود')[0].id,'qr_sign');
  assert.equal(displayTitle(catalog.find(m=>m.id==='calligraphy_name'),'ar'),'ستاند اسم عربي وإنجليزي');
+});
+
+test('Monogram is the only advertised initial-and-name generator; old saved model stays loadable',()=>{
+ const entry=library.find(e=>e.id==='monogram');
+ assert.deepEqual(entry.variants.map(m=>m.id),['monogram','standalone_name']);
+ assert.equal(isPublicModel('name'),false);assert.equal(libraryId('name'),'monogram');
+ assert.ok(samples.name);assert.ok(!visualStyles.monogram?.length);assert.equal(defaults(samples.monogram).frame_style,'None');
 });

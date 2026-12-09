@@ -20,7 +20,7 @@ export const resolveLibrarySection=id=>id==='lab'?'puzzles':librarySections.some
 export const plateIds=['plate','uae_plate','bahrain_plate','qatar_plate','kuwait_plate','jordan_plate','egypt_plate'];
 export const libraryFamilies=[
  {id:'keychain',ids:['keychain','dual','luggage'],ar:'ميداليات وبطاقات أسماء',en:'Name keychains & tags',descAr:'اسم واحد، اسمان أو بطاقة تعريف للحقيبة.',descEn:'One name, two names or a luggage tag.',labels:[['اسم واحد','Single name'],['اسمان أو سطران','Two names / lines'],['بطاقة حقيبة','Luggage tag']]},
- {id:'monogram',ids:['monogram','name','standalone_name'],ar:'أسماء ثلاثية الأبعاد',en:'3D names & monograms',descAr:'حرف واسم، مونوغرام أو اسم مستقل.',descEn:'An initial and name, a monogram or a freestanding name.',labels:[['مونوغرام','Monogram'],['حرف قائم واسم','Standing initial'],['اسم مستقل','Freestanding name']]},
+ {id:'monogram',ids:['monogram','standalone_name'],ar:'أسماء ثلاثية الأبعاد',en:'3D names & monograms',descAr:'حرف إنجليزي مع اسم عربي أو اسم مستقل.',descEn:'An English initial with an Arabic name, or a freestanding name.',labels:[['مونوغرام','Monogram'],['اسم مستقل','Freestanding name']]},
  {id:'desk_sign',ids:['desk_sign','office_sign'],ar:'لوحات الأسماء المكتبية',en:'Office name signs',descAr:'لوحة مكتب قائمة أو لوحة غرفة ومكتب.',descEn:'Freestanding desk nameplate or office and room plaque.',labels:[['مكتبية','Desk'],['غرفة أو مكتب','Room / office']]},
  {id:'drawer',ids:['drawer','modular_drawer','screw_organizer'],ar:'منظمات الأدراج والقطع',en:'Drawer & parts organizers',descAr:'خانات ثابتة، فواصل قابلة للفك أو منظم قطع.',descEn:'Fixed compartments, removable dividers or a hardware tray.',labels:[['خانات ثابتة','Fixed compartments'],['فواصل قابلة للفك','Removable dividers'],['مسامير وقطع','Hardware tray']]},
  {id:'bin',ids:['bin','basket','gridfinity'],ar:'علب وسلال التخزين',en:'Storage bins & baskets',descAr:'علبة قابلة للتكديس، سلة بمقبض أو Gridfinity.',descEn:'Stackable bin, handled basket or Gridfinity.',labels:[['علبة تكديس','Stackable bin'],['سلة بمقبض','Handled basket'],['Gridfinity','Gridfinity']]},
@@ -34,7 +34,9 @@ export function displayTitle(model,lang){
  const country=plateCountries[model?.id];
  return country?(lang==='ar'?'لوحة سيارة - ':'Vehicle plate - ')+country[lang==='ar'?0:1]:model?.id==='calligraphy_name'?(lang==='ar'?'ستاند اسم عربي وإنجليزي':'Arabic & English name stand'):model?.[lang];
 }
-export const familyFor=id=>libraryFamilies.find(f=>f.ids.includes(id));
+// Keep the former generator available only for opening existing saved projects and links.
+export const isPublicModel=id=>id!=='name';
+export const familyFor=id=>libraryFamilies.find(f=>f.ids.includes(id==='name'?'monogram':id));
 export const libraryId=id=>familyFor(id)?.id||id;
 export const sectionFor=id=>librarySections.find(s=>s.ids.includes(libraryId(id)));
 export const variantLabel=(id,lang,catalog)=>{const f=familyFor(id);return f?.labels[f.ids.indexOf(id)]?.[lang==='ar'?0:1]||catalog.find(m=>m.id===id)?.[lang]||id};
@@ -43,7 +45,7 @@ export function buildLibrary(catalog){
  const ordered=librarySections.flatMap(section=>section.ids.map(id=>({id,section:section.id})));
  // New independently added models must remain discoverable even before categorization.
  const known=new Set(ordered.map(x=>x.id));
- for(const m of catalog){const id=libraryId(m.id);if(!known.has(id)){ordered.push({id,section:'other'});known.add(id);}}
+ for(const m of catalog.filter(m=>isPublicModel(m.id))){const id=libraryId(m.id);if(!known.has(id)){ordered.push({id,section:'other'});known.add(id);}}
  return ordered.flatMap(({id,section})=>{
    const primary=models.get(id);if(!primary)return [];
    const f=familyFor(id),variants=(f?.ids||[id]).map(v=>models.get(v)).filter(Boolean);

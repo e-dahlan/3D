@@ -14,7 +14,7 @@ export const catalog=[
   nationalAddressModel,
   {id:'keychain',group:'personal',en:'Nameplate keychain',ar:'ميدالية أسماء مخصصة',descEn:'Two-color printable nameplate',descAr:'ميدالية اسم قابلة للطباعة بلونين'},
   {id:'dual',group:'personal',en:'Dual-name keychain',ar:'ميدالية اسم مزدوجة',descEn:'Two lines of text with customizable contour and loop',descAr:'اسمان أو سطران مع قاعدة وحلقة قابلة للتخصيص'},
-  {id:'monogram',group:'personal',en:'Luxury monogram',ar:'مونوغرام فاخر',descEn:'Decorative initial, Arabic name, optional frame and inlay',descAr:'حرف مزخرف واسم عربي مع خيارات الإطار والتطعيم'},
+  {id:'monogram',group:'personal',en:'Luxury monogram',ar:'مونوغرام فاخر',descEn:'English initial with a raised or flush Arabic name and separate-color printing',descAr:'حرف إنجليزي مع اسم عربي بارز أو مدمج وخيارات طباعة الألوان منفصلة'},
   {id:'name',group:'personal',en:'3D initial & Arabic name',ar:'حرف ثلاثي الأبعاد مع اسم عربي',descEn:'Standing English initial with a raised Arabic name',descAr:'حرف إنجليزي قائم مع اسم عربي بارز'},
   {id:'bookmark',group:'personal',en:'Arabic calligraphy bookmark',ar:'فاصل كتاب بالخط العربي',descEn:'Custom calligraphy, decorative head and tassel hole',descAr:'فاصل كتاب بعبارة مخصصة وزخرفة وثقب للتعليقة'},
   {id:'topper',group:'personal',en:'Arabic cake topper',ar:'زينة كيك بالخط العربي',descEn:'Two-line celebration topper with customizable sticks',descAr:'زينة كيك بعبارة من سطرين وأعواد تثبيت'},
