@@ -58,7 +58,7 @@ test('printer presets and exact STL geometry dimensions, including non-square be
  const dims=meshDimensions([{buffer:b}]);assert.deepEqual(dims,[40,50,60]);
  assert.ok(fitsBed(dims,[40,50,60]));assert.ok(!fitsBed(dims,[39,50,60]));assert.ok(!fitsBed(dims,[40,50,59]));
 });
-test('DAHLAN name examples and browser icons use corrected branding',()=>{
+test('Personalized examples stay intact and browser icons use MeshMakery branding',()=>{
  for(const [file,field,value] of [
    ['keychain','label','دحلان'],
    ['Dual_Name_Keychain_Generator','main_name','دحلان'],
@@ -69,9 +69,11 @@ test('DAHLAN name examples and browser icons use corrected branding',()=>{
    ['luggage','main_name','DAHLAN'],
  ])assert.equal(defaults(sample(file))[field],value);
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- for(const name of ['favicon.svg','favicon.ico','apple-touch-icon.png']){
-   assert.ok(html.includes(name));assert.ok(readFileSync(new URL('../public/'+name,import.meta.url)).length>0);
- }
+ assert.ok(html.includes('MeshMakery'));assert.ok(html.includes('https://meshmakery.com/'));
+ assert.ok(html.includes('favicon.svg'));assert.ok(readFileSync(new URL('../public/favicon.svg',import.meta.url)).length>0);
+ assert.ok(html.includes('icons/apple-touch-icon.png'));
+ const manifest=JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8'));assert.equal(manifest.name,'MeshMakery');assert.equal(manifest.short_name,'MeshMakery');
+ // Generated PNG icons are checked after production build by check-site-build.mjs.
 });
 
 test('short address normalizes four letters and digits without dropping leading zeros',async()=>{
