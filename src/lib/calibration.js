@@ -2,7 +2,7 @@
 export const CAL_KEY='dahlan-calibration-v1';
 export const TESTS=[
  ['fit','خلوص التركيب','Fit clearance','اطبع الدبوس واللوحة، وجرب أقل خلوص شعاعي يعطي حركة مناسبة دون إجبار.','Print the pin and gauge; choose the smallest radial clearance that fits without force.'],
- ['bridge','الجسور','Bridging','عطّل الدعامات لهذه العينة فقط. افحص الجسور من اليسار: 10، 20، 30، 40 مم.','Disable supports for this coupon only. Inspect left-to-right spans: 10, 20, 30, 40 mm.'],
+ ['bridge','الجسور','Bridging','عطّل الدعامات لهذه العينة فقط. افحص الجسور من الأقصر إلى الأطول: 10، 20، 30، 40 مم.','Disable supports for this coupon only. Inspect spans from shortest to longest: 10, 20, 30, 40 mm.'],
  ['overhang','البروزات','Overhang','عطّل الدعامات لهذه العينة فقط. الزوايا من العمودي: 30، 45، 55، 65 درجة.','Disable supports for this coupon only. Angles from vertical: 30, 45, 55, 65 degrees.'],
  ['dimension','دقة الأبعاد','Dimensional accuracy','قِس المكعب بعد أن يبرد، وسجّل X وY وZ بالمليمتر.','Measure the cooled cube and record X, Y and Z in mm.'],
  ['holes','دقة الفتحات','Hole accuracy','الفتحات من اليسار: 3، 4، 5، 6، 8 مم. سجّل القطر الفعلي لفتحة 5 مم.','Holes left to right: 3, 4, 5, 6, 8 mm. Record measured diameter of the 5 mm hole.'],
@@ -47,7 +47,7 @@ export function deleteCalibration(key,storage=globalThis.localStorage){
  const rows=loadCalibration(storage).filter(x=>x.key!==key);storage.setItem(CAL_KEY,JSON.stringify(rows));return rows;
 }
 export function matchingFits(rows,printer,bed,{shape,diameter}={}){
- return rows.filter(r=>r.test==='fit'&&r.profile.printer===printer&&r.profile.bed.every((x,i)=>x===bed[i])&&(!shape||shape==='auto'||r.result.shape===shape)&&(!diameter||r.result.diameter===diameter));
+ return rows.filter(r=>r.test==='fit'&&r.profile.printer===printer&&r.profile.bed.every((x,i)=>x===bed[i])&&(!shape||shape==='auto'||r.result.shape===shape)&&(!diameter||r.result.diameter===diameter)&&[2,2.4,3,4,5,6,8].includes(r.result.diameter));
 }
 export const fitLabel=r=>[r.profile.device,r.profile.material,r.profile.nozzle+' mm nozzle',r.profile.layer+' mm layer',r.result.shape+' '+r.result.diameter+' mm',r.result.clearance.toFixed(2)+' mm radial'].filter(Boolean).join(' · ');
 const move=(p,s)=>'translate('+JSON.stringify(p)+')'+s,cube=v=>'cube('+JSON.stringify(v)+');';

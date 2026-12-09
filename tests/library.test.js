@@ -14,7 +14,7 @@ test('Every source remains reachable exactly once through 52 library cards',()=>
  assert.equal(catalog.length,64);assert.equal(library.length,52);
  assert.equal(library.flatMap(e=>e.variants).length,catalog.length);
  assert.deepEqual(library.flatMap(e=>e.variants.map(v=>v.id)).sort(),catalog.map(m=>m.id).sort());
- assert.equal(new Set(library.map(e=>e.id)).size,48);
+ assert.equal(new Set(library.map(e=>e.id)).size,52);
  assert.ok(librarySections.every(s=>library.some(e=>e.section===s.id)));
 });
 test('Country plates remain distinct models and address presets stay unified',()=>{

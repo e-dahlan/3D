@@ -88,6 +88,7 @@ try{
   const center=page.locator('.calibration-center');
   await center.getByRole('button',{name:'Generate calibration model',exact:true}).click();
   await center.getByRole('status').filter({hasText:'Calibration gauge and test pin generated'}).waitFor({timeout:180000});
+  await center.getByLabel('Best radial clearance (mm)',{exact:true}).selectOption('0.2');
   await center.getByRole('button',{name:'Save calibration result',exact:true}).click();
   await center.getByText('Measured result saved on this device.',{exact:true}).waitFor();
   await center.getByRole('button',{name:'Use clearance in split tool',exact:true}).click();
