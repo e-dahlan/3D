@@ -1,4 +1,4 @@
-// DAHLAN Originals · logo_cookie · mm
+// MeshMakery Originals · logo_cookie · mm
 /* [Details] */
 tool_mode="cutter"; // [cutter:Cutter (قالب قص),stamp:Stamp (ختم)]
 image_threshold=128; // [40:4:220]

@@ -1,4 +1,4 @@
-// DAHLAN Originals · phone_stand · millimeters
+// MeshMakery Originals · phone_stand · millimeters
 /* [Dimensions] */
 width=78; // [55:1:110]
 device_thickness=13; // [7:1:26]

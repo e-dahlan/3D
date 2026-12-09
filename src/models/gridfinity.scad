@@ -1,4 +1,4 @@
-// DAHLAN Originals · gridfinity · millimeters
+// MeshMakery Originals · gridfinity · millimeters
 /* [Dimensions] */
 grid_x=2; // [1:1:5]
 grid_y=2; // [1:1:5]

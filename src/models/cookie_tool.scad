@@ -1,4 +1,4 @@
-// DAHLAN Originals · cookie_tool · millimeters
+// MeshMakery Originals · cookie_tool · millimeters
 /* [Details] */
 tool_mode="stamp"; // ["stamp","cutter"]
 base_shape="round"; // ["round","square","heart","hex"]

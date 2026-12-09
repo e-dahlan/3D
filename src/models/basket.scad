@@ -1,4 +1,4 @@
-// DAHLAN Originals · basket · millimeters
+// MeshMakery Originals · basket · millimeters
 /* [Dimensions] */
 inner_width=120; // [50:5:200]
 inner_depth=82; // [40:2:180]

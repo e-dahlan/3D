@@ -1,4 +1,4 @@
-// DAHLAN Originals · lithophane · mm
+// MeshMakery Originals · lithophane · mm
 /* [Dimensions] */
 width=100; // [40:2:220]
 height=75; // [35:2:200]

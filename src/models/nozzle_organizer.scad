@@ -1,4 +1,4 @@
-// DAHLAN Originals · nozzle_organizer · millimeters
+// MeshMakery Originals · nozzle_organizer · millimeters
 /* [Dimensions] */
 columns=6; // [2:1:10]
 rows=2; // [1:1:5]

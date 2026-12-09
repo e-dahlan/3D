@@ -12,7 +12,7 @@ for(const [id,presets] of Object.entries(visualStyles)){
  if(!variants.length)continue;
  const source=fs.readFileSync('src/models/'+(special[id]||id)+'.scad','utf8');
  for(const style of variants){
-  const p={...defaults(source),...style.params},stem=style.photo.split('/').pop().replace('.webp','');
+  const p={...defaults(source),...style.params},stem=style.photo.split('/').pop().replace(/\.(webp|png)$/,'');
   if(fs.existsSync(dir+'/'+stem+'.json'))continue;
   try{
    const entries=[];

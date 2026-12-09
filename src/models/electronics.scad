@@ -1,4 +1,4 @@
-// DAHLAN Originals · electronics · millimeters
+// MeshMakery Originals · electronics · millimeters
 /* [Dimensions] */
 inner_width=88; // [35:1:180]
 inner_depth=60; // [30:1:180]

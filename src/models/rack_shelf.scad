@@ -1,4 +1,4 @@
-// DAHLAN Originals · rack_shelf · millimeters
+// MeshMakery Originals · rack_shelf · millimeters
 /* [Dimensions] */
 rack_width=254; // [120:1:483]
 depth=120; // [50:5:220]

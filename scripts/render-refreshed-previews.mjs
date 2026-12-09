@@ -12,6 +12,7 @@ import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
 import {defaults,partsOf,allPartOf} from '../src/lib/parser.js';
 import {triangles} from '../src/lib/advanced-geometry.js';
 import {bounds} from '../src/lib/three-mf.js';
+import {assemblyPreview} from '../src/lib/assembly-preview.js';
 import {sweepPartColors} from '../src/lib/sweep-colors.js';
 const special={dual:'Dual_Name_Keychain_Generator',monogram:'FINAL_Monogram_Customizer',name:'Custom_Name_Generator'};
 const crc=b=>{let c=0xffffffff;for(const x of b){c^=x;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;};
@@ -68,7 +69,7 @@ export async function renderRefreshedPreviews(){
     if(buffer)meshes.push({part,buffer,color:color(id,params,part,i)});
    }
    if(!meshes.length)throw Error('No geometry for '+id);
-   for(const [path,j] of group){const dest='dist/'+path;await mkdir(dirname(dest),{recursive:true});await writeFile(dest,raster(meshes,j.angle,j.action));outputs.add(path);}
+   for(const [path,j] of group){const dest='dist/'+path;await mkdir(dirname(dest),{recursive:true});await writeFile(dest,raster(j.action?assemblyPreview(id,params,meshes):meshes,j.angle,j.action));outputs.add(path);}
   }
   console.log('Refreshed exact geometry previews',id,jobs.size);
  }
