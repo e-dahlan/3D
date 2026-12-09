@@ -33,3 +33,9 @@ test('new library models compile as closed geometry at default parameters',async
   const source=await readFile('src/models/'+id+'.scad','utf8'),b=await compile(prepareSource(source,defaults(source)),{});requireClosed(b);assert.ok(bounds([{buffer:b}]).size.every(n=>n>0));
  }
 });
+
+import {printability} from '../src/lib/designer-tools.js';
+import {testMesh} from '../src/lib/advanced-geometry.js';
+test('measured wall limits feed printability analysis',()=>{
+ const result=printability(testMesh(),{nozzle:.4,angle:45,layer:.2,minWall:.3});assert.equal(result.minWall,.3);assert.equal(result.thin,0);
+});

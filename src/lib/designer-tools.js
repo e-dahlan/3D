@@ -44,8 +44,8 @@ export function pointMeasurement(points,mode){
 }
 // Six axis-aligned orientation candidates, geometric overhang area and
 // directional thickness samples; not a support generator or strength test.
-export function printability(buffer,{nozzle=.4,angle=45,layer=.2}={}){
- if(!valid(nozzle,.15,1.5)||!valid(angle,10,80)||!valid(layer,.05,.8))throw Error('invalid-values');
+export function printability(buffer,{nozzle=.4,angle=45,layer=.2,minWall=nozzle*2}={}){
+ if(!valid(nozzle,.15,1.5)||!valid(angle,10,80)||!valid(layer,.05,.8)||!valid(minWall,.05,3))throw Error('invalid-values');
  const {buffer:clean,repaired}=prepareClosed(buffer),box=bounds([{buffer:clean}]),dirs=[[2,1],[2,-1],[0,1],[0,-1],[1,1],[1,-1]];
  const scores=dirs.map(([axis,sign])=>({axis,sign,area:0,contact:0,height:box.size[axis]}));
  let total=0;
@@ -61,5 +61,5 @@ export function printability(buffer,{nozzle=.4,angle=45,layer=.2}={}){
   }
  }
  const samples=wallSamples(clean,1200);
- return {nozzle,angle,layer,scores:scores.sort((a,b)=>a.area-b.area||b.contact-a.contact||a.height-b.height),total,thin:samples.samples.filter(s=>s.t<nozzle*2).length,sampleCount:samples.samples.length,minimum:samples.samples.reduce((m,s)=>Math.min(m,s.t),Infinity),repaired};
+ return {nozzle,angle,layer,minWall,scores:scores.sort((a,b)=>a.area-b.area||b.contact-a.contact||a.height-b.height),total,thin:samples.samples.filter(s=>s.t<minWall).length,sampleCount:samples.samples.length,minimum:samples.samples.reduce((m,s)=>Math.min(m,s.t),Infinity),repaired};
 }
