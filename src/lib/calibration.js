@@ -89,3 +89,17 @@ export function calibrationSource({test,nozzle=.4,layer=.2,nominal=20,bed=[200,2
  }else throw Error('invalid-values');
  return code;
 }
+
+export function exportCalibration(storage=globalThis.localStorage){
+ return JSON.stringify({type:'meshmakery-calibration',version:1,records:loadCalibration(storage)});
+}
+export function importCalibration(raw,storage=globalThis.localStorage){
+ if(typeof raw!=='string'||raw.length>500000)throw Error('invalid-backup');
+ const data=JSON.parse(raw);
+ if(data?.type!=='meshmakery-calibration'||data.version!==1||!Array.isArray(data.records)||data.records.length>200)throw Error('invalid-backup');
+ const records=data.records.map(r=>makeCalibrationRecord(r.profile,r.test,r.result,r.notes,Number.isFinite(r.updated)?r.updated:0));
+ const merged=new Map(loadCalibration(storage).map(r=>[r.key,r]));
+ for(const r of records)if(!merged.has(r.key)||merged.get(r.key).updated<r.updated)merged.set(r.key,r);
+ const rows=[...merged.values()].sort((a,b)=>b.updated-a.updated).slice(0,200);
+ storage.setItem(CAL_KEY,JSON.stringify(rows));return records.length;
+}
