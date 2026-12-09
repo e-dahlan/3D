@@ -170,7 +170,164 @@ export function smartNameFit(core,glyphs,{margin=.35}={}){
  }
  throw Error('Name cannot fit within this initial. Increase the letter size or choose a thicker font.');
 }
-export function supportedNameLayout(buffer,smart=true){
- if(!smart)return {shift:[0,0],scale:1,links:''};
- return smartNameFit(caps(buffer,1),caps(buffer,4));
+export function supportedNameLayout(buffer,smart=true,requestedTilt=0){
+ if(!smart)return {shift:[0,0],scale:1,angle:0,links:''};
+ return adaptiveNameFit(caps(buffer,1),caps(buffer,4),{requestedTilt});
+}
+
+// Convert the exact cap contour into OpenSCAD polygon paths, retaining holes.
+// A component with ambiguous touching loops is left rigid (no independent edit).
+function contourPolygon(g){
+ const points=[],index=new Map(),edges=[],adj=new Map();
+ const id=p=>{const k=key(p);if(!index.has(k)){index.set(k,points.length);points.push(p);}return index.get(k);};
+ for(const [a,b] of g.edges){const i=id(a),j=id(b);if(i===j)continue;const e=edges.length;edges.push([i,j]);for(const v of [i,j]){if(!adj.has(v))adj.set(v,[]);adj.get(v).push(e);}}
+ if([...adj.values()].some(a=>a.length!==2))return null;
+ const used=new Set(),paths=[];
+ for(let i=0;i<edges.length;i++){
+  if(used.has(i))continue;
+  const start=edges[i][0],path=[start];let current=edges[i][1],edge=i;used.add(i);
+  while(current!==start){
+   path.push(current);const next=adj.get(current).find(e=>e!==edge&&!used.has(e));if(next===undefined)return null;
+   used.add(next);const [a,b]=edges[next];current=a===current?b:a;edge=next;if(path.length>edges.length)return null;
+  }
+  if(path.length<3)return null;paths.push(path);
+ }
+ const area=path=>path.reduce((s,i,k)=>{const a=points[i],b=points[path[(k+1)%path.length]];return s+a[0]*b[1]-b[0]*a[1];},0);
+ paths.sort((a,b)=>Math.abs(area(b))-Math.abs(area(a)));
+ paths.forEach((p,i)=>{if((area(p)>0)!==(i===0))p.reverse();});
+ return {points,paths};
+}
+const centerOf=g=>[(g.box[0]+g.box[2])/2,(g.box[1]+g.box[3])/2];
+const boxWidth=g=>g.box[2]-g.box[0],boxHeight=g=>g.box[3]-g.box[1];
+const transformShape=(g,fn)=>{const points=g.points.map(fn);return {points,box:bounds(points),edges:g.edges.map(e=>e.map(fn))};};
+// Only isolated small marks above/below a larger, nearby glyph are movable.
+// Connected letters, strokes and small full-height letters stay in the word.
+function movableMarks(glyphs){
+ const tallest=Math.max(...glyphs.map(boxHeight)),groups=new Map(),marks=new Set();
+ for(let i=0;i<glyphs.length;i++){
+  const g=glyphs[i],c=centerOf(g);
+  if(boxHeight(g)>tallest*.38||boxWidth(g)>tallest*.58||!contourPolygon(g))continue;
+  let best=null;
+  for(let j=0;j<glyphs.length;j++){
+   if(i===j)continue;const a=glyphs[j],h=boxHeight(a);if(h<tallest*.52||h<boxHeight(g)*1.65)continue;
+   const dx=Math.max(a.box[0]-c[0],c[0]-a.box[2],0),side=g.box[3]<=a.box[1]+h*.13?-1:g.box[1]>=a.box[3]-h*.13?1:0;
+   if(!side||dx>h*.18)continue;
+   const gap=side<0?Math.abs(g.box[3]-a.box[1]):Math.abs(g.box[1]-a.box[3]);
+   if(gap>h*.42)continue;
+   const score=dx*2+gap+Math.abs(c[0]-centerOf(a)[0])*.04;
+   if(!best||score<best.score)best={j,side,score,h};
+  }
+  if(best){const k=best.j+':'+best.side;if(!groups.has(k))groups.set(k,{anchor:best.j,side:best.side,height:best.h,ids:[]});groups.get(k).ids.push(i);marks.add(i);}
+ }
+ return {groups:[...groups.values()],body:glyphs.map((_,i)=>i).filter(i=>!marks.has(i))};
+}
+export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
+ if(!glyphs.length||!core.length)return smartNameFit(core,glyphs,{margin});
+ const box=bounds(core.flatMap(c=>c.points)),nb=bounds(glyphs.flatMap(g=>g.points));
+ const origin=[(nb[0]+nb[2])/2,(nb[1]+nb[3])/2],mid=[(box[0]+box[2])/2,(box[1]+box[3])/2];
+ const target=[mid[0]*.78+origin[0]*.22,mid[1]*.78+origin[1]*.22];
+ const allEdges=core.flatMap(c=>c.edges),clear=p=>core.some(c=>contains(p,c))&&allEdges.every(([a,b])=>sq(p,projection(p,a,b))>=margin*margin);
+ const exact=g=>{
+  if(!g.points.every(clear))return false;
+  for(const [a,b] of g.edges)for(const [c,d] of allEdges){
+   if(edgesCross(a,b,c,d)||sq(c,projection(c,a,b))<margin*margin||sq(d,projection(d,a,b))<margin*margin)return false;
+  }
+  return !core.some(c=>c.points.some(p=>contains(p,g)));
+ };
+ const overlapShapes=(a,b)=>{
+  if(a.box[2]<b.box[0]||b.box[2]<a.box[0]||a.box[3]<b.box[1]||b.box[3]<a.box[1])return false;
+  return a.points.some(p=>contains(p,b))||b.points.some(p=>contains(p,a))||a.edges.some(([p,q])=>b.edges.some(([r,s])=>edgesCross(p,q,r,s)));
+ };
+ const step=Math.max(.32,Math.max(box[2]-box[0],box[3]-box[1])/110),nx=Math.ceil((box[2]-box[0])/step)+1,ny=Math.ceil((box[3]-box[1])/step)+1;
+ const grid=new Uint8Array(nx*ny);
+ for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)grid[y*nx+x]=clear([box[0]+x*step,box[1]+y*step])?1:0;
+ const approx=p=>{const x=Math.round((p[0]-box[0])/step),y=Math.round((p[1]-box[1])/step);return x>=0&&x<nx&&y>=0&&y<ny&&grid[y*nx+x];};
+ const candidates=[origin,target];
+ // A word's center may itself be in a counter/space between strokes.
+ for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)candidates.push([box[0]+x*step,box[1]+y*step]);
+ candidates.sort((a,b)=>sq(a,target)-sq(b,target));
+ const span=Math.max(box[2]-box[0],box[3]-box[1],1),{groups,body}=movableMarks(glyphs);
+ const editable=groups.length>0&&glyphs.every(g=>contourPolygon(g));
+ const rigidIds=glyphs.map((_,i)=>i),bodyIds=editable?body:rigidIds;
+ const angles=[requestedTilt,0,5,-5,10,-10,15,-15,22,-22,30,-30].filter((v,i,a)=>a.indexOf(v)===i);
+ const variants=angles.map(angle=>{
+  const delta=angle-requestedTilt,rad=delta*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
+  const rot=p=>[cos*p[0]-sin*p[1],sin*p[0]+cos*p[1]];
+  const local=glyphs.map(g=>transformShape(g,p=>rot([p[0]-origin[0],p[1]-origin[1]])));
+  const sampled=bodyIds.flatMap(i=>{const a=local[i].points;return a.filter((_,j)=>j%Math.max(1,Math.floor(a.length/14))===0);});
+  return {angle,delta,rot,local,sampled};
+ });
+ // Keep recognizable glyph spacing. Move detached marks as groups (e.g. the
+ // two dots of ya), on the same side of their original parent, by small amounts.
+ function tryMarks(moved,variant,scale){
+  const shifts=glyphs.map(()=>[0,0]),placed=bodyIds.map(i=>moved[i]);
+  if(!editable)return {shifts,moved,penalty:0};
+  let penalty=0;
+  for(const group of groups){
+   const ids=group.ids,h=group.height*scale,options=[[0,0]];
+   for(const dx of [-.22,-.14,-.07,0,.07,.14,.22])for(const dy of [-.18,-.09,0,.09,.18]){
+    if(!dx&&!dy)continue;
+    options.push(variant.rot([dx*h,dy*h]));
+   }
+   options.sort((a,b)=>sq(a,[0,0])-sq(b,[0,0]));
+   let found=false;
+   for(const offset of options){
+    const next=ids.map(i=>translate(moved[i],offset));
+    if(!next.every(g=>exact(g)&&!placed.some(a=>overlapShapes(a,g))))continue;
+    // Stay on the original side, without moving across the parent or another letter.
+    const rad=-variant.angle*Math.PI/180,vertical=p=>Math.sin(rad)*p[0]+Math.cos(rad)*p[1];
+    const anchor=centerOf(moved[group.anchor]),mark=next.map(centerOf).reduce((a,p)=>[a[0]+p[0]/ids.length,a[1]+p[1]/ids.length],[0,0]);
+    if(group.side*(vertical(mark)-vertical(anchor))<=0)continue;
+    ids.forEach((i,k)=>{moved[i]=next[k];shifts[i]=offset;placed.push(next[k]);});
+    penalty+=Math.hypot(...offset)/Math.max(h,.01);found=true;break;
+   }
+   if(!found)return null;
+  }
+  return {shifts,moved,penalty};
+ }
+ function search(scale){
+  let best=null;
+  for(const variant of variants){
+   const anglePenalty=Math.abs(variant.angle)*.0015+Math.abs(variant.delta)*.0006;
+   for(const center of candidates){
+    const centerPenalty=Math.sqrt(sq(center,target))/span*.30,baseScore=centerPenalty+anglePenalty;
+    if(best&&baseScore>best.score)break;
+    const move=p=>[center[0]+p[0]*scale,center[1]+p[1]*scale];
+    if(!variant.sampled.every(p=>approx(move(p))))continue;
+    const moved=variant.local.map(g=>transformShape(g,move));
+    if(!bodyIds.every(i=>exact(moved[i])))continue;
+    const adjusted=tryMarks(moved,variant,scale);if(!adjusted)continue;
+    const score=baseScore+adjusted.penalty*.018;
+    if(best&&score>=best.score)continue;
+    const originalRot=variant.rot(origin),shift=[center[0]-originalRot[0]*scale,center[1]-originalRot[1]*scale];
+    best={score,shift,scale,angle:variant.delta,actualAngle:variant.angle,markShifts:adjusted.shifts,center,links:''};
+   }
+  }
+  return best;
+ }
+ // Size takes priority, but a centrally composed word can win over a marginally
+ // larger one pushed into a corner. Never clip text or add a backing shape.
+ let best=null,largest=0;
+ for(let scale=1;scale>=.04;scale*=.91){
+  if(largest&&scale<largest*.85)break;
+  const candidate=search(scale);if(!candidate)continue;
+  if(!largest)largest=scale;
+  const quality=scale-candidate.score*.48;
+  if(!best||quality>best.quality)best={...candidate,quality};
+ }
+ if(!best){
+  const old=smartNameFit(core,glyphs,{margin});return {...old,angle:0};
+ }
+ // Use the original text path unless marks really moved. When they do, reuse
+ // the exact probed polygon outlines, including holes, for every color export.
+ const changed=best.markShifts.some(p=>Math.hypot(...p)>1e-6);
+ if(changed){
+  const rad=best.angle*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
+  best.geometry=glyphs.map((g,i)=>{
+   const poly=contourPolygon(g),off=best.markShifts[i];
+   const points=poly.points.map(([x,y])=>[(cos*x-sin*y)*best.scale+best.shift[0]+off[0],(sin*x+cos*y)*best.scale+best.shift[1]+off[1]]);
+   return 'polygon(points=['+points.map(point).join(',')+'],paths='+JSON.stringify(poly.paths)+');';
+  }).join('\n');
+ }
+ return best;
 }

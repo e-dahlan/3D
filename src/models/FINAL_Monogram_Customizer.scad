@@ -53,7 +53,7 @@ name_offset_x = -2.5; // [-50:0.5:50]
 name_offset_y = 32.0; // [0:0.5:80]
 
 // Tilt angle of the Arabic name in degrees | زاوية ميلان الاسم العربي ليرتكز أوله وآخره على الحرف الكبير
-name_tilt_angle = 12.0; // [-25:0.5:25]
+name_tilt_angle = 0.0; // [-25:0.5:25]
 
 /* [4. Base & Hanging Options - القاعدة والتعليق] */
 // How the monogram stands or hangs | طريقة وقوف أو تعليق المجسم
@@ -264,11 +264,12 @@ module arabic_name_2d() {
 // D3_SUPPORTED_NAME
 name_shift = [0,0]; // D3_DIRECT_NAME_SHIFT
 name_layout_scale = 1; // D3_NAME_LAYOUT_SCALE
+name_layout_angle = 0; // D3_NAME_LAYOUT_ANGLE
 module direct_name_links_2d() {
     // D3_DIRECT_NAME_LINKS
 }
 module placed_name_2d() {
-    translate(name_shift) scale([name_layout_scale,name_layout_scale]) arabic_name_2d();
+    // D3_SMART_NAME_GEOMETRY
 }
 module core_2d() {
  union() {

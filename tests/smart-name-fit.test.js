@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {smartNameFit,contains} from '../src/lib/direct-name.js';
+import {smartNameFit,adaptiveNameFit,contains} from '../src/lib/direct-name.js';
 const poly=points=>({points,edges:points.map((p,i)=>[p,points[(i+1)%points.length]]),box:[Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1])),Math.max(...points.map(p=>p[0])),Math.max(...points.map(p=>p[1]))]});
 const rect=(x,y,w,h)=>poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]]);
 const transform=(p,r)=>p.map((v,i)=>v*r.scale+r.shift[i]);
@@ -18,3 +18,15 @@ test('a hole cannot be enclosed by a name even if its corners fit',()=>{
  const points=rect(5,5,20,20).points.map(p=>transform(p,r));assert.ok(points.every(p=>contains(p,core)));
 });
 test('already supported name stays untouched',()=>{const r=smartNameFit([rect(0,0,40,30)],[rect(5,5,10,5)]);assert.deepEqual(r,{shift:[0,0],scale:1,links:''});});
+
+test('adaptive layout uses the middle crossbar of an E, rather than shrinking the word into a corner',()=>{
+ const E=poly([[0,0],[40,0],[40,7],[12,7],[12,16],[36,16],[36,25],[12,25],[12,34],[40,34],[40,41],[0,41]]);
+ const glyphs=[rect(1,17,8,5),rect(10,17,10,5),rect(21,17,9,5),rect(4,13,2,2),rect(7,13,2,2)];
+ const r=adaptiveNameFit([E],glyphs,{requestedTilt:0});
+ assert.ok(r.scale>=.9,'large readable word');assert.ok(r.center[1]>13&&r.center[1]<28,'middle bar');assert.equal(r.links,'');
+ const angle=r.angle*Math.PI/180;
+ for(const [i,g] of glyphs.entries())for(const [x,y] of g.points){
+  const off=r.markShifts?.[i]||[0,0],p=[(Math.cos(angle)*x-Math.sin(angle)*y)*r.scale+r.shift[0]+off[0],(Math.sin(angle)*x+Math.cos(angle)*y)*r.scale+r.shift[1]+off[1]];
+  assert.ok(contains(p,E),'supported '+i);
+ }
+});
