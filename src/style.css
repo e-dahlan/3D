@@ -745,3 +745,6 @@ html[dir=rtl] .folder-back svg{transform:scaleX(-1)}
 .printer-picker-option:hover,.printer-picker-custom:hover{background:#303b49}.printer-picker-option.selected,.printer-picker-custom.selected{background:#35271f;border-color:#df935d;color:#ffbe91}
 .printer-picker-custom{border-top:1px solid #465365;justify-content:flex-start;padding-block:9px}.printer-picker-empty{color:#a6b2c2;padding:8px}
 @media(max-width:760px){.printer-bar>.printer-picker{max-width:none}.printer-picker-menu{width:min(330px,calc(100vw - 36px))}}
+
+/* Separate bed-size toggle; distinct from the model ruler. */
+.tool.bed-dimensions-toggle{flex:none;font-size:11px;font-weight:750;letter-spacing:.2px;font-variant-numeric:tabular-nums}.tool.bed-dimensions-toggle.active{color:#8bdac7;border-color:#508f83;background:#203530}

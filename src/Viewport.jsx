@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {meshFrom,dispose} from './lib/mesh.js';
 import {procedural} from './lib/preview.js';
-import {bedDimensionGuides,dimensionReferencePlate} from './lib/bed-dimensions.js';
-export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,bedLabel="Bed",onPlateSelect,onMeasurePoint,pickedPoints,riskMap=null,onPaintFace}){
+import {bedDimensionGuides,dimensionReferencePlate,rectanglesOverlap} from './lib/bed-dimensions.js';
+export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,showBedDimensions=true,bedLabel="Bed",onPlateSelect,onMeasurePoint,pickedPoints,riskMap=null,onPaintFace}){
   const host=useRef(),state=useRef(),callback=useRef(onDimensions);callback.current=onDimensions;
   const cameraDirection=useRef([1,-1,1.18]);cameraDirection.current=['parking','desk_sign'].includes(modelId)?[.30,1,.75]:[1,-1,1.18];
   const pointPick=useRef(onMeasurePoint);pointPick.current=onMeasurePoint;const paintPick=useRef(onPaintFace);paintPick.current=onPaintFace;
@@ -12,6 +12,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
   const directionFor=type=>type==='back'?[0,1,.001]:type==='left'?[-1,0,.001]:type==='top'?[0,-.0001,1]:type==='bottom'?[0,-.0001,-1]:type==='front'?(modelId==='lab_illusion'?[-1,-1,.0001]:[0,['parking','desk_sign'].includes(modelId)?1:-1,.001]):type==='side'?(modelId==='lab_illusion'?[1,-1,.0001]:[1,0,.0001]):cameraDirection.current;
   const activeDirection=useRef(directionFor);activeDirection.current=directionFor;
   const [error,setError]=useState(false);
+  const showBedGuides=useRef(showBedDimensions);showBedGuides.current=showBedDimensions;
   useEffect(()=>{
     const node=host.current;let renderer;
     try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});}catch{setError(true);onError?.();return;}
@@ -57,6 +58,39 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       // from above; hide both its surface and grid when the camera is underneath.
       const above=camera.position.z>=-.18;
       platform.visible=above;axes.visible=above&&!state.current?.multiplePlates;
+      // Labels are billboards, so depth testing alone can let their edges
+      // obscure a model. Suppress a label when its screen rectangle intersects
+      // a visible mesh's projected bounds. Lines remain depth-tested.
+      const guides=platform.children.filter(o=>o.userData.bedGuide);
+      for(const o of guides)o.visible=above&&showBedGuides.current;
+      if(above&&showBedGuides.current&&guides.length){
+        camera.updateMatrixWorld();group.updateMatrixWorld(true);platform.updateMatrixWorld(true);
+        const rects=[],p=new THREE.Vector3(),world=new THREE.Box3();
+        for(const mesh of group.children){
+          if(!mesh.visible||!mesh.geometry)continue;
+          if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+          world.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);
+          if(world.isEmpty())continue;
+          let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity,unsafe=false;
+          for(const x of [world.min.x,world.max.x])for(const y of [world.min.y,world.max.y])for(const z of [world.min.z,world.max.z]){
+            p.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);
+            if(p.z>=-camera.near){unsafe=true;continue;}
+            p.applyMatrix4(camera.projectionMatrix);
+            left=Math.min(left,p.x);right=Math.max(right,p.x);top=Math.min(top,-p.y);bottom=Math.max(bottom,-p.y);
+          }
+          if(unsafe)rects.push({left:-Infinity,right:Infinity,top:-Infinity,bottom:Infinity});
+          else rects.push({left,right,top,bottom});
+        }
+        const center=new THREE.Vector3(),edge=new THREE.Vector3(),camRight=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0),camUp=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);
+        for(const sprite of guides.filter(o=>o.isSprite)){
+          sprite.getWorldPosition(center);
+          const p=center.clone().project(camera);
+          const dx=Math.abs(edge.copy(center).addScaledVector(camRight,sprite.scale.x/2).project(camera).x-p.x);
+          const dy=Math.abs(edge.copy(center).addScaledVector(camUp,sprite.scale.y/2).project(camera).y-p.y);
+          const rect={left:p.x-dx,right:p.x+dx,top:-p.y-dy,bottom:-p.y+dy};
+          sprite.visible=p.z>=-1&&p.z<=1&&!rects.some(r=>rectanglesOverlap(rect,r,.018));
+        }
+      }
       renderer.render(scene,camera);};draw();
     return()=>{cancelAnimationFrame(frame);ro.disconnect();controls.dispose();group.children.forEach(dispose);platform.children.forEach(dispose);dimensionGroup.children.forEach(dispose);cutGroup.children.forEach(dispose);pickGroup.children.forEach(dispose);axes.geometry.dispose();axes.material.dispose();renderer.domElement.removeEventListener('webglcontextlost',lost);renderer.domElement.removeEventListener('pointerdown',pickDown);renderer.domElement.removeEventListener('pointerup',pickUp);renderer.dispose();renderer.domElement.remove();state.current=null;};
   },[]);
@@ -81,14 +115,14 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       const labelWidth=Math.min(w,d)*.34;
       for(const guide of bedDimensionGuides(bed,reference.center)){
         const geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(guide.segments.flat(),3));
-        const line=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:guide.color,transparent:true,opacity:1,depthTest:false,depthWrite:false}));line.renderOrder=5;s.platform.add(line);
+        const line=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:guide.color,transparent:true,opacity:1,depthTest:true,depthWrite:false}));line.renderOrder=5;line.userData.bedGuide=true;s.platform.add(line);
         const canvas=document.createElement('canvas');canvas.width=320;canvas.height=88;
         const ctx=canvas.getContext('2d');ctx.fillStyle='#18212df2';ctx.strokeStyle=guide.color;ctx.lineWidth=3;
         ctx.beginPath();if(ctx.roundRect)ctx.roundRect(2,2,316,84,12);else ctx.rect(2,2,316,84);ctx.fill();ctx.stroke();
         ctx.font='bold 36px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=guide.color;ctx.fillText(guide.label,160,44,298);
         const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
         const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
-        sprite.position.set(...guide.position);sprite.scale.set(labelWidth,labelWidth*88/320,1);sprite.renderOrder=6;s.platform.add(sprite);
+        sprite.position.set(...guide.position);sprite.scale.set(labelWidth,labelWidth*88/320,1);sprite.renderOrder=6;sprite.userData.bedGuide=true;s.platform.add(sprite);
       }
     }
     s.multiplePlates=!!plates;s.axes.visible=!plates;s.axes.position.set(-w/2,-d/2,0);

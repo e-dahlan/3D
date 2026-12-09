@@ -19,3 +19,8 @@ export function dimensionReferencePlate(plates){
  if(!plates?.length)return {center:[0,0,0]};
  return plates.reduce((a,b)=>b.center[1]<a.center[1]||(b.center[1]===a.center[1]&&b.center[0]>a.center[0])?b:a);
 }
+
+// Conservative screen-space overlap test, shared by both renderers.
+export function rectanglesOverlap(a,b,padding=0){
+ return a.left<b.right+padding&&a.right>b.left-padding&&a.top<b.bottom+padding&&a.bottom>b.top-padding;
+}

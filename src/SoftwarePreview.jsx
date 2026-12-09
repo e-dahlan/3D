@@ -1,11 +1,11 @@
 import React,{useEffect,useRef} from 'react';
 import {bounds} from './lib/three-mf.js';
-import {bedDimensionGuides,dimensionReferencePlate} from './lib/bed-dimensions.js';
+import {bedDimensionGuides,dimensionReferencePlate,rectanglesOverlap} from './lib/bed-dimensions.js';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d);};
 // CPU-only fallback. It draws real mesh triangles, not a placeholder; for
 // very dense meshes it uses a bounded uniform sample and labels that fact.
-export default function SoftwarePreview({meshes,colors,view,wire,bed,lang,visibility={},plates=null,bedLabel="Bed",onPlateSelect}){
+export default function SoftwarePreview({meshes,colors,view,wire,bed,lang,visibility={},plates=null,showBedDimensions=true,bedLabel="Bed",onPlateSelect}){
  const ref=useRef(),regions=useRef([]);
  const visible=meshes.filter(m=>visibility[m.part]!==false);
  const total=meshes.reduce((n,m)=>n+new DataView(m.buffer).getUint32(80,true),0),limit=100000;
@@ -20,6 +20,7 @@ export default function SoftwarePreview({meshes,colors,view,wire,bed,lang,visibi
    const right=unit(cross(Math.abs(direction[2])>.999?[0,1,0]:[0,0,1],direction)),up=unit(cross(direction,right));
    const project=p=>{const a=sub(p,center);return [dot(a,right),-dot(a,up),dot(a,direction)]};
    const boxPoints=[];for(const x of [b.min[0],b.max[0]])for(const y of [b.min[1],b.max[1]])for(const z of [b.min[2],b.max[2]])boxPoints.push(project([x,y,z]));
+   const modelProjection=boxPoints.slice();
    const grounds=(plates||(direction[2]>=0?[{center:[center[0],center[1],b.min[2]]}]:[])).map(p=>({p,polygon:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,c])=>project([p.center[0]+a*bed[0]/2,p.center[1]+c*bed[1]/2,p.center[2]]))}));
    for(const {polygon} of grounds)boxPoints.push(...polygon);
    const reference=grounds.length&&direction[2]>=0?dimensionReferencePlate(grounds.map(g=>g.p)):null;
@@ -42,15 +43,17 @@ export default function SoftwarePreview({meshes,colors,view,wire,bed,lang,visibi
    faces.sort((a,b)=>a.depth-b.depth);ctx.lineWidth=.5;
    for(const face of faces){path(face.p);ctx.fillStyle=face.color;ctx.strokeStyle=wire?'#92a5b5':face.color;if(!wire)ctx.fill();ctx.stroke();}
    if(plates)for(const {p} of grounds){const [x,y]=map(project([p.center[0],p.center[1]+(p===reference?bed[1]*.53:-bed[1]*.52),p.center[2]]));ctx.font='bold 12px sans-serif';ctx.fillStyle='#dbe8f7';ctx.textAlign='center';ctx.fillText(bedLabel+' '+(p.index+1),x,y);}
-   for(const g of guides){
+   const modelPixels=modelProjection.map(map),modelRect={left:Math.min(...modelPixels.map(p=>p[0])),right:Math.max(...modelPixels.map(p=>p[0])),top:Math.min(...modelPixels.map(p=>p[1])),bottom:Math.max(...modelPixels.map(p=>p[1]))};
+   if(showBedDimensions)for(const g of guides){
     ctx.strokeStyle=g.color;ctx.lineWidth=1.2;
-    for(const s of g.segments){const a=map(project(s.slice(0,3))),b=map(project(s.slice(3,6)));ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();}
+    for(const s of g.segments){const a=map(project(s.slice(0,3))),b=map(project(s.slice(3,6)));ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.rect(modelRect.left,modelRect.top,modelRect.right-modelRect.left,modelRect.bottom-modelRect.top);ctx.clip('evenodd');ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.restore();}
     const [x,y]=map(project(g.position));ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const bw=ctx.measureText(g.label).width+15,bh=24;
+    if(rectanglesOverlap({left:x-bw/2,right:x+bw/2,top:y-bh/2,bottom:y+bh/2},modelRect,4))continue;
     ctx.fillStyle='#18212d';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x-bw/2,y-bh/2,bw,bh,4);else ctx.rect(x-bw/2,y-bh/2,bw,bh);ctx.fill();ctx.stroke();
     ctx.fillStyle=g.color;ctx.fillText(g.label,x,y);
    }
   };
   const ro=new ResizeObserver(draw);ro.observe(canvas);draw();return()=>ro.disconnect();
- },[meshes,colors,view,wire,bed,total,visibility,plates,bedLabel]);
+ },[meshes,colors,view,wire,bed,total,visibility,plates,bedLabel,showBedDimensions]);
  return <div className="software-preview"><canvas ref={ref} onClick={e=>{if(!(plates?.length>1)||!onPlateSelect)return;const rect=e.currentTarget.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;const region=regions.current.find(r=>{let inside=false;for(let i=0,j=r.polygon.length-1;i<r.polygon.length;j=i++){const a=r.polygon[i],b=r.polygon[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])inside=!inside;}return inside});if(region)onPlateSelect(region.index);}} aria-label={lang==='ar'?'معاينة المجسم من الزاوية المحددة':'Model preview from selected angle'}/><span>{lang==='ar'?(total>limit?'معاينة بديلة (عينة من المثلثات)':'معاينة هندسية بديلة · اختر زاوية العرض'):(total>limit?'Fallback preview (sampled triangles)':'Fallback geometry preview · choose a view')}</span></div>;
 }
