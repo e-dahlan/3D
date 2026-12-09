@@ -1,3 +1,4 @@
+import {isRefreshed} from '../src/models/refreshed-previews.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -70,8 +71,8 @@ test('Arabic and English search finds variants without duplicate cards',()=>{
 test('All visual variants have a real image and valid share-link settings',()=>{
  for(const [id,presets] of Object.entries(visualStyles)){
   for(const p of presets){
-   assert.ok(fs.existsSync('public/'+p.photo),p.photo);
-   assert.ok(fs.existsSync('public/'+actionPhotoForPreset(id,p)),id+' '+p.key+' usage render');
+   assert.ok(isRefreshed(p.photo)||fs.existsSync('public/'+p.photo),p.photo);
+   assert.ok(isRefreshed(actionPhotoForPreset(id,p))||fs.existsSync('public/'+actionPhotoForPreset(id,p)),id+' '+p.key+' usage render');
    const settings=cleanSettings(samples[id],{params:p.params});
    assert.deepEqual(settings.params,p.params,id+' '+p.key);
    const roundtrip=readHashSettings(settingsHash(id,settings));
@@ -87,7 +88,7 @@ test('Recent design history is deduplicated, bounded and keeps family identity',
 });
 
 test('every independently customizable model has an actual, distinct WebP usage scene',()=>{
- const illustrated=catalog.filter(m=>!m.technicalPreview);
+ const illustrated=catalog.filter(m=>!m.technicalPreview&&!isRefreshed(m.actionPhoto));
  assert.equal(new Set(illustrated.map(m=>m.actionPhoto)).size,illustrated.length);
  for(const m of illustrated){
   const b=fs.readFileSync('public/'+m.actionPhoto);

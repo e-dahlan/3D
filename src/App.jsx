@@ -1,3 +1,4 @@
+import {refreshedPhoto,isRefreshed} from './models/refreshed-previews.js';
 import SiteSettings from './SiteSettings.jsx';
 import {recordUsage} from './lib/site-usage.js';
 import {bedPreview} from './lib/bed-preview.js';
@@ -314,7 +315,7 @@ export default function App({initialProjectsOpen=false}={}){
         <div className="workspace-intro">
           <div className="intro-title">
             <div className="breadcrumb"><button className="breadcrumb-link" onClick={()=>{try{sessionStorage.removeItem('dahlan-library-view')}catch{};openGallery()}}>{t.libraryFolders}</button>{currentFolder&&<><ChevronRight size={12}/><button className="breadcrumb-link" onClick={()=>{try{sessionStorage.setItem('dahlan-library-view',JSON.stringify({version:2,query:'',section:currentFolder.id,scope:'folders'}))}catch{};openGallery()}}>{currentFolder[lang]}</button></>}</div>
-            <div className="model-title-row"><h1>{currentTitle}</h1><a className="tool studio-photo-tool" title={lang==='ar'?'صفحة النموذج':'Model page'} aria-label={lang==='ar'?'صفحة النموذج':'Model page'} href={new URL(import.meta.env.BASE_URL+(lang==='en'?'en/':'')+'models/'+model+'/',location.href).href}><Box size={16}/></a>{selected?.actionPhoto&&<button className="tool studio-photo-tool" type="button" title={t.actionImage} aria-label={t.actionImage} onClick={()=>setStudioPhoto({model:usageModel,angle:photosOf(usageModel).indexOf(usageModel.actionPhoto),params})}><Camera size={16}/></button>}</div>
+            <div className="model-title-row"><h1>{currentTitle}</h1><a className="tool studio-photo-tool" title={lang==='ar'?'صفحة النموذج':'Model page'} aria-label={lang==='ar'?'صفحة النموذج':'Model page'} href={new URL(import.meta.env.BASE_URL+(lang==='en'?'en/':'')+'models/'+model+'/',location.href).href}><Box size={16}/></a>{selected?.actionPhoto&&<button className="tool studio-photo-tool" type="button" title={isRefreshed(usageModel?.actionPhoto)?t.angleAlternate:t.actionImage} aria-label={isRefreshed(usageModel?.actionPhoto)?t.angleAlternate:t.actionImage} onClick={()=>setStudioPhoto({model:usageModel,angle:photosOf(usageModel).indexOf(usageModel.actionPhoto),params})}><Camera size={16}/></button>}</div>
           </div>
           <div className="printer-bar">
             <Printer size={17} aria-hidden="true"/>
@@ -359,7 +360,7 @@ export default function App({initialProjectsOpen=false}={}){
           {model==='national_address'&&<section className="address-style-section" aria-labelledby="address-style-title">
             <div className="address-style-heading"><div><h3 id="address-style-title">{t.chooseAddressStyle}</h3><p>{t.addressStyleHint}</p></div><span className="address-style-count">{nationalAddressPresets.length}</span></div>
             <div className="address-style-grid">{nationalAddressPresets.map(p=><button key={p.style} type="button" aria-pressed={params.address_style===p.style} aria-label={p[lang]} className={'address-style-card '+(params.address_style===p.style?'selected':'')} onClick={()=>chooseAddressStyle(p.style)}>
-              <div className="address-style-art"><img src={new URL(import.meta.env.BASE_URL+'thumbnails/'+p.id+'-2.webp',location.href).href} alt="" loading="lazy" decoding="async"/>{params.address_style===p.style&&<span className="address-style-check"><CheckCircle2 size={18}/></span>}</div><strong>{p[lang]}</strong>
+              <div className="address-style-art"><img src={new URL(import.meta.env.BASE_URL+refreshedPhoto('thumbnails/'+p.id+'-2.webp'),location.href).href} alt="" loading="lazy" decoding="async"/>{params.address_style===p.style&&<span className="address-style-check"><CheckCircle2 size={18}/></span>}</div><strong>{p[lang]}</strong>
             </button>)}</div>
           </section>}
           {model==='calligraphy_name'&&<CalligraphyTools params={params} exact={currentExact} t={t} onChange={change} onApply={patch=>setParams(old=>({...old,...patch}))}/>}

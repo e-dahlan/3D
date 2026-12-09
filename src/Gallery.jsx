@@ -1,3 +1,4 @@
+import {isRefreshed} from './models/refreshed-previews.js';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {Box,Search,ArrowUpRight,ChevronRight,ChevronLeft,Expand,Images,X,Heart,ArrowDown,Folder,FolderOpen,CarFront,KeyRound,Armchair,House,Gift,Archive,CookingPot,Plug,Gamepad2,Lightbulb,Type,Stamp,Printer} from 'lucide-react';
 import {catalog} from './models/catalog-meta.js';
@@ -5,7 +6,7 @@ import {buildLibrary,librarySections,resolveLibrarySection,filterLibrary,library
 import {stylesFor,actionPhotoForPreset} from './models/visual-styles.js';
 const url=path=>{const u=new URL(import.meta.env.BASE_URL+path,location.href);if(path.startsWith('actions/'))u.searchParams.set('v','20261207-photo3');return u.href;};
 export const photosOf=m=>[...new Set([...(m.photos?.length?m.photos:m.thumbnail?[m.thumbnail]:[]),...(m.actionPhoto?[m.actionPhoto]:[])])];
-const angleName=(i,t,m)=>photosOf(m)[i]===m.actionPhoto?t.actionImage:t[m?.photoKinds?.[i]]||[t.anglePerspective,t.angleFront,t.angleAlternate][i]||t.photo+' '+(i+1);
+const angleName=(i,t,m)=>photosOf(m)[i]===m.actionPhoto?(isRefreshed(m.actionPhoto)?t.angleAlternate:t.actionImage):t[m?.photoKinds?.[i]]||[t.anglePerspective,t.angleFront,t.angleAlternate][i]||t.photo+' '+(i+1);
 const titleOf=(m,lang)=>displayTitle(m,lang);
 function Photo({path,alt,lazy=true,className=''}){const [failed,setFailed]=useState(false);useEffect(()=>setFailed(false),[path]);return path&&!failed?<img className={className} loading={lazy?'lazy':'eager'} decoding="async" src={url(path)} alt={alt} onLoad={e=>{e.currentTarget.dataset.loaded="true"}} onError={()=>setFailed(true)}/>:<Box size={52} className="fallback-art"/>}
 function AngleStrip({model,angle,setAngle,t,lang,large=false}){
@@ -23,7 +24,7 @@ const getBrowse=()=>{try{const v=JSON.parse(sessionStorage.getItem('dahlan-libra
 function variantsOf(entry,lang){
  if(entry.variants.length>1)return entry.variants.map(m=>({key:m.id,id:m.id,photo:m.thumbnail,label:variantLabel(m.id,lang,catalog),model:m}));
  const m=entry.variants[0],styles=stylesFor(m.id);
- return styles.map(p=>({key:p.key,id:m.id,params:p.params,photo:p.photo,label:p[lang],model:{...m,actionPhoto:actionPhotoForPreset(m.id,p),photos:p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?photosOf(m).filter(path=>!path.startsWith('actions/')):p.photo===m.thumbnail&&m.id!=='qatar_plate'?[p.photo,...photosOf(m).slice(1,2)]:[p.photo],photoKinds:p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?m.photoKinds:['libraryStyle','angleFront']}}));
+ return styles.map(p=>({key:p.key,id:m.id,params:p.params,photo:p.photo,label:p[lang],model:{...m,actionPhoto:actionPhotoForPreset(m.id,p),photos:p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?photosOf(m).filter(path=>!path.startsWith('actions/')&&!path.startsWith('previews/actions/')):p.photo===m.thumbnail&&m.id!=='qatar_plate'?[p.photo,...photosOf(m).slice(1,2)]:[p.photo],photoKinds:p.photo===m.thumbnail&&['lab_sweep','lab_crazy'].includes(m.id)?m.photoKinds:['libraryStyle','angleFront']}}));
 }
 function ModelCard({entry,lang,t,onOpen,onPreview,favorite,onFavorite,showFolder=false}){
  const variants=variantsOf(entry,lang),initial=variants.find(v=>v.id===entry.openId)||variants[0];
@@ -62,7 +63,7 @@ export function PhotoDialog({preview,onClose,onAngle,onOpen,t,lang}){
         {photos.length>1&&<><button className="photo-arrow previous" onClick={()=>move(-1)} title={t.previousPhoto} aria-label={t.previousPhoto}><ChevronLeft size={24}/></button><button className="photo-arrow next" onClick={()=>move(1)} title={t.nextPhoto} aria-label={t.nextPhoto}><ChevronRight size={24}/></button><span className="photo-stage-caption">{angleName(angle,t,m)} <span dir="ltr">{angle+1}/{photos.length}</span></span></>}
       </div>
       <div className="photo-dialog-footer"><AngleStrip model={m} angle={angle} setAngle={onAngle} t={t} lang={lang} large/>{onOpen&&<button className="hero-button" onClick={()=>{onClose();onOpen(m.id,preview.params)}}>{m.type==='ready'?t.viewModel:t.customize}<ArrowUpRight size={18}/></button>}</div>
-      <p className="photo-note">{photos[angle]===m.actionPhoto?t.actionNote:t.modelRenderNote}</p>
+      <p className="photo-note">{photos[angle]===m.actionPhoto&&!isRefreshed(m.actionPhoto)?t.actionNote:t.modelRenderNote}</p>
     </div>
  </dialog>;
 }

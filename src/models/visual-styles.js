@@ -1,3 +1,4 @@
+import {refreshedPhoto} from './refreshed-previews.js';
 // Images represent actual parameter presets, not different camera angles.
 import {nationalAddressPresets,addressPresetValues} from './national-address-presets.js';
 import {egyptPlateColors} from '../lib/egypt-plate.js';
@@ -45,6 +46,7 @@ export const visualStyles={
  logo_cookie:[base('logo_cookie','cutter','قالب قص','Cutter',{tool_mode:'cutter'}),generated('logo_cookie','stamp','ختم','Stamp',{tool_mode:'stamp'})],
  ramadan_lantern:[base('ramadan_lantern','crescent','هلال ونجوم','Crescent & stars',{ornament_style:'crescent'}),generated('ramadan_lantern','arch','نوافذ مقوسة','Arch windows',{ornament_style:'arch'})]
 };
+for(const presets of Object.values(visualStyles))for(const p of presets)p.photo=refreshedPhoto(p.photo);
 export const stylesFor=id=>visualStyles[id]||[];
 const cosmetic=new Set(['base_color','text_color','accent_color','secondary_color','strip_color','width','height','mount_type','show_caption']);
 const calligraphyKeys=new Set(['bilingual','arabic-pair','arabic-only']);
@@ -62,9 +64,11 @@ export function applyCalligraphyPreset(params,preset){
 }
 // Each gallery preset has its own contextual shot; a wall hook is shown
 // attached to its matching panel instead of floating on its own.
-export function actionPhotoForPreset(id,preset){
+function rawActionPhotoForPreset(id,preset){
  const styles=stylesFor(id),index=styles.findIndex(s=>s.key===preset?.key);
  if(id==='calligraphy_name')return preset?.key==='bilingual'||index<0?'actions/'+id+'.webp':'actions/'+id+'--'+preset.key+'.webp';
  if(index<0||id==='wall_grid'||index===0&&!['lab_rose','lab_maze'].includes(id))return 'actions/'+id+'.webp';
  return 'actions/'+id+'--'+preset.key+'.webp';
 }
+
+export const actionPhotoForPreset=(id,preset)=>refreshedPhoto(rawActionPhotoForPreset(id,preset));

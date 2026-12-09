@@ -1,3 +1,4 @@
+import {refreshedPhoto} from './refreshed-previews.js';
 import {librarySections,sectionFor} from './library.js';
 import {labModels} from './lab-meta.js';
 import {studioModels} from './studio-meta.js';
@@ -45,4 +46,6 @@ export const catalog=[
   {"id": "screw_organizer", "group": "organization", "en": "Screw & hardware organizer", "ar": "منظم المسامير والقطع", "descEn": "Custom compartments and identification label", "descAr": "خانات مخصصة للمسامير والقطع مع ملصق تعريف", "original": true},
   {"id": "cookie_tool", "group": "utility", "en": "Custom cutter & stamp", "ar": "قالب قص وختم مخصص", "descEn": "Choice of cutting edge or mirrored text stamp", "descAr": "قالب قص أو ختم نص معكوس للطباعة", "original": true},
 ].map(m=>({...m,group:sectionFor(m.id)?.id||'other',type:'parametric',actionPhoto:m.technicalPreview?null:'actions/'+m.id+'.webp',thumbnail:m.thumbnail||'thumbnails/'+m.id+'.webp',photos:m.photos||['thumbnails/'+m.id+'.webp','thumbnails/'+m.id+'-2.webp','thumbnails/'+m.id+'-3.webp']})).concat(readyModels.map(m=>({...m,group:sectionFor(m.id)?.id||'other',type:'ready'})));
+// Map only refreshed artwork; country plate paths remain untouched.
+for(const m of catalog){m.thumbnail=refreshedPhoto(m.thumbnail);m.photos=m.photos?.map(refreshedPhoto);m.actionPhoto=refreshedPhoto(m.actionPhoto);}
 export const modelGroups=librarySections.map(({id,en,ar})=>({id,en,ar}));

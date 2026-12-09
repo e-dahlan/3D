@@ -8,3 +8,8 @@ for(const prefix of ['','en/'])for(const id of ['',...toolPages.map(t=>t.id)]){c
 for(const model of ['hose_adapter','panel_grommet','hex_bit_rack','spacer_bushing'])await access(root+'/thumbnails/'+model+'.svg');
 const sw=await readFile(root+'/sw.js','utf8');new Function(sw);assert.ok(sw.includes('manifest.webmanifest'));assert.ok(sw.includes('icons/app-512.png'));assert.ok(!sw.includes('await self.skipWaiting()'));
 console.log('PASS production manifest, icon dimensions, bilingual tool pages, sitemap and offline build assets');
+
+import {catalog} from '../src/models/catalog-meta.js';
+import {visualStyles,actionPhotoForPreset} from '../src/models/visual-styles.js';
+import {isRefreshed} from '../src/models/refreshed-previews.js';
+for(const path of new Set([...catalog.flatMap(m=>[m.thumbnail,m.actionPhoto,...(m.photos||[])]),...Object.entries(visualStyles).flatMap(([id,ps])=>ps.flatMap(p=>[p.photo,actionPhotoForPreset(id,p)]))].filter(isRefreshed))){const b=await readFile(root+'/'+path);assert.equal(b.subarray(1,4).toString(),'PNG',path);assert.ok(b.length>1500,path);}
