@@ -115,6 +115,7 @@ export default function Gallery({lang,t,onOpen}){
         </>}
       </section>
     </div>
+    <footer className="site-discovery"><a href={new URL(import.meta.env.BASE_URL+(lang==='en'?'en/':'')+'tools/',location.href).href}>{lang==='ar'?'دليل أدوات الطباعة':'Print tools guide'}</a>{categories.map(s=><a key={s.id} href={new URL(import.meta.env.BASE_URL+(lang==='en'?'en/':'')+'categories/'+s.id+'/',location.href).href}>{s[lang]}</a>)}</footer>
     {preview&&<PhotoDialog preview={preview} onClose={()=>setPreview(null)} onAngle={angle=>setPreview(p=>({...p,angle}))} onOpen={onOpen} t={t} lang={lang}/>}
   </main>;
 }

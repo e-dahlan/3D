@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFile,access} from 'node:fs/promises';
+import {toolPages} from '../src/models/tool-pages.js';
+const root='dist',manifest=JSON.parse(await readFile(root+'/manifest.webmanifest','utf8')),sitemap=await readFile(root+'/sitemap.xml','utf8'),index=await readFile(root+'/index.html','utf8');
+assert.equal(manifest.display,'standalone');assert.match(index,/rel="manifest"/);
+for(const icon of manifest.icons){const b=await readFile(root+'/'+icon.src);assert.equal(b.subarray(1,4).toString(),'PNG');const [x,y]=icon.sizes.split('x').map(Number);assert.equal(b.readUInt32BE(16),x);assert.equal(b.readUInt32BE(20),y);}
+for(const prefix of ['','en/'])for(const id of ['',...toolPages.map(t=>t.id)]){const p=prefix+'tools/'+(id?id+'/':'');const html=await readFile(root+'/'+p+'index.html','utf8');assert.ok(sitemap.includes('https://3d.dahlan.dev/'+p));assert.match(html,/rel="canonical"/);assert.match(html,/hreflang="ar"/);assert.match(html,/hreflang="en"/);if(id)assert.ok(html.includes('?tool='+id+'#/tools'));}
+for(const model of ['hose_adapter','panel_grommet','hex_bit_rack','spacer_bushing'])await access(root+'/thumbnails/'+model+'.svg');
+const sw=await readFile(root+'/sw.js','utf8');assert.ok(sw.includes('manifest.webmanifest'));assert.ok(sw.includes('icons/app-512.png'));assert.ok(!sw.includes('await self.skipWaiting()'));
+console.log('PASS production manifest, icon dimensions, bilingual tool pages, sitemap and offline build assets');

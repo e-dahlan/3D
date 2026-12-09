@@ -13,6 +13,14 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>localStorage.setItem('formforge-lang','en'));
  await page.goto(url+'/#/tools');
+ if(process.env.PHASE_FOUR==='1'){
+  await page.getByRole('button',{name:'Site settings and installation'}).click();
+  await page.getByLabel('Allow anonymous usage counting').check();
+  await page.getByRole('button',{name:'Close',exact:true}).click();
+  const manifest=await page.request.get(url+'/manifest.webmanifest');assert.equal((await manifest.json()).display,'standalone');
+  await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
+  console.log('PASS manifest, service worker registration and opt-in usage setting');
+ }
  const service=page.locator('.workshop-services').getByRole('button',{name:/Mesh operations/});
  await service.click();
  const panel=page.locator('.geometry-tools');
@@ -94,6 +102,14 @@ try{
   await center.getByRole('button',{name:'Use clearance in split tool',exact:true}).click();
   assert.equal(await page.getByLabel('Joint type',{exact:true}).inputValue(),'round');
   console.log('PASS calibration generation, local record and applying clearance');
+ }
+ if(process.env.PHASE_FOUR==='1'){
+  const counts=await page.evaluate(()=>JSON.parse(localStorage.getItem('dahlan-local-usage-v1')||'{}'));
+  assert.ok(counts['tool:geometry']>0);assert.ok(counts['export:3mf']>0);
+  await page.getByRole('button',{name:'Site settings and installation'}).click();await page.getByLabel('Allow anonymous usage counting').uncheck();assert.equal(await page.evaluate(()=>localStorage.getItem('dahlan-local-usage-v1')),null);
+  await page.getByRole('button',{name:'Close',exact:true}).click();
+  await page.goto(url+'/?tool=calibration#/tools');await page.locator('.calibration-center').waitFor();
+  console.log('PASS local counts, opt-out and calibration deep link');
  }
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.kill();}

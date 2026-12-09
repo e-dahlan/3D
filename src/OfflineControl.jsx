@@ -1,7 +1,6 @@
 import React,{useEffect,useState,useRef} from 'react';
 import {DownloadCloud,CheckCircle2,LoaderCircle} from 'lucide-react';
-let registration;
-const getRegistration=()=>registration||(registration=navigator.serviceWorker.register(new URL(import.meta.env.BASE_URL+'sw.js',location.href),{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready));
+import {registerOffline as getRegistration} from './lib/pwa.js';
 export default function OfflineControl({lang}){
  const ar=lang==='ar',[status,setStatus]=useState('checking'),[size,setSize]=useState(0),[percent,setPercent]=useState(0),[error,setError]=useState(false),alive=useRef(false),port=useRef();
  useEffect(()=>{alive.current=true;if(!import.meta.env.PROD||!('serviceWorker' in navigator)){setStatus('unavailable');return()=>{alive.current=false};}

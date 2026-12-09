@@ -17,3 +17,10 @@
   Cache-Control: no-cache, max-age=0, must-revalidate
 /en/*
   Cache-Control: no-cache, max-age=0, must-revalidate
+
+/manifest.webmanifest
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/tools/*
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/api/usage
+  Cache-Control: no-store

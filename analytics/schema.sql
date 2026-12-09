@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS usage_daily (day TEXT NOT NULL, kind TEXT NOT NULL, event_key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day,kind,event_key));

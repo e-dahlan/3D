@@ -1,4 +1,5 @@
-import OfflineControl from './OfflineControl.jsx';
+import SiteSettings from './SiteSettings.jsx';
+import {recordUsage} from './lib/site-usage.js';
 import {bedPreview} from './lib/bed-preview.js';
 import React,{useEffect,useMemo,useRef,useState,useCallback} from 'react';
 import {Box,Boxes,Braces,ChevronDown,ChevronRight,Code2,Download,FileUp,Globe2,Grid2X2,Layers3,Maximize2,RotateCcw,Rotate3D,SlidersHorizontal,Sparkles,Terminal,CheckCircle2,AlertTriangle,LoaderCircle,Square,Type,X,Eye,EyeOff,Lock,PackageOpen,Settings2,PanelTop,Printer,ArrowLeft,Ruler,Camera} from 'lucide-react';
@@ -86,7 +87,7 @@ function Control({p,value,change,t,lang,model}){
 export default function App({initialProjectsOpen=false}={}){
   const [projectsOpen,setProjectsOpen]=useState(initialProjectsOpen),[workshopVersion,setWorkshopVersion]=useState(0),[restoredSplit,setRestoredSplit]=useState(null),[studioSession,setStudioSession]=useState(0);
   const [studioPhoto,setStudioPhoto]=useState(null),[sideTab,setSideTab]=useState('customize'),[workshopSeed,setWorkshopSeed]=useState(null);
-  const [lang,setLang]=useState(()=>localStorage.getItem('formforge-lang')==='ar'?'ar':'en');
+  const [lang,setLang]=useState(()=>{try{return localStorage.getItem('formforge-lang')==='ar'?'ar':'en'}catch{return 'en'}});
   const t=dict[lang];
   const [page,setPage]=useState(()=>modelFromHash()?'studio':outsidePage());
   const [model,setModel]=useState(()=>modelFromHash()||'keychain'),[source,setSource]=useState(()=>samples[modelFromHash()||'keychain']||''),[params,setParams]=useState(initialParams);
@@ -215,7 +216,7 @@ export default function App({initialProjectsOpen=false}={}){
       if(multi){const file=await exportThreeMF({model,params,meshes:exact,colors:colorMap,bed,name:selected.en,partLabel,printMode:effectivePrintMode,groups:printPlan});if(key!==latest.current)throw new Error('cancelled');download(file,base+(effectivePrintMode==='separate'?'-by-color':'')+'.3mf','model/3mf');}
       else if(LAB_MECHANICAL.has(model)){download(stlFromPrintPlan(printPlan,bed),base+'.stl','model/stl');}
       else{const unified=parts.length?await run(exportJob,['unified'],setProgress):exact;if(key!==latest.current)throw new Error('cancelled');const file=model==='calligraphy_name'&&params.display_mode==='stand'?stlFromPrintPlan(makePrintPlan(model,params,unified,{mode:'ams',bed}),bed):binarySTL(unified[0].buffer,model==='lab_map'?mapExportCredits(params):'').buffer;download(file,base+'.stl','model/stl');}
-      toastMessage(t.success);
+      recordUsage('export',multi?'3mf':'stl');toastMessage(t.success);
     }catch(e){if(e.message!=='cancelled'){setErr(e.message);toastMessage(t.failed);setShowLog(true);}}
     finally{setBusy(false);}
   }
@@ -306,9 +307,9 @@ export default function App({initialProjectsOpen=false}={}){
       <button className="nav-button projects-nav" onClick={()=>setProjectsOpen(true)} aria-label={projectText(lang).projects}><PackageOpen size={18}/><span>{projectText(lang).projects}</span></button>
       <div className="grow"/>
       {page==='studio'&&<div className={'status '+displayStatus}>{statusIcon}<span>{statusLabel}</span></div>}
-      <button className="language" onClick={()=>{setLang(l=>l==='en'?'ar':'en');setToast('');}}><Globe2 size={18}/><span>{t.lang}</span></button>
+      <SiteSettings lang={lang}/><button className="language" onClick={()=>{setLang(l=>l==='en'?'ar':'en');setToast('');}}><Globe2 size={18}/><span>{t.lang}</span></button>
     </header>
-    {page==='gallery'?<><Gallery lang={lang} t={t} onOpen={openModel}/><OfflineControl lang={lang}/></>:page==='tools'?<React.Suspense fallback={<main className="route-loader"><LoaderCircle className="spin" size={28}/>{lang==='ar'?'جاري تحميل أدوات الطباعة…':'Loading print tools…'}</main>}><ModelWorkshop key={workshopVersion} onProjects={()=>setProjectsOpen(true)} lang={lang} printer={printer} setPrinter={setPrinter} customBed={customBed} setCustomBed={setCustomBed} seed={workshopSeed}/></React.Suspense>:<main className="workspace">
+    {page==='gallery'?<><Gallery lang={lang} t={t} onOpen={openModel}/></>:page==='tools'?<React.Suspense fallback={<main className="route-loader"><LoaderCircle className="spin" size={28}/>{lang==='ar'?'جاري تحميل أدوات الطباعة…':'Loading print tools…'}</main>}><ModelWorkshop key={workshopVersion} onProjects={()=>setProjectsOpen(true)} lang={lang} printer={printer} setPrinter={setPrinter} customBed={customBed} setCustomBed={setCustomBed} seed={workshopSeed}/></React.Suspense>:<main className="workspace">
       <section className="left-panel">
         <div className="workspace-intro">
           <div className="intro-title">

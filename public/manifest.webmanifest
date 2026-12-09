@@ -1,0 +1,41 @@
+{
+  "id": "./",
+  "name": "DAHLAN 3D",
+  "short_name": "DAHLAN 3D",
+  "description": "Arabic and English 3D model library and print preparation tools",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1115",
+  "theme_color": "#0f1115",
+  "icons": [
+    {
+      "src": "icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "3D Print Tools",
+      "url": "./#/tools"
+    },
+    {
+      "name": "Printer calibration",
+      "url": "./?tool=calibration#/tools"
+    }
+  ]
+}
