@@ -31,6 +31,33 @@ try{
  await page.getByText(/2 \/ 2 · .+ mm/).waitFor();
  await measurement.selectOption('off');
  console.log('PASS WebGL surface point measurement');
+ if(process.env.PHASE_TWO==='1'){
+  const paint=page.getByLabel('Surface painting',{exact:true});
+  await paint.selectOption('plane');
+  await canvas.click({position:{x:b.width/2,y:b.height/2}});
+  await page.getByRole('button',{name:'Clear colors',exact:true}).waitFor();
+  await paint.selectOption('off');
+  const exportButton=page.locator('.workshop-export').getByRole('button',{name:/3MF/i}).first();
+  const downloaded=page.waitForEvent('download');await exportButton.click();const dl=await downloaded;
+  const path=await dl.path();const {readFile}=await import('node:fs/promises'),JSZip=(await import('jszip')).default;
+  const zip=await JSZip.loadAsync(await readFile(path)),xml=await zip.file('3D/3dmodel.model').async('string');
+  assert.match(xml,/#EC743BFF/i);assert.match(xml,/<triangle[^>]+pid="1" p1="/);
+  await page.locator('input[type=file][accept*=".stl"]').first().setInputFiles({name:'painted.3mf',mimeType:'model/3mf',buffer:await readFile(path)});
+  await page.getByRole('button',{name:'Clear colors',exact:true}).waitFor();
+  console.log('PASS paint, 3MF export and 3MF reimport');
+  await choose('SVG to 3D');
+  await panel.locator('input[type=file][accept*=".svg"]').setInputFiles({name:'test.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20"/></svg>')});
+  await apply();await status('Design generated successfully');
+  await page.locator('.workshop-dimensions').getByText('100 mm',{exact:true}).waitFor();
+  console.log('PASS SVG extrusion');
+  await choose('Image relief');await panel.getByRole('button',{name:'Use sample image'}).click();await apply();await status('Design generated successfully');
+  console.log('PASS image relief');
+  await choose('Smart box');await apply();await status('Design generated successfully');
+  console.log('PASS smart box');
+  await choose('Mounting bracket');await apply();await status('Design generated successfully');
+  console.log('PASS mounting bracket');
+  await choose('Model editor');await apply();await status('Design generated');
+ }
  await choose('Boolean operations');
  await panel.getByRole('button',{name:'Use second sample'}).click();
  await panel.getByLabel('Operation',{exact:true}).selectOption('difference');

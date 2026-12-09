@@ -259,7 +259,8 @@ export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,2
  if(!groups.length)throw Error('No model to export');
  if(groups.length>36)throw Error('More than 36 physical pieces; split the project before exporting.');
  if(!bed.every(n=>Number.isFinite(n)&&n>0))throw Error('Invalid build plate');
- const colorSet=new Set(groups.flat().map(m=>rgba(colors[m.part])));
+ const defaultFor=m=>{if(m.faceColors instanceof ArrayBuffer&&m.faceColors.byteLength===countFaces(m.buffer)*4){const a=new Uint32Array(m.faceColors);if(a.length&&a.every(v=>v===a[0]&&v<=0xffffff))return '#'+a[0].toString(16).padStart(6,'0').toUpperCase();}return rgba(colors[m.part]);};
+ const colorSet=new Set(groups.flat().map(defaultFor));
  for(const m of groups.flat())if(m.faceColors instanceof ArrayBuffer){
   if(m.faceColors.byteLength!==countFaces(m.buffer)*4)throw Error('Invalid face colors');
   for(const v of new Uint32Array(m.faceColors))if(v<=0xffffff)colorSet.add('#'+v.toString(16).padStart(6,'0').toUpperCase());
@@ -272,7 +273,7 @@ export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,2
  const columns=Math.ceil(Math.sqrt(groups.length));
  groups.forEach((group,index)=>{
   const parts=group.map(({part,partName,buffer,faceColors,componentIndex,componentCount})=>{
-   const mesh=indexedMesh(buffer),fallback=rgba(colors[part]),properties=faceColors?mesh.faceIndices.map(i=>palette.indexOf(rgba(colorAt(faceColors,i,fallback)))):null;
+   const mesh=indexedMesh(buffer),fallback=defaultFor({part,buffer,faceColors}),properties=faceColors?mesh.faceIndices.map(i=>palette.indexOf(rgba(colorAt(faceColors,i,fallback)))):null;
    return {id:id++,part,name:partName||partLabel(part)+(componentCount>1?' '+(componentIndex+1)+'/'+componentCount:''),mesh,properties,filament:palette.indexOf(fallback)+1};
   });
   const objectId=id++,objectName=groups.length===1?name:name+' - '+(printMode==='separate'?'Filament '+parts[0].filament:parts[0].name);

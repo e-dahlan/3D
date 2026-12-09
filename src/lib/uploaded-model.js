@@ -7,6 +7,7 @@ import {STLExporter} from 'three/addons/exporters/STLExporter.js';
 import {ThreeMFLoader} from 'three/addons/loaders/3MFLoader.js';
 import JSZip from 'jszip';
 import {bounds} from './three-mf.js';
+import {readCore3MF} from './core-3mf.js';
 import {UNPAINTED,MAX_PAINT_TRIANGLES} from './face-colors.js';
 
 export const MAX_FILE_BYTES=100*1024*1024;
@@ -76,11 +77,13 @@ export async function importModelDetails(file){
  else if(ext==='3mf'){
   const zip=await JSZip.loadAsync(data);
   const model=zip.file('3D/3dmodel.model')||Object.values(zip.files).find(f=>/\.model$/i.test(f.name));
+  if(model?._data?.uncompressedSize>100*1024*1024)fail('size','3MF XML exceeds 100 MB');
   const xml=model&&await model.async('string');
   if(!xml)fail('invalid','3MF model not found');
   const u=xml.match(/<model\b[^>]*\bunit=['"]([^'"]+)['"]/i)?.[1]||'millimeter';
   unit=({micron:.001,millimeter:1,centimeter:10,inch:25.4,foot:304.8,meter:1000})[u];
   if(!unit)fail('invalid','Unknown model units');
+  const preserved=readCore3MF(xml,unit,normalizeTriangles);if(preserved)return preserved;
   root=new ThreeMFLoader().parse(data);
  }else fail('type','Choose an STL, OBJ or 3MF file');
  try{
@@ -106,7 +109,7 @@ export async function importModelDetails(file){
     if(!ranges.length||ranges.at(-1).source!==cursor)ranges.push({source:cursor,name:source.name,start:kept,count:0});
     ranges.at(-1).count++;keepCount++;
    });
-   return {...result,format:ext,faceColors:hasColor?palette.slice(0,keepCount).buffer:undefined,partRanges:ranges.length<=200?ranges.map(({source,...r})=>r):undefined,colorImportLimited:ranges.length>200};
+   return {...result,format:ext,faceColors:hasColor?palette.slice(0,keepCount).buffer:undefined,partRanges:ranges.length<=200?ranges.map(({source,...r})=>r):undefined,colorImportLimited:true};
   }
   const exported=new STLExporter().parse(root,{binary:true});
   return {...parseSTL(exported.buffer),format:ext,...(ext==='3mf'?{colorImportLimited:true}:{})};

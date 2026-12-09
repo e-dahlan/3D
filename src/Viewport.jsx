@@ -102,7 +102,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       s.lastSize=size;
     }
   },[model,modelId,params,exact,exploded,plates]); // material changes use the lightweight effect below
-  useEffect(()=>{const s=state.current;if(!s)return;s.group.children.forEach(m=>{m.visible=visibility[m.name]!==false;m.material.wireframe=wire;if(!m.material.map&&colors[m.name])m.material.color.set(colors[m.name]);});s.controls.autoRotate=rotate;},[colors,wire,rotate,model,params,exact,visibility]);
+  useEffect(()=>{const s=state.current;if(!s)return;s.group.children.forEach(m=>{m.visible=visibility[m.name]!==false;m.material.wireframe=wire;if(!m.material.map&&colors[m.name]&&!m.material.vertexColors)m.material.color.set(colors[m.name]);});s.controls.autoRotate=rotate;},[colors,wire,rotate,model,params,exact,visibility]);
   useEffect(()=>{
     const s=state.current;if(!s)return;const g=s.dimensionGroup;
     g.children.slice().forEach(m=>{g.remove(m);dispose(m);});
