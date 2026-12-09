@@ -225,7 +225,8 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
  if(!glyphs.length||!core.length)return smartNameFit(core,glyphs,{margin});
  const box=bounds(core.flatMap(c=>c.points)),nb=bounds(glyphs.flatMap(g=>g.points));
  const origin=[(nb[0]+nb[2])/2,(nb[1]+nb[3])/2],mid=[(box[0]+box[2])/2,(box[1]+box[3])/2];
- const target=[mid[0]*.78+origin[0]*.22,mid[1]*.78+origin[1]*.22];
+ const width=box[2]-box[0],height=box[3]-box[1];
+ const target=[box[0]+width*.48,box[1]+height*.57];
  const allEdges=core.flatMap(c=>c.edges),clear=p=>core.some(c=>contains(p,c))&&allEdges.every(([a,b])=>sq(p,projection(p,a,b))>=margin*margin);
  const exact=g=>{
   if(!g.points.every(clear))return false;
@@ -240,8 +241,11 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
  };
  const step=Math.max(.32,Math.max(box[2]-box[0],box[3]-box[1])/110),nx=Math.ceil((box[2]-box[0])/step)+1,ny=Math.ceil((box[3]-box[1])/step)+1;
  const grid=new Uint8Array(nx*ny);
- for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)grid[y*nx+x]=clear([box[0]+x*step,box[1]+y*step])?1:0;
- const approx=p=>{const x=Math.round((p[0]-box[0])/step),y=Math.round((p[1]-box[1])/step);return x>=0&&x<nx&&y>=0&&y<ny&&grid[y*nx+x];};
+ for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)grid[y*nx+x]=core.some(c=>contains([box[0]+x*step,box[1]+y*step],c))?1:0;
+ const approx=p=>{const x=Math.round((p[0]-box[0])/step),y=Math.round((p[1]-box[1])/step);if(x<0||x>=nx||y<0||y>=ny)return false;
+  // Do not reject exact positions just because a rounded raster sample crosses an edge.
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(x+dx>=0&&x+dx<nx&&y+dy>=0&&y+dy<ny&&grid[(y+dy)*nx+x+dx])return true;
+  return false;};
  const candidates=[origin,target];
  // A word's center may itself be in a counter/space between strokes.
  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)candidates.push([box[0]+x*step,box[1]+y*step]);
@@ -249,14 +253,17 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
  const span=Math.max(box[2]-box[0],box[3]-box[1],1),{groups,body}=movableMarks(glyphs);
  const editable=groups.length>0&&glyphs.every(g=>contourPolygon(g));
  const rigidIds=glyphs.map((_,i)=>i),bodyIds=editable?body:rigidIds;
- const angles=[requestedTilt,0,5,-5,10,-10,15,-15,22,-22,30,-30].filter((v,i,a)=>a.indexOf(v)===i);
- const variants=angles.map(angle=>{
+ const angles=[requestedTilt,12,18,6,0,-6,-12,-18,24,-24,30,-30,36,-36,42,-42].filter((v,i,a)=>a.indexOf(v)===i);
+ const variants=angles.flatMap(angle=>[1,.90,.82].map(ratio=>{
   const delta=angle-requestedTilt,rad=delta*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
   const rot=p=>[cos*p[0]-sin*p[1],sin*p[0]+cos*p[1]];
-  const local=glyphs.map(g=>transformShape(g,p=>rot([p[0]-origin[0],p[1]-origin[1]])));
+  // A modest vertical optical compression is a fallback, never clipping or reordering glyphs.
+  const linear=p=>rot([p[0],p[1]*ratio]);
+  const local=glyphs.map(g=>transformShape(g,p=>linear([p[0]-origin[0],p[1]-origin[1]])));
+  const localBox=bounds(local.flatMap(g=>g.points));
   const sampled=bodyIds.flatMap(i=>{const a=local[i].points;return a.filter((_,j)=>j%Math.max(1,Math.floor(a.length/14))===0);});
-  return {angle,delta,rot,local,sampled};
- });
+  return {angle,delta,ratio,rot,linear,local,localBox,sampled};
+ }));
  // Keep recognizable glyph spacing. Move detached marks as groups (e.g. the
  // two dots of ya), on the same side of their original parent, by small amounts.
  function tryMarks(moved,variant,scale){
@@ -286,35 +293,46 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
   return {shifts,moved,penalty};
  }
  function search(scale){
-  let best=null;
+  let best=null,central=null;
   for(const variant of variants){
-   const anglePenalty=Math.abs(variant.angle)*.0015+Math.abs(variant.delta)*.0006;
+   const anglePenalty=Math.max(0,Math.abs(variant.angle)-20)*.0015+(1-variant.ratio)*.25;
+   const b=variant.localBox;
+   if((b[2]-b[0])*scale>width-2*margin||(b[3]-b[1])*scale>height-2*margin)continue;
    for(const center of candidates){
-    const centerPenalty=Math.sqrt(sq(center,target))/span*.30,baseScore=centerPenalty+anglePenalty;
-    if(best&&baseScore>best.score)break;
+    const vertical=(center[1]-box[1])/height,horizontal=(center[0]-box[0])/width;
+    const isCentral=vertical>=.24&&vertical<=.76;
+    const centerPenalty=Math.abs(vertical-.57)*.80+Math.abs(horizontal-.48)*.18;
+    const edgePenalty=(vertical<.18||vertical>.82?.12:0);
+    const baseScore=centerPenalty+edgePenalty+anglePenalty;
+    if(best&&baseScore>best.score&&(!isCentral||central&&baseScore>central.score))continue;
+    if(center[0]+b[0]*scale<box[0]-step||center[0]+b[2]*scale>box[2]+step||center[1]+b[1]*scale<box[1]-step||center[1]+b[3]*scale>box[3]+step)continue;
     const move=p=>[center[0]+p[0]*scale,center[1]+p[1]*scale];
     if(!variant.sampled.every(p=>approx(move(p))))continue;
     const moved=variant.local.map(g=>transformShape(g,move));
     if(!bodyIds.every(i=>exact(moved[i])))continue;
     const adjusted=tryMarks(moved,variant,scale);if(!adjusted)continue;
     const score=baseScore+adjusted.penalty*.018;
-    if(best&&score>=best.score)continue;
-    const originalRot=variant.rot(origin),shift=[center[0]-originalRot[0]*scale,center[1]-originalRot[1]*scale];
-    best={score,shift,scale,angle:variant.delta,actualAngle:variant.angle,markShifts:adjusted.shifts,center,links:''};
+    const originalRot=variant.linear(origin),shift=[center[0]-originalRot[0]*scale,center[1]-originalRot[1]*scale];
+    const actualBox=bounds(adjusted.moved.flatMap(g=>g.points)),wordWidth=actualBox[2]-actualBox[0],wordHeight=actualBox[3]-actualBox[1];
+    const candidate={score,shift,scale,ratio:variant.ratio,angle:variant.delta,actualAngle:variant.angle,markShifts:adjusted.shifts,center,wordWidth,wordHeight,links:''};
+    const quality=scale*Math.sqrt(variant.ratio)-score*.60;
+    candidate.quality=quality;
+    if(!best||quality>best.quality)best=candidate;
+    if(isCentral&&(!central||quality>central.quality))central=candidate;
    }
   }
-  return best;
+  return {best,central};
  }
- // Size takes priority, but a centrally composed word can win over a marginally
- // larger one pushed into a corner. Never clip text or add a backing shape.
- let best=null,largest=0;
- for(let scale=1;scale>=.04;scale*=.91){
-  if(largest&&scale<largest*.85)break;
-  const candidate=search(scale);if(!candidate)continue;
-  if(!largest)largest=scale;
-  const quality=scale-candidate.score*.48;
-  if(!best||quality>best.quality)best={...candidate,quality};
+ // Explore larger sizes first, then moderate reductions. Prefer an upper-middle
+ // composition when it retains at least 82% of the best readable scale.
+ let best=null,central=null,largest=0;
+ for(let scale=1.30;scale>=.04;scale*=.91){
+  if(largest&&scale<largest*.70)break;
+  const found=search(scale);
+  if(found.best){if(!largest)largest=scale;if(!best||found.best.quality>best.quality)best=found.best;}
+  if(found.central&&(!central||found.central.quality>central.quality))central=found.central;
  }
+ if(central&&best&&central.scale*Math.sqrt(central.ratio)>=best.scale*Math.sqrt(best.ratio)*.82)best=central;
  if(!best){
   const old=smartNameFit(core,glyphs,{margin});return {...old,angle:0};
  }
@@ -325,7 +343,7 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
   const rad=best.angle*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
   best.geometry=glyphs.map((g,i)=>{
    const poly=contourPolygon(g),off=best.markShifts[i];
-   const points=poly.points.map(([x,y])=>[(cos*x-sin*y)*best.scale+best.shift[0]+off[0],(sin*x+cos*y)*best.scale+best.shift[1]+off[1]]);
+   const points=poly.points.map(([x,y])=>[(cos*x-sin*y*best.ratio)*best.scale+best.shift[0]+off[0],(sin*x+cos*y*best.ratio)*best.scale+best.shift[1]+off[1]]);
    return 'polygon(points=['+points.map(point).join(',')+'],paths='+JSON.stringify(poly.paths)+');';
   }).join('\n');
  }

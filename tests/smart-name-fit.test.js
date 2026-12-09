@@ -26,7 +26,7 @@ test('adaptive layout uses the middle crossbar of an E, rather than shrinking th
  assert.ok(r.scale>=.9,'large readable word');assert.ok(r.center[1]>13&&r.center[1]<28,'middle bar');assert.equal(r.links,'');
  const angle=r.angle*Math.PI/180;
  for(const [i,g] of glyphs.entries())for(const [x,y] of g.points){
-  const off=r.markShifts?.[i]||[0,0],p=[(Math.cos(angle)*x-Math.sin(angle)*y)*r.scale+r.shift[0]+off[0],(Math.sin(angle)*x+Math.cos(angle)*y)*r.scale+r.shift[1]+off[1]];
+  const off=r.markShifts?.[i]||[0,0],p=[(Math.cos(angle)*x-Math.sin(angle)*y*(r.ratio??1))*r.scale+r.shift[0]+off[0],(Math.sin(angle)*x+Math.cos(angle)*y*(r.ratio??1))*r.scale+r.shift[1]+off[1]];
   assert.ok(contains(p,E),'supported '+i);
  }
 });

@@ -96,7 +96,7 @@ effective_protrusion = (name_style == "Flush_Inlay") ? 0.0 : name_protrusion;
 // Smart auto-fit scaling so long Arabic names stay anchored
 max_allowed_span = (frame_style == "None") ? initial_size * 0.62 : initial_size * 0.85 * frame_fit_scale;
 est_name_span = max(1, len(arabic_name)) * name_size * 0.43;
-fit_scale = (auto_fit_name_width && est_name_span > max_allowed_span) ? (max_allowed_span / est_name_span) : 1.0;
+fit_scale = (!smart_name_position && auto_fit_name_width && est_name_span > max_allowed_span) ? (max_allowed_span / est_name_span) : 1.0;
 final_name_size = name_size * fit_scale;
 
 // Exact typographic reference metrics (baseline at Y = 0)
@@ -265,6 +265,7 @@ module arabic_name_2d() {
 name_shift = [0,0]; // D3_DIRECT_NAME_SHIFT
 name_layout_scale = 1; // D3_NAME_LAYOUT_SCALE
 name_layout_angle = 0; // D3_NAME_LAYOUT_ANGLE
+name_layout_ratio = 1; // D3_NAME_LAYOUT_RATIO
 module direct_name_links_2d() {
     // D3_DIRECT_NAME_LINKS
 }

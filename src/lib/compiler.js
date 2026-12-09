@@ -144,7 +144,8 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     source=source.replace(/name_shift\s*=\s*\[0,0\];\s*\/\/ D3_DIRECT_NAME_SHIFT/,'name_shift='+JSON.stringify(layout.shift)+';')
       .replace(/name_layout_scale\s*=\s*1;\s*\/\/ D3_NAME_LAYOUT_SCALE/,'name_layout_scale='+(layout.scale??1)+';')
       .replace(/name_layout_angle\s*=\s*0;\s*\/\/ D3_NAME_LAYOUT_ANGLE/,'name_layout_angle='+(layout.angle??0)+';')
-      .replace('// D3_SMART_NAME_GEOMETRY',()=>layout.geometry||'translate(name_shift) rotate(name_layout_angle) scale([name_layout_scale,name_layout_scale]) arabic_name_2d();')
+      .replace(/name_layout_ratio\s*=\s*1;\s*\/\/ D3_NAME_LAYOUT_RATIO/,'name_layout_ratio='+(layout.ratio??1)+';')
+      .replace('// D3_SMART_NAME_GEOMETRY',()=>layout.geometry||'translate(name_shift) rotate(name_layout_angle) scale([name_layout_scale,name_layout_scale*name_layout_ratio]) arabic_name_2d();')
       .replace('// D3_DIRECT_NAME_LINKS',()=>layout.links)
       .replace(directScene,'');
   }

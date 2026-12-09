@@ -159,5 +159,10 @@ test('actual E and إدريس using bundled fonts have supported name contours a
  assert.ok(name.every(g=>g.points.every(v=>core.some(c=>contains(v,c)))),'every real glyph contour including dots must lie over the supporting initial');
  assert.deepEqual(topology(full),{components:1,nonManifold:0});
  const bounds=gs=>gs.flatMap(g=>g.points).reduce((b,v)=>[Math.min(b[0],v[0]),Math.min(b[1],v[1]),Math.max(b[2],v[0]),Math.max(b[3],v[1])],[Infinity,Infinity,-Infinity,-Infinity]);
- t.diagnostic('E bounds '+JSON.stringify(bounds(core))+'; Idris bounds '+JSON.stringify(bounds(name)));
+ const letterBox=bounds(core),nameBox=bounds(name),relativeY=((nameBox[1]+nameBox[3])/2-letterBox[1])/(letterBox[3]-letterBox[1]);
+ const nameWidth=nameBox[2]-nameBox[0];
+ t.diagnostic('E bounds '+JSON.stringify(letterBox)+'; Idris bounds '+JSON.stringify(nameBox)+'; width '+nameWidth.toFixed(2)+'; relative Y '+relativeY.toFixed(3));
+ // Keep the actual name at least as legible as the former 30.35 mm corner placement,
+ // or accept a modest width tradeoff only for a truly central composition.
+ assert.ok(nameWidth>=30.3||(relativeY>=.24&&relativeY<=.76&&nameWidth>=25),'readable placement, not arbitrary tiny corner text');
 });
