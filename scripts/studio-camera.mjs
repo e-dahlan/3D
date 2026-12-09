@@ -6,11 +6,11 @@ export function studioCamera(id,params={},angle=0){
  const i=((angle%4)+4)%4;
  let front,up,side,elev;
  if(id==='calligraphy_name'&&params.display_mode!=='flat'){
-  front=[0,-1,0];up=[0,0,1];side=[.16,0,-.34,.32];elev=[.16,0,.23,.22];
+  front=[0,-1,0];up=[0,0,1];side=[.22,0,-.34,.32];elev=[.26,0,.23,.22];
  }else if(id==='desk_sign'){
   front=[0,1,0];up=[0,0,1];side=[.18,0,-.35,.31];elev=[.30,.12,.35,.32];
  }else if(flatFaces.has(id)||id==='calligraphy_name'){
-  front=[0,0,1];up=[0,1,0];side=[.16,0,-.31,.30];elev=[.18,0,.24,.22];
+  front=[0,0,1];up=[0,1,0];side=[.26,0,-.31,.30];elev=[.30,0,.24,.22];
  }else{
   front=[0,-1,0];up=[0,0,1];side=[.48,0,-.54,.59];elev=[.82,.18,.91,.72];
  }

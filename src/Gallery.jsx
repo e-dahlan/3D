@@ -4,7 +4,7 @@ import {Box,Search,ArrowUpRight,ChevronRight,ChevronLeft,Expand,Images,X,Heart,A
 import {catalog} from './models/catalog-meta.js';
 import {buildLibrary,librarySections,resolveLibrarySection,filterLibrary,libraryId,variantLabel,sectionFor,normalizeFavorites,displayTitle} from './models/library.js';
 import {stylesFor,actionPhotoForPreset} from './models/visual-styles.js';
-const url=path=>{const u=new URL(import.meta.env.BASE_URL+path,location.href);if(isRefreshed(path))u.searchParams.set('v','studio-20261209-2');else if(path.startsWith('actions/'))u.searchParams.set('v','20261207-photo3');return u.href;};
+const url=path=>{const u=new URL(import.meta.env.BASE_URL+path,location.href);if(isRefreshed(path))u.searchParams.set('v','studio-20261209-3');else if(path.startsWith('actions/'))u.searchParams.set('v','20261207-photo3');return u.href;};
 export const photosOf=m=>[...new Set([...(m.photos?.length?m.photos:m.thumbnail?[m.thumbnail]:[]),...(m.actionPhoto?[m.actionPhoto]:[])])];
 const angleName=(i,t,m)=>photosOf(m)[i]===m.actionPhoto?(isRefreshed(m.actionPhoto)?t.angleAlternate:t.actionImage):t[m?.photoKinds?.[i]]||[t.anglePerspective,t.angleFront,t.angleAlternate][i]||t.photo+' '+(i+1);
 const titleOf=(m,lang)=>displayTitle(m,lang);
