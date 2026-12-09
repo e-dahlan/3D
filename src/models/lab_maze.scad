@@ -1,6 +1,6 @@
 // D3_NATIVE_MODEL — maze sleeve with inward follower. Fit must be tested before use.
 /* [Text] */
-label="دحلان";
+label="عمر";
 font_name="Cairo:style=Bold"; // ["Cairo:style=Bold","Tajawal","Noto Kufi Arabic:style=Bold"]
 /* [Dimensions] */
 compartment_diameter=32; // [25:1:45]

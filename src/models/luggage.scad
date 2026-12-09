@@ -1,6 +1,6 @@
-// DAHLAN Originals · luggage · millimeters
+// MeshMakery Originals · luggage · millimeters
 /* [Text] */
-main_name="DAHLAN";
+main_name="OMAR";
 sub_text="050 000 0000";
 font_name="Cairo"; // ["Cairo","Amiri","Tajawal","Liberation Sans"]
 /* [Dimensions] */

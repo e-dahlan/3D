@@ -1,6 +1,6 @@
 // D3_NATIVE_MODEL — rotating word lock; decorative puzzle, not security rated.
 /* [Text] */
-secret_word="دحلان";
+secret_word="نجمة";
 font_name="Cairo:style=Bold"; // ["Cairo:style=Bold","Noto Kufi Arabic:style=Bold","Liberation Sans:style=Bold"]
 /* [Dimensions] */
 compartment_diameter=24; // [18:1:34]

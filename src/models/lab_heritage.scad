@@ -1,6 +1,6 @@
 // D3_NATIVE_MODEL — original architecture-inspired relief, not a historic building replica.
 /* [Text] */
-label="دار دحلان";
+label="دار السلام";
 house_number="2030";
 font_name="Cairo:style=Bold"; // ["Cairo:style=Bold","Aref Ruqaa:style=Bold","Amiri:style=Bold"]
 /* [Dimensions] */

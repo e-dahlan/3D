@@ -1,6 +1,6 @@
 // D3_NATIVE_MODEL — modular relationship tree, reusable plaques and branch connectors.
 /* [Text] */
-family_members="دحلان\nأحمد | دحلان\nمحمد | دحلان\nسارة | أحمد\nعمر | أحمد\nليان | محمد";
+family_members="يوسف\nأحمد | يوسف\nمحمد | يوسف\nسارة | أحمد\nعمر | أحمد\nليان | محمد";
 font_name="Cairo:style=Bold"; // ["Cairo:style=Bold","Tajawal","Noto Kufi Arabic:style=Bold"]
 /* [Dimensions] */
 tile_width=50; // [35:1:72]
@@ -14,7 +14,7 @@ branches_color="#876443";
 plaques_color="#DDD3B9";
 /* [Hidden] */
 export_part="all"; // ["all","branches","plaques"]
-/* D3_LAB_DATA_BEGIN */ nodes=[["دحلان",0,0,-1],["أحمد",0,1,0]]; /* D3_LAB_DATA_END */
+/* D3_LAB_DATA_BEGIN */ nodes=[["يوسف",0,0,-1],["أحمد",0,1,0]]; /* D3_LAB_DATA_END */
 $fn=36; branch_z=2.4; plate_z=branch_z+.15; t=5.2; socket_r=2.5;
 pitch_x=tile_width+10; pitch_y=tile_height+branch_gap;
 function pos(i)=[nodes[i][1]*pitch_x,-nodes[i][2]*pitch_y];

@@ -1,6 +1,6 @@
 // D3_NATIVE_MODEL — kinetic name tiles, drawn with geometric primitives.
 /* [Text] */
-label="DAHLAN";
+label="KIMO";
 font_name="Montserrat:style=Bold"; // ["Montserrat:style=Bold","Liberation Sans:style=Bold","Bangers","Cairo:style=Bold"]
 arabic_font="Cairo:style=Bold"; // ["Cairo:style=Bold","Noto Kufi Arabic:style=Bold","Amiri:style=Bold"]
 /* [Dimensions] */

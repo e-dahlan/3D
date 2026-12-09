@@ -1,6 +1,6 @@
 // D3_NATIVE_MODEL — flat projection mask and adjustable-distance light support.
 /* [Text] */
-label="دحلان";
+label="نور";
 font_name="Noto Kufi Arabic:style=Bold"; // ["Noto Kufi Arabic:style=Bold","Cairo:style=Bold","Aref Ruqaa:style=Bold"]
 /* [Dimensions] */
 width=100; // [65:1:150]

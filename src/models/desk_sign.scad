@@ -1,7 +1,7 @@
-// DAHLAN Originals · desk_sign · millimeters
+// MeshMakery Originals · desk_sign · millimeters
 /* [Text] */
-main_name="دحلان";
-sub_text="DAHLAN 3D";
+main_name="أحمد";
+sub_text="MeshMakery";
 font_name="Cairo"; // ["Cairo","Amiri","Tajawal","Liberation Sans"]
 main_font_size=22; // [8:1:34]
 sub_font_size=10; // [4:1:18]

@@ -1,6 +1,6 @@
-// DAHLAN Originals · lightbox · mm
+// MeshMakery Originals · lightbox · mm
 /* [Text] */
-label="دحلان";
+label="ليان";
 font_name="Cairo"; // ["Cairo","Amiri","Tajawal","Aref Ruqaa","Liberation Sans"]
 /* [Dimensions] */
 width=146; // [70:2:230]

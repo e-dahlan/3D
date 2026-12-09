@@ -1,15 +1,15 @@
 // ============================================================================
 // Masterpiece English Initial + Arabic Name 3D Monogram Generator
 // مولّد المونوجرام الاحترافي: حرف إنجليزي كبير + اسم عربي صافي + إطارات معمارية
-// Default: Letter "D" + Name "دحلان" (Cairo)
+// Default: Letter "K" + Name "كيمو" (Cairo)
 // ============================================================================
 
 /* [1. Text & Calligraphy - إعدادات النص والخطوط] */
 // Giant English Initial Letter (A-Z) | الحرف الإنجليزي الكبير في الخلفية
-initial_letter = "D";
+initial_letter = "K";
 
 // Full Arabic Name in Foreground | الاسم العربي الكامل في المقدمة
-arabic_name = "دحلان";
+arabic_name = "كيمو";
 
 // English Initial Font | نوع خط الحرف الإنجليزي الكبير
 initial_font = "Georgia"; // [Georgia:Georgia (Elegant Serif), Times New Roman:Times New Roman (Classic Serif), Liberation Serif:Liberation Serif (Cloud Serif), DejaVu Serif:DejaVu Serif (Cloud Bold Serif), Arial:Arial (Modern Bold), Liberation Sans:Liberation Sans (Cloud Sans)]

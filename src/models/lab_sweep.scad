@@ -1,7 +1,7 @@
 // D3_NATIVE_MODEL — circular-arc relief, generated from a radial text profile.
 /* [Text] */
 label="STUDIO";
-caption="DAHLAN";
+caption="CREATE";
 third_text="";
 underside_text="";
 font_name="Barlow Condensed:style=Bold"; // ["Barlow Condensed:style=Bold","Montserrat:style=Bold","Bangers","Liberation Sans:style=Bold"]
@@ -47,7 +47,7 @@ $fn=48;
 function ar(s)=len([for(c=s) if(ord(c)>=1536&&ord(c)<=1791||ord(c)>=64336&&ord(c)<=65279)1])>0;
 function face(s)=ar(s)?arabic_font:font_name;
 lines0=[for(t=[[label,top_font_size],[caption,bottom_font_size],[third_text,third_font_size]])if(t[0]!="")t];
-lines=len(lines0)>0?lines0:[["DAHLAN",top_font_size]];
+lines=len(lines0)>0?lines0:[["CREATE",top_font_size]];
 n=len(lines);
 function metric(i)=textmetrics(lines[i][0],size=lines[i][1],font=face(lines[i][0]),direction=ar(lines[i][0])?"rtl":"ltr",halign="center",valign="center");
 function row(i)=i==n-1?0:row(i+1)+(metric(i).size.y+metric(i+1).size.y)*.5*line_spacing+1;
