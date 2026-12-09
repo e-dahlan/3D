@@ -54,7 +54,9 @@ test('three name content styles are independent of standing or flat orientation'
  const single=applyCalligraphyPreset({...base,sub_text:'Mariam'},styles[2]);
  assert.equal(single.sub_text,'Mariam');assert.equal(single.show_second_name,false);
  assert.equal(applyCalligraphyPreset(single,styles[0]).sub_text,'Mariam');
- assert.equal(actionPhotoForPreset('calligraphy_name',styles[0]),'actions/calligraphy_name.webp');
+ assert.equal(actionPhotoForPreset('calligraphy_name',styles[0]),'previews/actions/calligraphy_name.png');
+ assert.equal(actionPhotoForPreset('calligraphy_name',styles[1]),'previews/actions/calligraphy_name--arabic-pair.png');
+ assert.equal(actionPhotoForPreset('calligraphy_name',styles[2]),'previews/actions/calligraphy_name--arabic-only.png');
 });
 test('thickness presets and geometric support checks',()=>{
  assert.equal(activeThickness(base),'balanced');
