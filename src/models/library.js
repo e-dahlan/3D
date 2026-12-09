@@ -12,7 +12,7 @@ export const librarySections=[
  {id:'storage',ar:'التخزين والتنظيم',en:'Storage & organization',descAr:'علب، سلال، أدراج، بطاريات ومنظمات حائط',descEn:'Bins, baskets, drawers, batteries and wall organizers',cover:'drawer',ids:['bin','drawer','battery','wall_grid']},
  {id:'kitchen',ar:'القوالب والأختام',en:'Cutters & stamps',descAr:'قوالب قص وزينة كيك وأختام شخصية',descEn:'Cookie cutters, cake decorations and personalized stamps',cover:'cookie_tool',ids:['cookie_tool','stencil','topper','wax_stamp']},
  {id:'printing',ar:'ملحقات الطباعة ثلاثية الأبعاد',en:'3D printing accessories',descAr:'حوامل الفلمنت، الفوهات وحافظات السيليكا',descEn:'Filament holders, nozzles and desiccant storage',cover:'spool_holder',ids:['spool_holder','nozzle_organizer','silica']},
- {id:'tools',ar:'حوامل وأدوات وإلكترونيات',en:'Mounts, tools & electronics',descAr:'منظمات الأسلاك، حوامل الراوتر والعدد وصناديق الأجهزة',descEn:'Cable organizers, network and tool mounts, device enclosures',cover:'router_mount',ids:['cable','electronics','router_mount','rack_shelf','tool_battery_mount']},
+ {id:'tools',ar:'حوامل وأدوات وإلكترونيات',en:'Mounts, tools & electronics',descAr:'منظمات الأسلاك، حوامل الراوتر والعدد وصناديق الأجهزة',descEn:'Cable organizers, network and tool mounts, device enclosures',cover:'router_mount',ids:['cable','electronics','router_mount','rack_shelf','tool_battery_mount','hose_adapter','panel_grommet','hex_bit_rack','spacer_bushing']},
  {id:'puzzles',ar:'الألعاب والألغاز',en:'Games & puzzles',descAr:'صناديق الأسرار والمتاهات الميكانيكية',descEn:'Secret boxes and mechanical mazes',cover:'lab_cryptex',ids:['lab_cryptex','lab_maze']},
 ];
 // Restore old folder bookmarks to their nearest current category.

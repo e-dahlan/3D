@@ -239,3 +239,6 @@ Object.assign(dict.ar,{
  previewAssembly:'المجسم',previewExploded:'الأجزاء',previewBeds:'سرير الطباعة',previewColors:'الألوان',
  printTab:'الطباعة والتصدير',modelInfo:'معلومات النموذج',exportHelp:'صيغ الملفات والطباعة',singleShort:'لون واحد',multiShort:'مشروع الطباعة'
 });
+
+Object.assign(dict.en,{inlet_diameter:'Inlet inside diameter',outlet_diameter:'Outlet inside diameter',inlet_length:'Inlet length',outlet_length:'Outlet length',transition_length:'Transition length',retention_ribs:'Retention ribs',panel_thickness:'Panel thickness',flange_width:'Flange width',flange_thickness:'Flange thickness',bit_size:'Hex across flats',socket_depth:'Socket depth',inner_diameter:'Inside diameter',flange:'Flange'});
+Object.assign(dict.ar,{inlet_diameter:'القطر الداخلي للمدخل',outlet_diameter:'القطر الداخلي للمخرج',inlet_length:'طول المدخل',outlet_length:'طول المخرج',transition_length:'طول الانتقال',retention_ribs:'حلقات تثبيت خارجية',panel_thickness:'سماكة اللوح',flange_width:'عرض الحافة',flange_thickness:'سماكة الحافة',bit_size:'مقاس السداسي بين الأوجه',socket_depth:'عمق الفتحة',inner_diameter:'القطر الداخلي',flange:'حافة تثبيت'});

@@ -83,5 +83,16 @@ try{
  await page.getByRole('button',{name:'Check interference',exact:true}).click();
  await page.getByText(/Motion samples: 8/).waitFor({timeout:180000});
  console.log('PASS split with keyed joints and sampled assembly check');
+ if(process.env.PHASE_THREE==='1'){
+  await page.locator('.workshop-services').getByRole('button',{name:/Printer calibration/}).click();
+  const center=page.locator('.calibration-center');
+  await center.getByRole('button',{name:'Generate calibration model',exact:true}).click();
+  await center.getByRole('status').filter({hasText:'Calibration gauge and test pin generated'}).waitFor({timeout:180000});
+  await center.getByRole('button',{name:'Save calibration result',exact:true}).click();
+  await center.getByText('Measured result saved on this device.',{exact:true}).waitFor();
+  await center.getByRole('button',{name:'Use clearance in split tool',exact:true}).click();
+  assert.equal(await page.getByLabel('Joint type',{exact:true}).inputValue(),'round');
+  console.log('PASS calibration generation, local record and applying clearance');
+ }
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.kill();}

@@ -12,5 +12,6 @@ export const searchAliases={
  cookie_tool:'قالب بسكوت كوكيز عجين قطاعة cutter cookie baking stamp',logo_cookie:'شعار صورة كوكيز قطاعة logo cutter image stamp',stencil:'استنسل قهوة كابتشينو كاكاو latte stencil coffee',topper:'كيكة كيك تزيين توبّر عيد cake topper birthday',wax_stamp:'ختم شمع ختم شخصي seal stamp wax',
  name_magnet:'مغناطيس ثلاجة magnet fridge refrigerator',spool_holder:'حامل بوبينة بكرة خيط فلمنت فيلامنت filament spool reel holder',nozzle_organizer:'نوزل نوزلات فوهة فوهات nozzle hotend storage',silica:'سيليكا جل مجفف رطوبة silica desiccant dry box',
  cable:'سلك كابل كيبل مشبك clip cable label',wire_guide:'سلك اسلاك كيابل كابلات منظم مشابك cable rail wire management',electronics:'صندوق دائرة علبة مشروع PCB Arduino Raspberry Pi enclosure case',router_mount:'راوتر مودم مروحة router modem fan holder',rack_shelf:'راك رف سيرفر شبكات network rack server shelf',tool_battery_mount:'بطارية دريل حامل عدة مثقاب Makita DeWalt Milwaukee power tool mount',
+ hose_adapter:'محول خرطوم مكنسة شفط reducer vacuum adapter hose',panel_grommet:'جلدة حلقة فتحة كابل مكتب grommet cable hole',hex_bit_rack:'رؤوس بتات مفكات دريل hex bit holder',spacer_bushing:'جلبة بوش فاصل وردة spacer bushing washer',
  lab_cryptex:'لغز قفل حروف كلمة سر كريبتكس puzzle combination lock',lab_maze:'متاهه لغز صندوق هدية maze puzzle lock'
 };

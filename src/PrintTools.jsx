@@ -1,9 +1,10 @@
 import React,{useMemo,useState,useEffect} from 'react';
 import {ChevronDown,Layers3,Scissors,Save,Share2,RefreshCw,AlertTriangle,CheckCircle2,Calculator,Box,Ruler} from 'lucide-react';
 import {analyzePlan,estimateMaterial} from './lib/print-analysis.js';
+import {CalibrationFits} from './CalibrationCenter.jsx';
 import {CurrencySelect} from './WorkshopCalculators.jsx';
 import {currencies,money} from './lib/workshop-calculators.js';
-export default function PrintTools({t,lang,plan,ready,onBed,copies,setCopies,names,setNames,nameField,onSave,onRestore,onShare,onShareModel,split,onSplit,onUndo,splitBusy,splitError,clearance,setClearance}){
+export default function PrintTools({t,lang,plan,ready,onBed,copies,setCopies,names,setNames,nameField,onSave,onRestore,onShare,onShareModel,split,onSplit,onUndo,splitBusy,splitError,clearance,setClearance,printer,bed}){
  const [draft,setDraft]=useState(names.join('\n')),[open,setOpen]=useState(false),[density,setDensity]=useState(1.24),[infill,setInfill]=useState(100),[price,setPrice]=useState(70),[currency,setCurrency]=useState(()=>{try{const c=localStorage.getItem('dahlan-print-currency');return currencies.includes(c)?c:'SAR'}catch{return 'SAR'}});
  useEffect(()=>{try{localStorage.setItem('dahlan-print-currency',currency)}catch{}},[currency]);
  useEffect(()=>setDraft(names.join('\n')),[names]);
@@ -17,6 +18,7 @@ export default function PrintTools({t,lang,plan,ready,onBed,copies,setCopies,nam
    {nameField&&<><label className="tool-label" htmlFor="batch-names">{t.batchNames}</label><textarea id="batch-names" rows={3} maxLength={800} value={draft} onChange={e=>setDraft(e.target.value)} placeholder={'دحلان\nمحمد\nخالد'}/><small>{t.batchHint}</small><div className="tool-actions"><button className="nav-button" onClick={()=>setNames([...new Set(draft.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))].slice(0,8))}>{t.render}</button><button className="nav-button" onClick={()=>{setDraft('');setNames([])}}>{t.clear||t.resetParams}</button></div></>}
    {onSplit&&<><div className="tool-subhead"><Scissors size={15}/>{t.splitModel}</div>
    <small>{t.splitHint}</small><label className="tool-inline">{t.joinClearance}<input type="number" min=".1" max=".8" step=".05" value={clearance} onChange={e=>setClearance(Math.min(.8,Math.max(.1,+e.target.value||.25)))}/></label>
+   {printer&&bed&&<CalibrationFits lang={lang} printer={printer} bed={bed} shape="round" disabled={splitBusy} onApply={r=>setClearance(r.result.clearance)}/>}
    {onSplit&&(split?<div className="split-result"><CheckCircle2 size={15}/><span>{t.splitDone}: {split.joined} {t.splitJoined}{split.plain>0?' · '+split.plain+' '+t.splitPlain:''}</span><button className="nav-button" onClick={onUndo}>{t.splitReset}</button></div>:<button className="nav-button tool-wide" disabled={!ready||onBed||splitBusy} onClick={onSplit}><Scissors size={15}/>{splitBusy?t.splitBusy:t.splitModel}</button>)}
    {splitError&&<small className="tool-warning"><AlertTriangle size={14}/>{t.splitError}: {splitError}</small>}</>}
    <div className="tool-subhead"><AlertTriangle size={15}/>{t.printCheck}</div>

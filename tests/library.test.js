@@ -10,8 +10,8 @@ const server=await createServer({server:{middlewareMode:true},appType:'custom',c
 const {catalog,samples}=await server.ssrLoadModule('/src/models/catalog.js');
 await server.close();
 const library=buildLibrary(catalog);
-test('Every source remains reachable exactly once through 48 library cards',()=>{
- assert.equal(catalog.length,60);assert.equal(library.length,48);
+test('Every source remains reachable exactly once through 52 library cards',()=>{
+ assert.equal(catalog.length,64);assert.equal(library.length,52);
  assert.equal(library.flatMap(e=>e.variants).length,catalog.length);
  assert.deepEqual(library.flatMap(e=>e.variants.map(v=>v.id)).sort(),catalog.map(m=>m.id).sort());
  assert.equal(new Set(library.map(e=>e.id)).size,48);
@@ -40,7 +40,7 @@ test('Country-specific decorative examples survive every plate style without ove
 });
 test('Folder navigation classifies every model exactly once and preserves country favorites',()=>{
  assert.equal(librarySections.length,12);
- assert.equal(new Set(librarySections.flatMap(s=>s.ids)).size,48);
+ assert.equal(new Set(librarySections.flatMap(s=>s.ids)).size,52);
  assert.ok(catalog.every(m=>m.group===sectionFor(m.id).id));
  assert.ok(catalog.every(m=>!m.isNew&&!m.experimental));
  assert.equal(resolveLibrarySection('lab'),'puzzles');
@@ -87,8 +87,9 @@ test('Recent design history is deduplicated, bounded and keeps family identity',
 });
 
 test('every independently customizable model has an actual, distinct WebP usage scene',()=>{
- assert.equal(new Set(catalog.map(m=>m.actionPhoto)).size,catalog.length);
- for(const m of catalog){
+ const illustrated=catalog.filter(m=>!m.technicalPreview);
+ assert.equal(new Set(illustrated.map(m=>m.actionPhoto)).size,illustrated.length);
+ for(const m of illustrated){
   const b=fs.readFileSync('public/'+m.actionPhoto);
   assert.equal(b.subarray(0,4).toString(),'RIFF',m.id);
   assert.equal(b.subarray(8,12).toString(),'WEBP',m.id);

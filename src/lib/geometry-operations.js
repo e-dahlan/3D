@@ -1,3 +1,4 @@
+import {calibrationSource} from './calibration.js';
 import {generateDesign} from './design-generators.js';
 import {assemblyCollision} from './assembly-collision.js';
 import {designSource,compileDesign,connectorSource,printability} from './designer-tools.js';
@@ -14,6 +15,7 @@ const valid=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 export async function geometryOperation(data,fonts={},progress=()=>{}){
  const {operation}=data;let {buffer}=data;
  if(['svg','relief','box','bracket'].includes(operation)){progress(15);return {buffer:await generateDesign(data,fonts)};}
+ if(operation==='calibrationCoupon'){progress(15);const buffer=await compileDesign(calibrationSource(data),fonts);if(bounds([{buffer}]).size.some((n,i)=>n>data.bed[i]+.01))throw Error('bed-fit');return {buffer};}
  if(operation==='assemblyCheck')return {assemblyReport:await assemblyCollision(data.assembly,progress)};
  if(operation==='designer'||operation==='connector'){
   progress(15);return {buffer:await compileDesign(operation==='designer'?designSource(data.shapes):connectorSource(data),fonts)};

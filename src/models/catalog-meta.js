@@ -6,6 +6,10 @@ import {nationalAddressModel} from './national-address-presets.js';
 export const catalog=[
   ...labModels,
   ...studioModels,
+{"id":"hose_adapter","en":"Hose diameter adapter","ar":"محول أقطار الخراطيم","descEn":"Two measured inside diameters, smooth transition and optional outer retention ribs.","descAr":"قطران داخليان مقاسان، انتقال تدريجي وحلقات تثبيت خارجية اختيارية.","original":true,"technicalPreview":true,"thumbnail":"thumbnails/hose_adapter.svg","photos":["thumbnails/hose_adapter.svg"]},
+{"id":"panel_grommet","en":"Panel cable grommet","ar":"حلقة حماية فتحة الأسلاك","descEn":"Measured panel opening, flange, insertion length and cable clearance.","descAr":"قطر فتحة اللوح وحافة واقية وطول إدخال وخلوص قابل للتخصيص.","original":true,"technicalPreview":true,"thumbnail":"thumbnails/panel_grommet.svg","photos":["thumbnails/panel_grommet.svg"]},
+{"id":"hex_bit_rack","en":"Hex screwdriver bit rack","ar":"منظم رؤوس المفكات السداسية","descEn":"Measured hex across-flats size, rows, socket depth and fit clearance.","descAr":"مقاس السداسي بين الأوجه وعدد الصفوف وعمق الفتحات وخلوص التركيب.","original":true,"technicalPreview":true,"thumbnail":"thumbnails/hex_bit_rack.svg","photos":["thumbnails/hex_bit_rack.svg"]},
+{"id":"spacer_bushing","en":"Custom spacer & bushing","ar":"جلبة وفاصل تثبيت مخصص","descEn":"Precisely sized bore, outer diameter, height and optional flange.","descAr":"قطر داخلي وخارجي وارتفاع دقيق مع حافة اختيارية.","original":true,"technicalPreview":true,"thumbnail":"thumbnails/spacer_bushing.svg","photos":["thumbnails/spacer_bushing.svg"]},
   nationalAddressModel,
   {id:'keychain',group:'personal',en:'Nameplate keychain',ar:'ميدالية أسماء مخصصة',descEn:'Two-color printable nameplate',descAr:'ميدالية اسم قابلة للطباعة بلونين'},
   {id:'dual',group:'personal',en:'Dual-name keychain',ar:'ميدالية اسم مزدوجة',descEn:'Two lines of text with customizable contour and loop',descAr:'اسمان أو سطران مع قاعدة وحلقة قابلة للتخصيص'},
@@ -40,5 +44,5 @@ export const catalog=[
   {"id": "wire_guide", "group": "utility", "en": "Cable management rail", "ar": "منظم أسلاك متعدد", "descEn": "Cable diameter, clip count and screw mounting", "descAr": "قطر السلك وعدد المشابك والتثبيت بالمسامير", "original": true},
   {"id": "screw_organizer", "group": "organization", "en": "Screw & hardware organizer", "ar": "منظم المسامير والقطع", "descEn": "Custom compartments and identification label", "descAr": "خانات مخصصة للمسامير والقطع مع ملصق تعريف", "original": true},
   {"id": "cookie_tool", "group": "utility", "en": "Custom cutter & stamp", "ar": "قالب قص وختم مخصص", "descEn": "Choice of cutting edge or mirrored text stamp", "descAr": "قالب قص أو ختم نص معكوس للطباعة", "original": true},
-].map(m=>({...m,group:sectionFor(m.id)?.id||'other',type:'parametric',actionPhoto:'actions/'+m.id+'.webp',thumbnail:m.thumbnail||'thumbnails/'+m.id+'.webp',photos:m.photos||['thumbnails/'+m.id+'.webp','thumbnails/'+m.id+'-2.webp','thumbnails/'+m.id+'-3.webp']})).concat(readyModels.map(m=>({...m,group:sectionFor(m.id)?.id||'other',type:'ready'})));
+].map(m=>({...m,group:sectionFor(m.id)?.id||'other',type:'parametric',actionPhoto:m.technicalPreview?null:'actions/'+m.id+'.webp',thumbnail:m.thumbnail||'thumbnails/'+m.id+'.webp',photos:m.photos||['thumbnails/'+m.id+'.webp','thumbnails/'+m.id+'-2.webp','thumbnails/'+m.id+'-3.webp']})).concat(readyModels.map(m=>({...m,group:sectionFor(m.id)?.id||'other',type:'ready'})));
 export const modelGroups=librarySections.map(({id,en,ar})=>({id,en,ar}));

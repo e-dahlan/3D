@@ -1,3 +1,7 @@
+import hose_adapter from './hose_adapter.scad?raw';
+import panel_grommet from './panel_grommet.scad?raw';
+import hex_bit_rack from './hex_bit_rack.scad?raw';
+import spacer_bushing from './spacer_bushing.scad?raw';
 import lightbox from './lightbox.scad?raw';
 import office_sign from './office_sign.scad?raw';
 import wall_grid from './wall_grid.scad?raw';
@@ -13,5 +17,5 @@ import logo_cookie from './logo_cookie.scad?raw';
 import name_magnet from './name_magnet.scad?raw';
 import standalone_name from './standalone_name.scad?raw';
 import calligraphy_name from './calligraphy_name.scad?raw';
-export const studioSamples={lightbox,office_sign,wall_grid,modular_drawer,flip_parking,lithophane,wax_stamp,spool_holder,router_mount,tool_battery_mount,ramadan_lantern,logo_cookie,name_magnet,standalone_name,calligraphy_name};
+export const studioSamples={hose_adapter,panel_grommet,hex_bit_rack,spacer_bushing,lightbox,office_sign,wall_grid,modular_drawer,flip_parking,lithophane,wax_stamp,spool_holder,router_mount,tool_battery_mount,ramadan_lantern,logo_cookie,name_magnet,standalone_name,calligraphy_name};
 export {studioModels} from './studio-meta.js';

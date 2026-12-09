@@ -1,7 +1,7 @@
 name: Tools checks (no deployment)
 on:
   push:
-    branches: [tools-phase-one, design-phase-two]
+    branches: [tools-phase-one, design-phase-two, library-phase-three]
   pull_request:
     branches: [main]
 permissions:
@@ -26,4 +26,4 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_PATH" ]; then npx playwright install --with-deps chromium; fi
-          PHASE_TWO=1 node scripts/browser-tools-smoke.mjs
+          PHASE_TWO=1 PHASE_THREE=1 node scripts/browser-tools-smoke.mjs
