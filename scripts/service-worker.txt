@@ -1,6 +1,6 @@
 const scope=new URL(self.registration.scope),url=p=>new URL(p,scope).href,allowed=new Set(FILES);
 const pathOf=request=>{const u=new URL(request.url);if(u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return null;let p;try{p=decodeURI(u.pathname.slice(scope.pathname.length));}catch{return null;}if(!p||p.endsWith('/'))p+='index.html';return allowed.has(p)?p:null;};
-self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(INITIAL.map(url));// Wait for existing tabs to close before activating a new build.})());});
+self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(INITIAL.map(url));/* Wait for existing tabs to close before activating a new build. */})());});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('dahlan-offline-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})());});
 self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET')return;const path=pathOf(event.request);if(!path)return;
