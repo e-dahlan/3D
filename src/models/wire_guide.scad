@@ -1,4 +1,4 @@
-// DAHLAN Originals · wire_guide · millimeters
+// MeshMakery Originals · wire_guide · millimeters
 /* [Dimensions] */
 cable_diameter=7; // [3:.5:16]
 cable_count=4; // [1:1:8]

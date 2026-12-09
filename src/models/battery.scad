@@ -1,4 +1,4 @@
-// DAHLAN Originals · battery · millimeters
+// MeshMakery Originals · battery · millimeters
 /* [Dimensions] */
 battery_type="AA"; // ["AA","AAA","18650","21700","custom"]
 custom_diameter=15; // [6:.5:30]

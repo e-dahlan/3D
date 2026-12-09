@@ -1,4 +1,4 @@
-// DAHLAN Originals · wall_grid · mm
+// MeshMakery Originals · wall_grid · mm
 /* [Details] */
 wall_grid_mode="panel"; // [panel:Wall panel (لوحة حائط),hook:Matching hook (خطاف متوافق)]
 columns=5; // [2:1:9]

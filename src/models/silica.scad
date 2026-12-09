@@ -1,4 +1,4 @@
-// DAHLAN Originals · silica · millimeters
+// MeshMakery Originals · silica · millimeters
 /* [Dimensions] */
 outer_diameter=52; // [30:1:90]
 height=72; // [25:1:140]

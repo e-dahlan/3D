@@ -1,4 +1,4 @@
-// DAHLAN Originals · spool_holder · mm
+// MeshMakery Originals · spool_holder · mm
 /* [Dimensions] */
 spool_width=78; // [35:1:120]
 hub_diameter=52; // [22:1:80]

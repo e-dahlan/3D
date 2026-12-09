@@ -1,4 +1,4 @@
-// DAHLAN Originals · ramadan_lantern · mm
+// MeshMakery Originals · ramadan_lantern · mm
 /* [Dimensions] */
 width=72; // [48:2:120]
 height=104; // [65:1:180]
