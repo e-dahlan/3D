@@ -1,3 +1,4 @@
+import {designSource,compileDesign,connectorSource,printability} from './designer-tools.js';
 import {fittedTextModule} from './text-fit.js';
 import {preprocess} from './arabic.js';
 import {decodeGrid} from './image-models.js';
@@ -10,6 +11,10 @@ async function checkedCSG(source,fonts,files){
 const valid=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 export async function geometryOperation(data,fonts={},progress=()=>{}){
  const {operation}=data;let {buffer}=data;
+ if(operation==='designer'||operation==='connector'){
+  progress(15);return {buffer:await compileDesign(operation==='designer'?designSource(data.shapes):connectorSource(data),fonts)};
+ }
+ if(operation==='printability'){if(!buffer)throw Error('model-required');return {printability:printability(buffer,data)};}
  if(operation==='calibrate'){
   const {diameter=5,shape='round',clearances=[.1,.2,.3,.4,.5]}=data;
   if(!valid(diameter,2,12)||!['round','square'].includes(shape)||clearances.length!==5||clearances.some(c=>!valid(c,.05,1)))throw Error('invalid-values');
@@ -41,7 +46,8 @@ export async function geometryOperation(data,fonts={},progress=()=>{}){
  if(operation==='merge'){
   let {second,offset}=data;if(!second||!Array.isArray(offset)||offset.length!==3||!offset.every(n=>valid(n,-2000,2000)))throw Error('invalid-values');const secondPrepared=prepareClosed(second);second=secondPrepared.buffer;
   if(triangleCount(buffer)+triangleCount(second)>350000)throw Error('mesh-limit');progress(35);
-  const output=await checkedCSG('union(){import("source.stl");translate('+JSON.stringify(offset)+')import("second.stl");}',fonts,{'source.stl':buffer,'second.stl':second});
+  const mode=data.booleanMode||'union';if(!['union','difference','intersection'].includes(mode))throw Error('invalid-values');
+  const output=await checkedCSG(mode+'(){import("source.stl");translate('+JSON.stringify(offset)+')import("second.stl");}',fonts,{'source.stl':buffer,'second.stl':second});
   return {buffer:output,components:independentSolids(output).length,repaired:repaired||secondPrepared.repaired};
  }
  if(operation==='mark'){

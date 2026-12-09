@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {designSource,compileDesign,connectorSource,pointMeasurement,printability} from '../src/lib/designer-tools.js';
+import {testMesh,signedVolume,independentSolids,requireClosed} from '../src/lib/advanced-geometry.js';
+import {geometryOperation} from '../src/lib/geometry-operations.js';
+const shape=(kind,mode,size,position=[0,0,0])=>({kind,mode,size,position,rotation:[0,0,0]});
+test('designer subtracts a centered through-hole from a box',async()=>{
+ const b=await compileDesign(designSource([shape('box','add',[20,20,10]),shape('box','subtract',[4,4,20])]));
+ requireClosed(b);assert.ok(Math.abs(signedVolume(b)-3840)<.01);
+});
+test('designer rejects invalid dimensions and first subtraction',()=>{
+ assert.throws(()=>designSource([shape('box','subtract',[20,20,10])]),/invalid-values/);
+ assert.throws(()=>designSource([shape('box','add',[20,-1,10])]),/invalid-values/);
+});
+test('Boolean difference and intersection use actual solids',async()=>{
+ const buffer=testMesh(),second=testMesh(true),offset=[0,0,0];
+ for(const [booleanMode,expected] of [['difference',52800],['intersection',4800]]){
+  const r=await geometryOperation({operation:'merge',buffer,second,offset,booleanMode});requireClosed(r.buffer);assert.ok(Math.abs(signedVolume(r.buffer)-expected)<.01);
+ }
+});
+test('sliding joints create two closed printable solids',async()=>{
+ for(const joint of ['dovetail','tongue']){const b=await compileDesign(connectorSource({joint}));requireClosed(b);assert.equal(independentSolids(b).length,2);}
+});
+test('distance, angle and diameter measurements',()=>{
+ assert.equal(pointMeasurement([[0,0,0],[3,4,0]],'distance'),5);
+ assert.equal(pointMeasurement([[0,0,0],[1,0,0],[1,1,0]],'angle'),90);
+ assert.ok(Math.abs(pointMeasurement([[1,0,0],[0,1,0],[-1,0,0]],'diameter')-2)<1e-9);
+ assert.equal(pointMeasurement([[0,0,0],[1,0,0],[2,0,0]],'diameter'),null);
+});
+test('axis-aligned box has no unsupported downward overhangs',()=>{
+ const result=printability(testMesh());assert.equal(result.scores.length,6);assert.ok(result.scores.every(s=>s.area===0));assert.equal(result.thin,0);
+});

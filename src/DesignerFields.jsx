@@ -1,0 +1,19 @@
+import React from 'react';
+export function DesignerFields({lang,shapes,setShapes}){
+ const ar=lang==='ar',t=(a,b)=>ar?a:b,update=(i,key,value)=>setShapes(prev=>prev.map((s,j)=>i===j?{...s,[key]:value}:s));
+ return <div className="geometry-fields"><small>{t('الأشكال تطبق بالترتيب. أول شكل مصمت. اضغط تنفيذ ومعاينة لتوليد STL حقيقي؛ النتيجة تستبدل المجسم الحالي ويمكن التراجع.','Shapes apply in order. First shape is solid. Apply to generate real STL; replaces current mesh and can be undone.')}</small>
+ {shapes.map((s,i)=><div key={i} className="workshop-panel"><div className="workshop-row3"><strong>{i+1}</strong><select value={s.kind} aria-label={t('الشكل','Shape')} onChange={e=>update(i,'kind',e.target.value)}>{[['box','مكعب','Box'],['cylinder','أسطوانة','Cylinder'],['cone','مخروط','Cone'],['sphere','كرة','Sphere'],['text','نص','Text']].map(([k,a,b])=><option key={k} value={k}>{t(a,b)}</option>)}</select><button className="nav-button" disabled={!i} onClick={()=>setShapes(v=>v.filter((_,j)=>j!==i))}>{t('حذف','Remove')}</button></div>
+ <label>{t('العملية','Operation')}<select value={s.mode} disabled={!i} onChange={e=>update(i,'mode',e.target.value)}>{[['add','إضافة','Add'],['subtract','طرح','Subtract'],['intersect','تقاطع','Intersect']].map(([k,a,b])=><option key={k} value={k}>{t(a,b)}</option>)}</select></label>
+ {s.kind==='text'&&<label>{t('النص','Text')}<input value={s.label} maxLength={60} onChange={e=>update(i,'label',e.target.value)}/></label>}
+ {['size','position','rotation'].map((key,k)=><div key={key}><small>{[t('الأبعاد (مم)','Dimensions (mm)'),t('موضع المركز (مم)','Center (mm)'),t('الدوران (درجة)','Rotation (°)')][k]}</small><div className="workshop-row3">{s[key].map((v,j)=><label key={j}>{'XYZ'[j]}<input type="number" step=".1" min={k===0?.2:k===1?-2000:-360} max={k===0?1000:k===1?2000:360} value={v} onChange={e=>update(i,key,s[key].map((n,a)=>j===a?+e.target.value:n))}/></label>)}</div></div>)}
+ </div>)}
+ <button className="nav-button" disabled={shapes.length>=24} onClick={()=>setShapes(v=>[...v,{kind:'cylinder',mode:'add',size:[10,10,10],position:[0,0,5],rotation:[0,0,0],label:''}])}>{t('إضافة شكل','Add shape')}</button></div>
+}
+export function PrintabilityReport({data,lang}){
+ const ar=lang==='ar',t=(a,b)=>ar?a:b,fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';
+ return <div className="workshop-panel"><strong>{t('ترتيب الاتجاهات حسب مساحة البروز','Orientations ranked by overhang area')}</strong>{data.scores.map((s,i)=><div key={s.axis+':'+s.sign}><small dir="ltr">{i+1}. {'XYZ'[s.axis]}{s.sign===1?'+':'−'} · {fmt(s.area)} mm² · {fmt(s.height)} mm</small><div className="breakdown-track"><i style={{width:Math.min(100,s.area/Math.max(1,data.total)*100)+'%'}}/></div></div>)}<small>{t('أقل سماكة مقاسة','Minimum sampled thickness')}: {fmt(data.minimum)} mm</small><small>{t('عينات أقل من عرض خطين اسميًا','Samples below two nominal line widths')}: {data.thin} / {data.sampleCount}</small></div>
+}
+export function ConnectorFields({lang,joint,setJoint}){
+ const ar=lang==='ar',t=(a,b)=>ar?a:b;
+ return <><label>{t('نوع الوصلة','Joint type')}<select value={joint.joint} onChange={e=>setJoint(s=>({...s,joint:e.target.value}))}><option value="dovetail">Dovetail</option><option value="tongue">Tongue &amp; Groove</option></select></label><div className="workshop-row3">{[['width',t('العرض','Width'),3,20],['depth',t('العمق','Depth'),2,10],['height',t('الارتفاع','Height'),5,40],['clearance',t('الخلوص','Clearance'),.1,.8]].map(([k,label,min,max])=><label key={k}>{label} (mm)<input type="number" min={min} max={max} step=".1" value={joint[k]} onChange={e=>setJoint(s=>({...s,[k]:+e.target.value}))}/></label>)}</div><small>{t('يولّد زوج اختبار ينزلق من طرف مفتوح. لا يضيف هذه الوصلات إلى سطح قطع تلقائيًا. اختبر الخلوص قبل الاستخدام.','Generates a sliding test pair with open-ended insertion. Does not apply these joints to split seams. Test clearance before use.')}</small></>
+}
