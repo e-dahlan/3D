@@ -24,3 +24,8 @@
   Cache-Control: no-cache, max-age=0, must-revalidate
 /api/usage
   Cache-Control: no-store
+
+/previews/*
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/version.json
+  Cache-Control: no-store

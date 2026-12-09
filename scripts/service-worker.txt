@@ -1,25 +1,9 @@
-const scope=new URL(self.registration.scope),url=p=>new URL(p,scope).href,allowed=new Set(FILES);
-const pathOf=request=>{const u=new URL(request.url);if(u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return null;let p;try{p=decodeURI(u.pathname.slice(scope.pathname.length));}catch{return null;}if(!p||p.endsWith('/'))p+='index.html';return allowed.has(p)?p:null;};
-self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(INITIAL.map(url));/* Wait for existing tabs to close before activating a new build. */})());});
-self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('dahlan-offline-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})());});
-self.addEventListener('fetch',event=>{
- if(event.request.method!=='GET')return;const path=pathOf(event.request);if(!path)return;
- event.respondWith((async()=>{const cache=await caches.open(CACHE),key=url(path),navigation=event.request.mode==='navigate';
-  if(!navigation||path==='index.html'){const hit=await cache.match(key);if(hit)return hit;}
-  try{const response=await fetch(event.request);if(response.ok&&response.type!=='opaque')await cache.put(key,response.clone());return response;}catch(e){const hit=await cache.match(key);if(hit)return hit;throw e;}
- })());
-});
-let working=null;
-self.addEventListener('message',event=>{
- const port=event.ports[0];if(!port)return;
- const send=x=>{try{port.postMessage(x)}catch{}};
- if(event.data?.type==='STATUS'){event.waitUntil((async()=>{const cache=await caches.open(CACHE),ready=!!await cache.match(url('__offline-complete__'))&&await (async()=>{const keys=new Set((await cache.keys()).map(r=>r.url));return OFFLINE_FILES.every(p=>keys.has(url(p)))})();send({type:'status',ready,total:OFFLINE_FILES.length,bytes:BYTES});})());return;}
- if(event.data?.type==='CACHE_ALL'){
-  if(working){send({type:'error',message:'download-in-progress'});return;}
-  working=(async()=>{const cache=await caches.open(CACHE);let done=0;
-   async function save(p){const key=url(p);if(await cache.match(key))return;let failure;for(let attempt=0;attempt<3;attempt++){try{const r=await fetch(p==='index.html'?scope.href:key,{cache:'reload'});if(!r.ok||r.status===206)throw Error('HTTP '+r.status);await cache.put(key,r);return;}catch(e){failure=e;await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));}}throw Error(p+': '+failure.message);}
-   for(let i=0;i<OFFLINE_FILES.length;i+=4){await Promise.all(OFFLINE_FILES.slice(i,i+4).map(async p=>{await save(p);done++;}));send({type:'progress',done,total:OFFLINE_FILES.length});}
-   await cache.put(url('__offline-complete__'),new Response(VERSION));send({type:'complete'});
-  })().catch(e=>send({type:'error',message:e.message})).finally(()=>{working=null});event.waitUntil(working);
- }
-});
+// Retirement worker: existing installations receive this at the old URL.
+// It does not cache or intercept any fetch, or reload active project tabs.
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ const keys=await caches.keys();
+ await Promise.all(keys.filter(k=>k.startsWith('dahlan-offline-')).map(k=>caches.delete(k)));
+ await self.clients.claim();
+ await self.registration.unregister();
+})()));
