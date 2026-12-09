@@ -8,6 +8,7 @@ import {ThreeMFLoader} from 'three/addons/loaders/3MFLoader.js';
 import JSZip from 'jszip';
 import {bounds} from './three-mf.js';
 import {readCore3MF} from './core-3mf.js';
+import {readProduction3MF} from './production-3mf.js';
 import {UNPAINTED,MAX_PAINT_TRIANGLES} from './face-colors.js';
 
 export const MAX_FILE_BYTES=100*1024*1024;
@@ -83,6 +84,8 @@ export async function importModelDetails(file){
   const u=xml.match(/<model\b[^>]*\bunit=['"]([^'"]+)['"]/i)?.[1]||'millimeter';
   unit=({micron:.001,millimeter:1,centimeter:10,inch:25.4,foot:304.8,meter:1000})[u];
   if(!unit)fail('invalid','Unknown model units');
+  const production=await readProduction3MF(zip,model.name,xml,normalizeTriangles);if(production)return production;
+  if(typeof DOMParser==='undefined')fail('dom-required','Standard 3MF requires DOM');
   const preserved=readCore3MF(xml,unit,normalizeTriangles);if(preserved)return preserved;
   root=new ThreeMFLoader().parse(data);
  }else fail('type','Choose an STL, OBJ or 3MF file');

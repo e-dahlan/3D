@@ -6,7 +6,7 @@ self.onmessage=async({data})=>{
  try{
   if(data.type==='import'){
    const result=await importModelDetails(data.file);
-   self.postMessage({type:'import',...result},[result.buffer]);
+   self.postMessage({type:'import',...result},[result.buffer,...(result.faceColors?[result.faceColors]:[])]);
   }else if(data.type==='transform'){
    const buffer=transformModel(data.buffer,data.scale,data.rotation,data.axisScale);
    self.postMessage({type:'transform',buffer},[buffer]);

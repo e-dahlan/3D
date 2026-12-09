@@ -97,14 +97,13 @@ function WorkshopSession({lang,printer,setPrinter,customBed,setCustomBed,seed,in
   const finish=(data)=>{
    if(token!==importToken.current)return;
    importWorker.current?.terminate();importWorker.current=null;setReading(false);
-   if(data.type==='error'){setError(errorText(data.code));return;}
+   if(data.type==='error'){setError(data.code==='component'?(lang==='ar'?'تعذر قراءة جزء داخلي من 3MF.':'Could not read an internal 3MF component.')+(data.message?' · '+data.message:''):errorText(data.code)+(data.code==='invalid'&&data.message?' · '+data.message:''));return;}
    setMesh(null);setPreviousFile(null);setJointPoints([]);setStats(null);setTopology(undefined);setFile({name:f.name,size:f.size,id:token,...data});setScale(100);setRotation([0,0,0]);setView({type:'iso'});setReset(n=>n+1);
   };
   try{
    if(f.size>MAX_FILE_BYTES){finish({type:'error',code:'size'});return;}
-   if(/\.3mf$/i.test(f.name)){finish(await importModelDetails(f));return;} // 3MFLoader requires DOMParser
    const w=new Worker(new URL('./upload.worker.js',import.meta.url),{type:'module'});importWorker.current=w;
-   w.onmessage=({data})=>finish(data);w.onerror=()=>finish({type:'error',code:'invalid'});w.postMessage({type:'import',file:f});
+   w.onmessage=async({data})=>{if(token!==importToken.current)return;if(data.code==='dom-required'){w.terminate();importWorker.current=null;try{finish(await importModelDetails(f));}catch(e){finish({type:'error',code:e.code,message:e.message});}}else finish(data);};w.onerror=()=>finish({type:'error',code:'invalid'});w.postMessage({type:'import',file:f});
   }catch(e){finish({type:'error',code:e.code});}
  }
  useEffect(()=>{
