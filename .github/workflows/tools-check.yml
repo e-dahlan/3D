@@ -26,4 +26,4 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_PATH" ]; then npx playwright install --with-deps chromium; fi
-          node scripts/test-tools-browser.mjs
+          node scripts/browser-tools-smoke.mjs
