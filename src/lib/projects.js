@@ -50,7 +50,7 @@ function validateResult(result){
  if(!Array.isArray(result.groups)||!result.groups.length||result.groups.length>200||!result.groups.every(g=>Array.isArray(g)&&g.length&&g.length<=200&&g.every(m=>m&&typeof m.part==='string'&&validMesh(m.buffer))))throw Error('Invalid cut result');
  if(!Array.isArray(result.jointDetails)||result.jointDetails.length>200)throw Error('Invalid seams');
  for(const j of result.jointDetails){
-  if(!Array.isArray(j.joints)||j.joints.length>24||!/^\d+(?:\.[01])*$/.test(j.path)||!finite(j.axis,0,2)||!Number.isFinite(j.cut)||!j.joints.every(x=>uv(x.uv)&&['round','square','flat'].includes(x.type)&&finite(x.w,.01,100)&&finite(x.h,.01,100)&&finite(x.depth,.01,100)))throw Error('Invalid seam');
+  if(!Array.isArray(j.joints)||j.joints.length>24||!/^\d+(?:\.[01])*$/.test(j.path)||!finite(j.axis,0,2)||!Number.isFinite(j.cut)||!j.joints.every(x=>uv(x.uv)&&['round','square','flat','hex','trapezoid','tongue'].includes(x.type)&&finite(x.w,.01,100)&&finite(x.h,.01,100)&&finite(x.depth,.01,100)))throw Error('Invalid seam');
   if(j.section&&(!Array.isArray(j.section.dimensions)||!j.section.dimensions.every(n=>finite(n,0.00001,100000))||!Array.isArray(j.section.segments)||!Array.isArray(j.section.joints)))throw Error('Invalid cut section');
  }
 }
@@ -65,7 +65,7 @@ export function validateProject(record){
   if(!s.file||typeof s.file.name!=='string'||!validMesh(s.file.buffer)||!finite(s.scale,.001,100000)||!Array.isArray(s.rotation)||s.rotation.length!==3||!s.rotation.every(n=>finite(n,0,360)))throw Error('Invalid source mesh');
   if(s.mesh&&!validMesh(s.mesh.buffer))throw Error('Invalid transformed mesh');
   if(s.previousFile&&(!s.previousFile.file||!validMesh(s.previousFile.file.buffer)||!finite(s.previousFile.scale,.001,100000)||!Array.isArray(s.previousFile.rotation)||s.previousFile.rotation.length!==3||!s.previousFile.rotation.every(n=>finite(n,0,360))))throw Error('Invalid previous mesh');
-  if(!finite(s.margin,0,20)||!finite(s.cut,5,95)||!finite(s.axis,0,2)||!finite(s.clearance,.05,.8)||!finite(s.diameter,0,8)||!finite(s.jointCount,0,24)||!['auto','round','square','flat'].includes(s.jointType)||!['auto','manual'].includes(s.jointPlacement)||!['separate','lower','upper'].includes(s.jointMount)||!Array.isArray(s.jointPoints)||s.jointPoints.length>24||!s.jointPoints.every(uv))throw Error('Invalid cut settings');
+  if(!finite(s.margin,0,20)||!finite(s.cut,5,95)||!finite(s.axis,0,2)||!finite(s.clearance,.05,.8)||!finite(s.diameter,0,8)||!finite(s.jointCount,0,24)||!['auto','round','square','flat','hex','trapezoid','tongue'].includes(s.jointType)||!['auto','manual'].includes(s.jointPlacement)||!['separate','lower','upper'].includes(s.jointMount)||!Array.isArray(s.jointPoints)||s.jointPoints.length>24||!s.jointPoints.every(uv))throw Error('Invalid cut settings');
   if(s.file.triangles!==new DataView(s.file.buffer).getUint32(80,true))throw Error('Invalid triangle count');
   if(s.result){
    if(!s.mesh)throw Error('Missing transformed mesh');

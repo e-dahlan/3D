@@ -40,3 +40,19 @@ test('assembly check distinguishes volumetric overlap from face contact',async()
  const touch=moved(b,2,[40,0,0]);
  const r=await assemblyCollision({groups:[[a],[touch]],jointDetails:[]});assert.equal(r.collisions.length,0);
 });
+
+import {splitOversizedPlan} from '../src/lib/split-print.js';
+test('new axial keys integrate into automatic split and preserve assembly fit',async()=>{
+ for(const jointType of ['hex','trapezoid','tongue']){
+  const r=await splitOversizedPlan([[{part:'source',buffer:testMesh()}]],[40,45,30],.25,()=>{},{jointType,jointCount:1,diameter:5,connectors:true});
+  assert.ok(r.jointDetails.length);assert.equal(r.jointDetails[0].joints[0]?.type,jointType);
+  assert.ok(r.pinCount>0);for(const g of r.groups)for(const m of g)requireClosed(m.buffer);
+  const check=await assemblyCollision({...r,motionSeam:r.jointDetails[0].path});assert.equal(check.motionSamples,8);assert.equal(check.collisions.length,0);
+ }
+});
+test('sampled insertion can find interference absent from final pose',async()=>{
+ const lower={...moved({buffer:testMesh(true)},2,[0,0,12]),piecePath:'0.0'};
+ const upper={buffer:testMesh(true),piecePath:'0.1'};
+ const r=await assemblyCollision({groups:[[lower],[upper]],jointDetails:[{path:'0',axis:2,cut:12,joints:[],mount:'lower'}],motionSeam:'0'});
+ assert.equal(r.motionSamples,8);assert.ok(r.collisions.some(c=>c.distance>0));
+});

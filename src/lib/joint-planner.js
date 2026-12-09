@@ -3,7 +3,7 @@
 // rectangular keys for thin-walled parts. Never place a socket in empty space.
 import {bounds,indexedMesh} from './three-mf.js';
 const cache=new WeakMap(),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-export const jointTypes=['auto','round','square','flat'];
+export const jointTypes=['auto','round','square','flat','hex','trapezoid','tongue'];
 export const MAX_JOINTS=24;
 export const jointMounts=['separate','lower','upper'];
 export const jointBed=(bed,mount)=>mount==='lower'||mount==='upper'?bed.map(n=>Math.max(1,n-7)):bed;
@@ -136,6 +136,9 @@ function variants(type,diameter,large=false){
  for(const d of sizes){
   if(type==='auto'||type==='round')list.push({type:'round',w:d,h:d});
   if(type==='square')list.push({type:'square',w:d,h:d});
+  if(type==='hex')list.push({type:'hex',w:d,h:d});
+  if(type==='trapezoid')list.push({type:'trapezoid',w:d,h:d*.8});
+  if(type==='tongue')list.push({type:'tongue',w:d,h:Math.max(1,d*.48)},{type:'tongue',w:Math.max(1,d*.48),h:d});
   if(type==='auto'||type==='flat'){
    const h=Math.max(.8,Math.min(d*.42,1.5));
    list.push({type:'flat',w:d,h},{type:'flat',w:h,h:d});
@@ -375,7 +378,17 @@ export function planJoints(buffer,axis,cut,clearance=.25,options={}){
 }
 export function pinPrimitive(j,axis,clearance=0,length=2*j.depth,position=j.p){
  const w=j.w+2*clearance,h=j.h+2*clearance,localW=axis===2?w:h,localH=axis===2?h:w;
- const shape=j.type==='round'?'cylinder(h='+length+',r='+w/2+',center=true,$fn=32);':'cube('+JSON.stringify([localW,localH,length])+',center=true);';
+ let shape;
+ if(j.type==='round')shape='cylinder(h='+length+',r='+w/2+',center=true,$fn=32);';
+ else if(['hex','trapezoid','tongue'].includes(j.type)){
+  // Axial, constant-section keys. A trapezoid is NOT a lateral sliding dovetail.
+  // Apply isotropic clearance via 2D offset, conservatively inside planner envelope.
+  const W=axis===2?j.w:j.h,H=axis===2?j.h:j.w;
+  const points=j.type==='hex'?[[-.5,0],[-.25,-.5],[.25,-.5],[.5,0],[.25,.5],[-.25,.5]]:j.type==='trapezoid'?[[-.32,-.5],[.32,-.5],[.5,.5],[-.5,.5]]:[[-.5,-.35],[-.35,-.5],[.35,-.5],[.5,-.35],[.5,.35],[.35,.5],[-.35,.5],[-.5,.35]];
+  // Always orient profile consistently with global cyclic seam axes.
+  const polygon=points.map(([u,v])=>axis===0?[-v*W,u*H]:axis===1?[v*W,-u*H]:[u*W,v*H]);
+  shape='linear_extrude(height='+length+',center=true)'+(clearance?'offset(delta='+clearance+',chamfer=true)':'')+'polygon('+JSON.stringify(polygon)+');';
+ }else shape='cube('+JSON.stringify([localW,localH,length])+',center=true);';
  return 'translate('+JSON.stringify(position)+')rotate('+JSON.stringify(axis===0?[0,90,0]:axis===1?[90,0,0]:[0,0,0])+')'+shape;
 }
 
