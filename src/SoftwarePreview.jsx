@@ -29,9 +29,10 @@ export default function SoftwarePreview({meshes,colors,view,wire,bed,lang,visibi
    for(const mesh of visible){
     const v=new DataView(mesh.buffer),count=v.getUint32(80,true),c=/^#[0-9a-f]{6}$/i.test(colors[mesh.part]||'')?colors[mesh.part]:'#c7d5e1',rgb=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
     for(let i=0;i<count;i+=step){
+     const paint=mesh.faceColors instanceof ArrayBuffer&&mesh.faceColors.byteLength===count*4?new Uint32Array(mesh.faceColors)[i]:0xffffffff,faceRGB=paint<=0xffffff?[(paint>>16)&255,(paint>>8)&255,paint&255]:rgb;
      const at=84+i*50,p=[0,1,2].map(j=>[0,1,2].map(k=>v.getFloat32(at+12+j*12+k*4,true)+(mesh.previewOffset?.[k]||0))),a=p.map(project);
      const normal=unit(cross(sub(p[1],p[0]),sub(p[2],p[0]))),light=.52+.48*Math.abs(dot(normal,unit([.35,-.5,1])));
-     faces.push({p:a,depth:a.reduce((s,n)=>s+n[2],0)/3,color:'rgb('+rgb.map(v=>Math.round(v*light)).join(',')+')'});
+     faces.push({p:a,depth:a.reduce((s,n)=>s+n[2],0)/3,color:'rgb('+faceRGB.map(v=>Math.round(v*light)).join(',')+')'});
     }
    }
    faces.sort((a,b)=>a.depth-b.depth);ctx.lineWidth=.5;

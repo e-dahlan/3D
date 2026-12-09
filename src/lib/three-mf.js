@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import {colorAt,countFaces} from './face-colors.js';
 import {meshDimensions} from './mesh.js';
 import {LAB_MECHANICAL,mapExportCredits} from './lab-data.js';
 import {isAlternateAssembly} from './parser.js';
@@ -226,7 +227,7 @@ const transform=(x,y,z)=>ident+' '+[x,y,z].map(num).join(' ');
 export function indexedMesh(buffer){
  const v=new DataView(buffer),count=v.getUint32(80,true);
  if(buffer.byteLength!==84+count*50||!count)throw Error('Invalid STL mesh');
- const vertices=[],triangles=[],ids=new Map(),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+ const vertices=[],triangles=[],faceIndices=[],ids=new Map(),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
  for(let i=0;i<count;i++){
   const indices=[];
   for(let j=0;j<3;j++){
@@ -240,12 +241,12 @@ export function indexedMesh(buffer){
    }
    indices.push(idx);
   }
-  if(new Set(indices).size===3)triangles.push(indices);
+  if(new Set(indices).size===3){triangles.push(indices);faceIndices.push(i);}
  }
  if(!triangles.length)throw Error('No printable triangles');
- return {vertices,triangles,min,max};
+ return {vertices,triangles,min,max,faceIndices};
 }
-const meshXML=m=>'<mesh><vertices>'+m.vertices.map(([x,y,z])=>'<vertex x="'+num(x)+'" y="'+num(y)+'" z="'+num(z)+'"/>').join('')+'</vertices><triangles>'+m.triangles.map(([a,b,c])=>'<triangle v1="'+a+'" v2="'+b+'" v3="'+c+'"/>').join('')+'</triangles></mesh>';
+const meshXML=(m,properties)=>'<mesh><vertices>'+m.vertices.map(([x,y,z])=>'<vertex x="'+num(x)+'" y="'+num(y)+'" z="'+num(z)+'"/>').join('')+'</vertices><triangles>'+m.triangles.map(([a,b,c],i)=>{const p=properties?.[i];return '<triangle v1="'+a+'" v2="'+b+'" v3="'+c+'"'+(p==null?'':' pid="1" p1="'+p+'" p2="'+p+'" p3="'+p+'"')+'/>';}).join('')+'</triangles></mesh>';
 const modelRelationships=xml+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>';
 const contentTypes=xml+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="config" ContentType="application/octet-stream"/></Types>';
 
@@ -258,18 +259,27 @@ export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,2
  if(!groups.length)throw Error('No model to export');
  if(groups.length>36)throw Error('More than 36 physical pieces; split the project before exporting.');
  if(!bed.every(n=>Number.isFinite(n)&&n>0))throw Error('Invalid build plate');
- const palette=[...new Set(groups.flat().map(m=>rgba(colors[m.part])))];
+ const colorSet=new Set(groups.flat().map(m=>rgba(colors[m.part])));
+ for(const m of groups.flat())if(m.faceColors instanceof ArrayBuffer){
+  if(m.faceColors.byteLength!==countFaces(m.buffer)*4)throw Error('Invalid face colors');
+  for(const v of new Uint32Array(m.faceColors))if(v<=0xffffff)colorSet.add('#'+v.toString(16).padStart(6,'0').toUpperCase());
+ }
+ const palette=[...colorSet];
+ if(palette.length>256)throw Error('More than 256 distinct colors. Reduce the palette before exporting.');
  const resources=['<basematerials id="1">'+palette.map((c,i)=>'<base name="Filament '+(i+1)+'" displaycolor="'+c+'FF"/>').join('')+'</basematerials>'];
  const builds=[],objects=[],plates=[],assemblies=[];
  let id=2;
  const columns=Math.ceil(Math.sqrt(groups.length));
  groups.forEach((group,index)=>{
-  const parts=group.map(({part,buffer,componentIndex,componentCount})=>({id:id++,part,name:partLabel(part)+(componentCount>1?' '+(componentIndex+1)+'/'+componentCount:''),mesh:indexedMesh(buffer),filament:palette.indexOf(rgba(colors[part]))+1}));
+  const parts=group.map(({part,partName,buffer,faceColors,componentIndex,componentCount})=>{
+   const mesh=indexedMesh(buffer),fallback=rgba(colors[part]),properties=faceColors?mesh.faceIndices.map(i=>palette.indexOf(rgba(colorAt(faceColors,i,fallback)))):null;
+   return {id:id++,part,name:partName||partLabel(part)+(componentCount>1?' '+(componentIndex+1)+'/'+componentCount:''),mesh,properties,filament:palette.indexOf(fallback)+1};
+  });
   const objectId=id++,objectName=groups.length===1?name:name+' - '+(printMode==='separate'?'Filament '+parts[0].filament:parts[0].name);
   const lo=[0,1,2].map(k=>Math.min(...parts.map(p=>p.mesh.min[k]))),hi=[0,1,2].map(k=>Math.max(...parts.map(p=>p.mesh.max[k])));
   const offset=[bed[0]*(.5+1.2*(index%columns))-(lo[0]+hi[0])/2,bed[1]*(.5-1.2*Math.floor(index/columns))-(lo[1]+hi[1])/2,-lo[2]];
   const placement=transform(...offset);
-  for(const p of parts)resources.push('<object id="'+p.id+'" type="model" name="'+esc(p.name)+'" pid="1" pindex="'+(p.filament-1)+'">'+meshXML(p.mesh)+'</object>');
+  for(const p of parts)resources.push('<object id="'+p.id+'" type="model" name="'+esc(p.name)+'" pid="1" pindex="'+(p.filament-1)+'">'+meshXML(p.mesh,p.properties)+'</object>');
   resources.push('<object id="'+objectId+'" type="model" name="'+esc(objectName)+'"><components>'+parts.map(p=>'<component objectid="'+p.id+'"/>').join('')+'</components></object>');
   builds.push('<item objectid="'+objectId+'" transform="'+placement+'" printable="1"/>');
   objects.push('<object id="'+objectId+'">'+meta('name',objectName)+meta('extruder',parts[0].filament)+'<metadata face_count="'+parts.reduce((s,p)=>s+p.mesh.triangles.length,0)+'"/>'+

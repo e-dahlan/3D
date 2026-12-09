@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {meshFrom,dispose} from './lib/mesh.js';
 import {procedural} from './lib/preview.js';
-export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,bedLabel="Bed",onPlateSelect,onMeasurePoint,pickedPoints,riskMap=null}){
+export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,bedLabel="Bed",onPlateSelect,onMeasurePoint,pickedPoints,riskMap=null,onPaintFace}){
   const host=useRef(),state=useRef(),callback=useRef(onDimensions);callback.current=onDimensions;
   const cameraDirection=useRef([1,-1,1.18]);cameraDirection.current=['parking','desk_sign'].includes(modelId)?[.30,1,.75]:[1,-1,1.18];
-  const pointPick=useRef(onMeasurePoint);pointPick.current=onMeasurePoint;
+  const pointPick=useRef(onMeasurePoint);pointPick.current=onMeasurePoint;const paintPick=useRef(onPaintFace);paintPick.current=onPaintFace;
   const activeView=useRef(view);activeView.current=view;const platePick=useRef();platePick.current={plates,bed,onPlateSelect};
   const directionFor=type=>type==='back'?[0,1,.001]:type==='left'?[-1,0,.001]:type==='top'?[0,-.0001,1]:type==='bottom'?[0,-.0001,-1]:type==='front'?(modelId==='lab_illusion'?[-1,-1,.0001]:[0,['parking','desk_sign'].includes(modelId)?1:-1,.001]):type==='side'?(modelId==='lab_illusion'?[1,-1,.0001]:[1,0,.0001]):cameraDirection.current;
   const activeDirection=useRef(directionFor);activeDirection.current=directionFor;
@@ -25,7 +25,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     // A short click (not an orbit drag) on any visible bed selects it.
     let down=null;
     const pickDown=e=>{if(e.button===0)down=[e.clientX,e.clientY]};
-    const pickUp=e=>{const opts=platePick.current,p=down;down=null;if(!p||Math.hypot(e.clientX-p[0],e.clientY-p[1])>5 )return;const r=renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)),camera);if(pointPick.current){group.updateMatrixWorld(true);const hits=ray.intersectObjects(group.children.filter(m=>m.visible),true);if(hits.length)pointPick.current(hits[0].point.toArray());return;}if(!opts?.onPlateSelect||!(opts.plates?.length>1)||camera.position.z<0)return;const hit=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),0),new THREE.Vector3());if(hit){const plate=opts.plates.find(b=>Math.abs(hit.x-b.center[0])<=opts.bed[0]/2&&Math.abs(hit.y-b.center[1])<=opts.bed[1]/2);if(plate)opts.onPlateSelect(plate.index);}};
+    const pickUp=e=>{const opts=platePick.current,p=down;down=null;if(!p||Math.hypot(e.clientX-p[0],e.clientY-p[1])>5 )return;const r=renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)),camera);if(pointPick.current||paintPick.current){group.updateMatrixWorld(true);const hits=ray.intersectObjects(group.children.filter(m=>m.visible),true);if(hits.length){if(paintPick.current)paintPick.current(hits[0].faceIndex);else pointPick.current(hits[0].point.toArray());}return;}if(!opts?.onPlateSelect||!(opts.plates?.length>1)||camera.position.z<0)return;const hit=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),0),new THREE.Vector3());if(hit){const plate=opts.plates.find(b=>Math.abs(hit.x-b.center[0])<=opts.bed[0]/2&&Math.abs(hit.y-b.center[1])<=opts.bed[1]/2);if(plate)opts.onPlateSelect(plate.index);}};
     renderer.domElement.addEventListener('pointerdown',pickDown);renderer.domElement.addEventListener('pointerup',pickUp);
     scene.add(new THREE.HemisphereLight(0xeaf1ff,0x4c4b43,2.3));
     for(const [pos,intensity,color] of [[[90,-80,130],3.5,0xffedd7],[[-60,80,100],1.8,0x92b8ff],[[0,110,120],1.4,0xffffff]]){const l=new THREE.DirectionalLight(color,intensity);l.position.set(...pos);scene.add(l);}
@@ -80,7 +80,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
   useEffect(()=>{
     const s=state.current;if(!s)return;
     s.group.position.set(0,0,0);s.group.children.slice().forEach(m=>{s.group.remove(m);dispose(m);});
-    const meshes=exact?exact.map(({part,buffer,previewOffset})=>{const m=meshFrom(buffer,part,colors[part]||'#a3adbf',uploaded);if(previewOffset)m.position.set(...previewOffset);return m;}):procedural(model,params);
+    const meshes=exact?exact.map(({part,buffer,previewOffset,faceColors})=>{const m=meshFrom(buffer,part,colors[part]||'#a3adbf',uploaded);m.userData.faceColors=faceColors;if(previewOffset)m.position.set(...previewOffset);return m;}):procedural(model,params);
     meshes.forEach(m=>{m.material.wireframe=wire;m.visible=visibility[m.name]!==false;s.group.add(m);});
     if(exploded&&meshes.length>1){
       const b0=new THREE.Box3().setFromObject(s.group),c0=b0.getCenter(new THREE.Vector3()),size0=b0.getSize(new THREE.Vector3()),baseGap=Math.max(8,Math.min(28,size0.length()*.16)),gap=baseGap*(typeof exploded==='number'?exploded:1);
@@ -141,8 +141,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       if(!m.geometry||!m.material)continue;
       const g=m.geometry,pos=g.getAttribute('position'),norm=g.getAttribute('normal');
       if(!riskMap||!pos||!norm){
-        if(g.hasAttribute('color')){g.deleteAttribute('color');m.material.vertexColors=false;m.material.needsUpdate=true;}
-        if(colors[m.name]&&!m.material.map)m.material.color.set(colors[m.name]);
+        if(m.userData.faceColors instanceof ArrayBuffer&&pos&&m.userData.faceColors.byteLength===pos.count/3*4){const data=new Uint32Array(m.userData.faceColors),rgb=new Float32Array(pos.count*3),c=new THREE.Color();for(let i=0;i<data.length;i++){c.set(data[i]<=0xffffff?data[i]:colors[m.name]||'#a3adbf');for(let j=0;j<3;j++)rgb.set([c.r,c.g,c.b],(i*3+j)*3);}g.setAttribute('color',new THREE.BufferAttribute(rgb,3));m.material.color.set('white');m.material.vertexColors=true;m.material.needsUpdate=true;}else{if(g.hasAttribute('color')){g.deleteAttribute('color');m.material.vertexColors=false;m.material.needsUpdate=true;}if(colors[m.name]&&!m.material.map)m.material.color.set(colors[m.name]);}
         continue;
       }
       g.computeBoundingBox();

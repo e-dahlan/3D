@@ -7,6 +7,7 @@ import {STLExporter} from 'three/addons/exporters/STLExporter.js';
 import {ThreeMFLoader} from 'three/addons/loaders/3MFLoader.js';
 import JSZip from 'jszip';
 import {bounds} from './three-mf.js';
+import {UNPAINTED,MAX_PAINT_TRIANGLES} from './face-colors.js';
 
 export const MAX_FILE_BYTES=100*1024*1024;
 export const MAX_TRIANGLES=2000000;
@@ -19,7 +20,7 @@ const allocate=n=>{
  return new ArrayBuffer(84+n*50);
 };
 
-function normalizeTriangles(count,read){
+function normalizeTriangles(count,read,onKeep){
  const buffer=allocate(count),out=new DataView(buffer),p=new Float64Array(9);
  let kept=0,removed=0;
  for(let i=0;i<count;i++){
@@ -32,7 +33,7 @@ function normalizeTriangles(count,read){
   const at=84+kept*50;
   out.setFloat32(at,nx/L,true);out.setFloat32(at+4,ny/L,true);out.setFloat32(at+8,nz/L,true);
   for(let k=0;k<9;k++)out.setFloat32(at+12+k*4,p[k],true);
-  kept++;
+  onKeep?.(i,kept);kept++;
  }
  if(!kept)fail('empty','No valid non-degenerate triangles');
  out.setUint32(80,kept,true);
@@ -87,8 +88,28 @@ export async function importModelDetails(file){
   let n=0;root.traverse(o=>{if(o.isMesh){const g=o.geometry;n+=(g.index?.count||g.attributes.position.count)/3}});
   if(!n)fail('empty','No triangles found');
   if(n>MAX_TRIANGLES)fail('triangles','Model exceeds 2,000,000 triangles');
+  if(ext==='3mf'&&n<=MAX_PAINT_TRIANGLES){
+   const sources=[];let at=0;
+   root.traverse(o=>{if(o.isMesh){const g=o.geometry,count=(g.index?.count||g.attributes.position.count)/3;if(count){sources.push({o,g,start:at,count,name:o.name||'Part '+(sources.length+1)});at+=count;}}});
+   const palette=new Uint32Array(n);palette.fill(UNPAINTED);
+   const ranges=[];let cursor=0,source=sources[0],keepCount=0,hasColor=false;
+   const point=new THREE.Vector3(),c=new THREE.Color();
+   const result=normalizeTriangles(n,(i,p)=>{
+    while(i>=source.start+source.count){source=sources[++cursor];}
+    const {o,g}=source,local=i-source.start,rev=o.matrixWorld.determinant()<0;
+    for(let j=0;j<3;j++){const idx=local*3+(rev&&j?3-j:j),v=g.index?g.index.getX(idx):idx;point.fromBufferAttribute(g.attributes.position,v).applyMatrix4(o.matrixWorld);p.set(point.toArray(),j*3);}
+    return true;
+   },(i,kept)=>{
+    const {o,g}=source,local=i-source.start,material=Array.isArray(o.material)?o.material[g.groups.find(x=>local*3>=x.start&&local*3<x.start+x.count)?.materialIndex||0]:o.material;
+    if(g.attributes.color){const a=g.attributes.color;let r=0,b=0,green=0;for(let j=0;j<3;j++){const k=g.index?g.index.getX(local*3+j):local*3+j;r+=a.getX(k);green+=a.getY(k);b+=a.getZ(k);}c.setRGB(r/3,green/3,b/3);palette[kept]=c.getHex();hasColor=true;}
+    else if(material?.color){palette[kept]=material.color.getHex();hasColor=true;}
+    if(!ranges.length||ranges.at(-1).source!==cursor)ranges.push({source:cursor,name:source.name,start:kept,count:0});
+    ranges.at(-1).count++;keepCount++;
+   });
+   return {...result,format:ext,faceColors:hasColor?palette.slice(0,keepCount).buffer:undefined,partRanges:ranges.length<=200?ranges.map(({source,...r})=>r):undefined,colorImportLimited:ranges.length>200};
+  }
   const exported=new STLExporter().parse(root,{binary:true});
-  return {...parseSTL(exported.buffer),format:ext};
+  return {...parseSTL(exported.buffer),format:ext,...(ext==='3mf'?{colorImportLimited:true}:{})};
  }finally{root?.traverse(o=>{o.geometry?.dispose();for(const m of [].concat(o.material||[]))m.dispose?.()})}
 }
 export async function importModel(file){return (await importModelDetails(file)).buffer;}

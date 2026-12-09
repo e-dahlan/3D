@@ -11,7 +11,7 @@ export function reliefSource({grid,width=100,base=2,depth=3,invert=false}={}){
 // Internal compartment dimensions are preserved; outer dimensions include walls.
 export function boxSource({inner=[80,50,30],wall=2.4,bottom=2.4,columns=1,rows=1,lid=false,clearance=.3}={}){
  if(!vec(inner,3,5,500)||!valid(wall,1.2,10)||!valid(bottom,1.2,10)||!Number.isInteger(columns)||columns<1||columns>8||!Number.isInteger(rows)||rows<1||rows>8||!valid(clearance,.1,1))throw Error('invalid-values');
- const [w,d,h]=inner,W=w+wall*(columns+1),D=d+wall*(rows+1),H=h+bottom;
+ const [w,d,h]=inner,W=w*columns+wall*(columns+1),D=d*rows+wall*(rows+1),H=h+bottom;
  // inner width/depth are each compartment's clear dimensions.
  if(W>1000||D>1000)throw Error('invalid-values');
  let code='difference(){'+cube([W,D,H]);
