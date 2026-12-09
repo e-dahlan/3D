@@ -8,6 +8,8 @@ const url=path=>{const u=new URL(import.meta.env.BASE_URL+path,location.href);if
 export const photosOf=m=>[...new Set([...(m.photos?.length?m.photos:m.thumbnail?[m.thumbnail]:[]),...(m.actionPhoto?[m.actionPhoto]:[])])];
 const angleName=(i,t,m)=>photosOf(m)[i]===m.actionPhoto?(isRefreshed(m.actionPhoto)?t.angleAlternate:t.actionImage):t[m?.photoKinds?.[i]]||[t.anglePerspective,t.angleFront,t.angleAlternate][i]||t.photo+' '+(i+1);
 const titleOf=(m,lang)=>displayTitle(m,lang);
+// Only real contextual photographs belong on hover. Generated alternate camera angles remain in the photo dialog.
+const hoverPhoto=m=>m?.actionPhoto&&!isRefreshed(m.actionPhoto)?m.actionPhoto:null;
 function Photo({path,alt,lazy=true,className=''}){const [failed,setFailed]=useState(false);useEffect(()=>setFailed(false),[path]);return path&&!failed?<img className={className} loading={lazy?'lazy':'eager'} decoding="async" src={url(path)} alt={alt} onLoad={e=>{e.currentTarget.dataset.loaded="true"}} onError={()=>setFailed(true)}/>:<Box size={52} className="fallback-art"/>}
 function AngleStrip({model,angle,setAngle,t,lang,large=false}){
  const photos=photosOf(model);
@@ -31,14 +33,14 @@ function ModelCard({entry,lang,t,onOpen,onPreview,favorite,onFavorite,showFolder
  const [choice,setChoice]=useState(null);
  const active=variants.find(v=>v.key===choice)||initial;
  const model=active?.model||catalogModel(entry.openId)||entry;
- const photos=photosOf(model),photo=active?.photo||photos[0]||model.thumbnail;
+ const photos=photosOf(model),photo=active?.photo||photos[0]||model.thumbnail,hover=hoverPhoto(model);
  const open=()=>onOpen(active?.id||entry.openId||entry.id,active?.params);
  const preview=()=>onPreview(model,Math.max(0,photos.indexOf(photo)),active?.params);
  return <article className={"model-card library-card"+(isRefreshed(photo)?" studio-render-card":"")}>
-   <div className={"model-art "+(model.actionPhoto?"has-action-art":"")}>
+   <div className={"model-art "+(hover?"has-action-art":"")}>
      <button type="button" className="photo-open" onClick={open} aria-label={t.customize+' · '+entry[lang]}>
        <Photo key={photo} path={photo} alt={entry[lang]+(active?' · '+active.label:'')} className="model-primary"/>
-       {model.actionPhoto&&<Photo key={model.actionPhoto} path={model.actionPhoto} alt="" className="model-action"/>}
+       {hover&&<Photo key={hover} path={hover} alt="" className="model-action"/>}
      </button>
      <button type="button" className={'card-favorite '+(favorite?'selected':'')} aria-pressed={favorite} title={favorite?t.libraryUnfavorite:t.libraryFavorite} aria-label={(favorite?t.libraryUnfavorite:t.libraryFavorite)+' · '+entry[lang]} onClick={()=>onFavorite(entry.id)}><Heart size={18} fill={favorite?'currentColor':'none'}/></button>
      <button type="button" className="photo-expand" onClick={preview} title={t.previewPhotos} aria-label={t.previewPhotos+' · '+entry[lang]}><Expand size={15}/></button>
@@ -69,9 +71,9 @@ export function PhotoDialog({preview,onClose,onAngle,onOpen,t,lang}){
 }
 const folderIcons={cars:CarFront,names:Type,keychains:KeyRound,desk:Armchair,signs:House,lighting:Lightbulb,gifts:Gift,storage:Archive,kitchen:Stamp,printing:Printer,tools:Plug,puzzles:Gamepad2,other:Folder};
 function FolderCard({section,entries,lang,t,onClick}){
- const Icon=folderIcons[section.id]||Folder;
+ const Icon=folderIcons[section.id]||Folder,cover=catalogModel(section.cover),hover=hoverPhoto(cover);
  return <button className={"library-folder"+(isRefreshed(catalogModel(section.cover)?.thumbnail)?" studio-render-folder":"")} type="button" onClick={onClick} aria-label={section[lang]+' · '+countText(t,entries.length)}>
-  <div className="folder-preview"><Photo path={catalogModel(section.cover)?.thumbnail} alt="" className="model-primary"/>{catalogModel(section.cover)?.actionPhoto&&<Photo path={catalogModel(section.cover).actionPhoto} alt="" className="model-action"/>}</div>
+  <div className="folder-preview"><Photo path={catalogModel(section.cover)?.thumbnail} alt="" className="model-primary"/>{hover&&<Photo path={hover} alt="" className="model-action"/>}</div>
   <div className="folder-body"><div className="folder-title"><span className="folder-symbol"><Icon size={20}/></span><strong>{section[lang]}</strong><ChevronRight className="folder-chevron" size={18}/></div><div className="folder-meta"><span>{countText(t,entries.length)}</span></div></div>
  </button>;
 }
