@@ -748,3 +748,9 @@ html[dir=rtl] .folder-back svg{transform:scaleX(-1)}
 
 /* Separate bed-size toggle; distinct from the model ruler. */
 .tool.bed-dimensions-toggle{flex:none;font-size:11px;font-weight:750;letter-spacing:.2px;font-variant-numeric:tabular-nums}.tool.bed-dimensions-toggle.active{color:#8bdac7;border-color:#508f83;background:#203530}
+
+/* Keep the switch on the title row; the help text must never squeeze it. */
+.param.smart-name-setting{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 12px}
+.param.smart-name-setting .param-label{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere}
+.param.smart-name-setting .param-note{grid-column:1/-1;grid-row:2;display:block;white-space:normal;overflow-wrap:break-word;line-height:1.55;font-size:11px;color:var(--muted,#9aa8b9)}
+.param.smart-name-setting>:nth-child(2){grid-column:2;grid-row:1;justify-self:end;flex-shrink:0}

@@ -4,6 +4,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
 import {defaults,partsOf,allPartOf} from '../src/lib/parser.js';
+import {caps,contains} from '../src/lib/direct-name.js';
 import {encodeQR,qrPayload} from '../src/lib/qr.js';
 const data=Object.fromEntries(fonts.map(f=>[f,readFileSync(new URL('../public/fonts/'+f+'.ttf',import.meta.url))]));
 const source=name=>readFileSync(new URL('../src/models/'+name+'.scad',import.meta.url),'utf8');
@@ -147,4 +148,16 @@ test('five regional souvenir models have aligned, sealed color parts, flush and 
    assert.ok(Math.abs(solidStats(all).volume-stats.reduce((v,x)=>v+x.volume,0))<.2,id+' color volumes');
   }
  }
+});
+
+test('actual E and إدريس using bundled fonts have supported name contours and connected unified mesh',async(t)=>{
+ const s=source('FINAL_Monogram_Customizer'),p={...defaults(s),initial_letter:'E',arabic_name:'إدريس',initial_font:'Georgia',arabic_font:'Cairo',smart_name_position:true};
+ const render=changes=>compile(prepareSource(s,{...p,...changes}),data);
+ const base=await render({arabic_name:'',export_part:'English_Initial'}),detail=await render({export_part:'Arabic_Name'}),full=await render({export_part:'All'});
+ const core=caps(base,p.initial_thickness),name=caps(detail,p.initial_thickness+p.name_protrusion);
+ assert.ok(core.length&&name.length);
+ assert.ok(name.every(g=>g.points.every(v=>core.some(c=>contains(v,c)))),'every real glyph contour including dots must lie over the supporting initial');
+ assert.deepEqual(topology(full),{components:1,nonManifold:0});
+ const bounds=gs=>gs.flatMap(g=>g.points).reduce((b,v)=>[Math.min(b[0],v[0]),Math.min(b[1],v[1]),Math.max(b[2],v[0]),Math.max(b[3],v[1])],[Infinity,Infinity,-Infinity,-Infinity]);
+ t.diagnostic('E bounds '+JSON.stringify(bounds(core))+'; Idris bounds '+JSON.stringify(bounds(name)));
 });
