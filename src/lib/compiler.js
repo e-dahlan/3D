@@ -8,7 +8,7 @@ import {stencilBridges,latticePosts} from './stencil-bridges.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
 import {derivedLabData,normalizeIllusionName} from './lab-data.js';
 import {calligraphyLayout} from './calligraphy-layout.js';
-import {directNameLayout,removeCollapsedFaces} from './direct-name.js';
+import {directNameLayout,supportedNameLayout,removeCollapsedFaces} from './direct-name.js';
 export const fonts=allFontFiles;
 // Commercial system fonts are not distributed. Open substitutes are bundled.
 export const fontAliases={'Georgia':'DejaVu Serif','Times New Roman':'Liberation Serif','Arial':'Liberation Sans','Traditional Arabic':'Amiri','Tahoma':'Cairo'};
@@ -133,10 +133,15 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
   const directScene='// D3_DIRECT_NAME_SCENE';
   const directName=source.includes(directScene);
   if(directName){
-    const probe=source.slice(0,source.indexOf(directScene))+
-      '\nlinear_extrude(1) core_2d();\ntranslate([0,0,3])linear_extrude(1)arabic_name_2d();';
-    const layout=directNameLayout(await compile(probe,fontData,log));
+    const supported=source.includes('// D3_SUPPORTED_NAME');
+    const smart=!/\bsmart_name_position\s*=\s*false\s*;/.test(source);
+    const core=supported?'apply_standing_base_cut() linear_extrude(1) core_2d();':'linear_extrude(1) core_2d();';
+    const probe=source.slice(0,source.indexOf(directScene))+'\n'+core+'\ntranslate([0,0,3])linear_extrude(1)arabic_name_2d();';
+    const mesh=await compile(probe,fontData,log);
+    const layout=supported?supportedNameLayout(mesh,smart):directNameLayout(mesh);
+    if(supported&&smart&&layout.scale<.35)log('Smart fit reduced the name substantially; use a larger initial or wider font for fine details.');
     source=source.replace(/name_shift\s*=\s*\[0,0\];\s*\/\/ D3_DIRECT_NAME_SHIFT/,'name_shift='+JSON.stringify(layout.shift)+';')
+      .replace(/name_layout_scale\s*=\s*1;\s*\/\/ D3_NAME_LAYOUT_SCALE/,'name_layout_scale='+(layout.scale??1)+';')
       .replace('// D3_DIRECT_NAME_LINKS',()=>layout.links)
       .replace(directScene,'');
   }

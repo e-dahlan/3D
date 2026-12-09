@@ -108,3 +108,69 @@ export function removeCollapsedFaces(buffer){
  valid.forEach((i,j)=>out.set(bytes.subarray(84+i*50,134+i*50),84+j*50));
  return out.buffer;
 }
+
+// Full contour containment for the public monogram. Do not bridge, clip or
+// independently move glyphs. The name, dots and hamzas transform as one shape.
+const orient=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+function edgesCross(a,b,c,d){
+ if(Math.max(a[0],b[0])+epsilon<Math.min(c[0],d[0])||Math.max(c[0],d[0])+epsilon<Math.min(a[0],b[0])||Math.max(a[1],b[1])+epsilon<Math.min(c[1],d[1])||Math.max(c[1],d[1])+epsilon<Math.min(a[1],b[1]))return false;
+ const x=orient(a,b,c),y=orient(a,b,d),z=orient(c,d,a),w=orient(c,d,b);
+ return ((x<=epsilon&&y>=-epsilon)||(y<=epsilon&&x>=-epsilon))&&((z<=epsilon&&w>=-epsilon)||(w<=epsilon&&z>=-epsilon));
+}
+export function smartNameFit(core,glyphs,{margin=.35}={}){
+ if(!glyphs.length)return {shift:[0,0],scale:1,links:''};
+ if(!core.length)throw Error('No supporting initial for Arabic name');
+ const box=bounds(core.flatMap(c=>c.points)),nb=bounds(glyphs.flatMap(g=>g.points)),origin=[(nb[0]+nb[2])/2,(nb[1]+nb[3])/2];
+ const points=glyphs.flatMap(g=>g.points),relative=points.map(p=>[p[0]-origin[0],p[1]-origin[1]]);
+ const allEdges=core.flatMap(c=>c.edges),inside=p=>core.some(c=>contains(p,c)),clear=p=>inside(p)&&allEdges.every(([a,b])=>sq(p,projection(p,a,b))>=margin*margin);
+ const step=Math.max(.35,Math.max(box[2]-box[0],box[3]-box[1])/100);
+ const nx=Math.ceil((box[2]-box[0])/step)+1,ny=Math.ceil((box[3]-box[1])/step)+1,grid=new Uint8Array(nx*ny);
+ for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)grid[y*nx+x]=clear([box[0]+x*step,box[1]+y*step])?1:0;
+ // A cheap raster prefilter, followed by an exact contour/hole check.
+ const approx=p=>{const x=Math.round((p[0]-box[0])/step),y=Math.round((p[1]-box[1])/step);return x>=0&&x<nx&&y>=0&&y<ny&&grid[y*nx+x];};
+ const probes=relative.filter((_,i)=>i%Math.max(1,Math.floor(relative.length/24))===0);
+ const candidates=[origin];
+ for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)if(grid[y*nx+x])candidates.push([box[0]+x*step,box[1]+y*step]);
+ candidates.sort((a,b)=>sq(a,origin)-sq(b,origin));
+ function valid(center,scale){
+  const shift=[center[0]-origin[0]*scale,center[1]-origin[1]*scale],transform=p=>[p[0]*scale+shift[0],p[1]*scale+shift[1]];
+  if(!points.every(p=>clear(transform(p))))return null;
+  for(const g of glyphs){
+   const moved={points:g.points.map(transform),edges:g.edges.map(e=>e.map(transform)),box:bounds(g.points.map(transform))};
+   // A name may not cross an outer edge or a hole in the initial.
+   for(const [a,b] of moved.edges)for(const [c,d] of allEdges){
+    if(edgesCross(a,b,c,d))return null;
+    if(sq(c,projection(c,a,b))<margin*margin||sq(d,projection(d,a,b))<margin*margin)return null;
+   }
+   // A fully enclosed hole must also be rejected, even without edge crossings.
+   if(core.some(c=>c.points.some(p=>contains(p,moved))))return null;
+  }
+  return {shift,scale,links:''};
+ }
+ const maxScale=Math.min(1,(box[2]-box[0]-2*margin)/Math.max(.001,nb[2]-nb[0]),(box[3]-box[1]-2*margin)/Math.max(.001,nb[3]-nb[1]));
+ if(maxScale<=0)throw Error('Initial too thin for supported name');
+ function search(scale){
+  for(const center of candidates){
+   if(!probes.every(p=>approx([center[0]+p[0]*scale,center[1]+p[1]*scale])))continue;
+   const fit=valid(center,scale);if(fit)return fit;
+  }
+  return null;
+ }
+ // Try the user's exact requested position/size first.
+ const exact=valid(origin,1);if(exact)return exact;
+ let previous=maxScale;
+ for(let scale=maxScale;scale>=.012;scale*=.90){
+  const fit=search(scale);
+  if(fit){
+   let best=fit,lo=scale,hi=previous;
+   for(let i=0;i<5;i++){const mid=(lo+hi)/2,refined=search(mid);if(refined){best=refined;lo=mid;}else hi=mid;}
+   return best;
+  }
+  previous=scale;
+ }
+ throw Error('Name cannot fit within this initial. Increase the letter size or choose a thicker font.');
+}
+export function supportedNameLayout(buffer,smart=true){
+ if(!smart)return {shift:[0,0],scale:1,links:''};
+ return smartNameFit(caps(buffer,1),caps(buffer,4));
+}

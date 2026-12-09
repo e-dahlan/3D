@@ -37,6 +37,9 @@ frame_fit_scale = 0.94; // [0.80:0.02:1.30]
 frame_border_width = 6.5; // [3.5:0.5:12.0]
 
 /* [3. Arabic Name Placement - حجم وموقع الاسم العربي] */
+// Smart positioning keeps the entire Arabic name supported by the initial | تموضع ذكي للاسم داخل الحرف
+smart_name_position = true;
+
 // Automatically scale down long names to stay inside the letter/frame | تصغير الأسماء الطويلة تلقائياً لتبقى مرتكزة داخل الحرف
 auto_fit_name_width = true;
 
@@ -237,7 +240,7 @@ module raw_arabic_name_2d() {
  d3_fit(arabic_name,full_arabic_font,final_name_size,initial_size*.75,initial_size*.30,"rtl","ar","Arab");
 }
 module arabic_name_2d() {
-    translate([max(-initial_size*.18,min(initial_size*.18,name_offset_x)), max(initial_size*.18,min(initial_size*.58,name_offset_y))])
+    translate([name_offset_x,name_offset_y])
         rotate([0, 0, name_tilt_angle])
             union() {
                 if (name_thickening > 0) offset(r = name_thickening / 2) raw_arabic_name_2d();
@@ -258,12 +261,14 @@ module arabic_name_2d() {
 
 // The name is embedded directly into the English letter. No backing plate.
 // The compiler fills in only the minimum local links needed for detached glyphs.
+// D3_SUPPORTED_NAME
 name_shift = [0,0]; // D3_DIRECT_NAME_SHIFT
+name_layout_scale = 1; // D3_NAME_LAYOUT_SCALE
 module direct_name_links_2d() {
     // D3_DIRECT_NAME_LINKS
 }
 module placed_name_2d() {
-    translate(name_shift) arabic_name_2d();
+    translate(name_shift) scale([name_layout_scale,name_layout_scale]) arabic_name_2d();
 }
 module core_2d() {
  union() {
