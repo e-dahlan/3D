@@ -135,11 +135,13 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
   if(directName){
     const supported=source.includes('// D3_SUPPORTED_NAME');
     const smart=!/\bsmart_name_position\s*=\s*false\s*;/.test(source);
+    if(supported&&smart)source=source.replace(/\bname_tilt_angle\s*=\s*-?[\d.]+\s*;/,'name_tilt_angle=0;');
     const core=supported?'apply_standing_base_cut() linear_extrude(1) core_2d();':'linear_extrude(1) core_2d();';
     const probe=source.slice(0,source.indexOf(directScene))+'\n'+core+'\ntranslate([0,0,3])linear_extrude(1)arabic_name_2d();';
     const mesh=await compile(probe,fontData,log);
     const requestedTilt=Number(source.match(/\bname_tilt_angle\s*=\s*(-?[\d.]+)\s*;/)?.[1]??0);
     const layout=supported?supportedNameLayout(mesh,smart,requestedTilt):directNameLayout(mesh);
+    if(supported&&smart&&layout.wordWidth)log('Smart composition: '+layout.wordWidth.toFixed(2)+' mm, tilt '+(layout.actualAngle??0)+'°, segments adjusted '+(layout.markShifts||[]).filter(p=>Math.hypot(...p)>.001).length);
     if(supported&&smart&&layout.scale<.35)log('Smart fit reduced the name substantially; use a larger initial or wider font for fine details.');
     source=source.replace(/name_shift\s*=\s*\[0,0\];\s*\/\/ D3_DIRECT_NAME_SHIFT/,'name_shift='+JSON.stringify(layout.shift)+';')
       .replace(/name_layout_scale\s*=\s*1;\s*\/\/ D3_NAME_LAYOUT_SCALE/,'name_layout_scale='+(layout.scale??1)+';')

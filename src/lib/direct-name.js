@@ -251,7 +251,7 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)candidates.push([box[0]+x*step,box[1]+y*step]);
  candidates.sort((a,b)=>sq(a,target)-sq(b,target));
  const span=Math.max(box[2]-box[0],box[3]-box[1],1),{groups,body}=movableMarks(glyphs);
- const editable=groups.length>0&&glyphs.every(g=>contourPolygon(g));
+ const polygons=glyphs.map(contourPolygon),canEdit=polygons.every(Boolean),editable=groups.length>0&&canEdit;
  const rigidIds=glyphs.map((_,i)=>i),bodyIds=editable?body:rigidIds;
  const angles=[requestedTilt,12,18,6,0,-6,-12,-18,24,-24,30,-30,36,-36,42,-42].filter((v,i,a)=>a.indexOf(v)===i);
  const variants=angles.flatMap(angle=>[1,.90,.82].map(ratio=>{
@@ -266,8 +266,8 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
  }));
  // Keep recognizable glyph spacing. Move detached marks as groups (e.g. the
  // two dots of ya), on the same side of their original parent, by small amounts.
- function tryMarks(moved,variant,scale){
-  const shifts=glyphs.map(()=>[0,0]),placed=bodyIds.map(i=>moved[i]);
+ function tryMarks(moved,variant,scale,baseShifts=null){
+  const shifts=baseShifts?baseShifts.map(p=>[...p]):glyphs.map(()=>[0,0]),placed=bodyIds.map(i=>moved[i]);
   if(!editable)return {shifts,moved,penalty:0};
   let penalty=0;
   for(const group of groups){
@@ -280,12 +280,12 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
    let found=false;
    for(const offset of options){
     const next=ids.map(i=>translate(moved[i],offset));
-    if(!next.every(g=>exact(g)&&!placed.some(a=>overlapShapes(a,g))))continue;
+    if(!next.every(g=>g.points.every(approx)&&exact(g)&&!placed.some(a=>overlapShapes(a,g))))continue;
     // Stay on the original side, without moving across the parent or another letter.
     const rad=-variant.angle*Math.PI/180,vertical=p=>Math.sin(rad)*p[0]+Math.cos(rad)*p[1];
     const anchor=centerOf(moved[group.anchor]),mark=next.map(centerOf).reduce((a,p)=>[a[0]+p[0]/ids.length,a[1]+p[1]/ids.length],[0,0]);
     if(group.side*(vertical(mark)-vertical(anchor))<=0)continue;
-    ids.forEach((i,k)=>{moved[i]=next[k];shifts[i]=offset;placed.push(next[k]);});
+    ids.forEach((i,k)=>{moved[i]=next[k];shifts[i]=[shifts[i][0]+offset[0],shifts[i][1]+offset[1]];placed.push(next[k]);});
     penalty+=Math.hypot(...offset)/Math.max(h,.01);found=true;break;
    }
    if(!found)return null;
@@ -336,13 +336,81 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
  if(!best){
   const old=smartNameFit(core,glyphs,{margin});return {...old,angle:0};
  }
+ // An Arabic word is not necessarily one rigid silhouette: ا د ر و and
+ // other disconnected segments can be raised/lowered a little, without
+ // separating joined letters or changing their order. Treat the dots and
+ // hamza as part of their original segment. Try this only when a rigid
+ // fit leaves the word noticeably small. Exact contour containment remains
+ // mandatory for every component; never extend the English initial.
+ if(canEdit&&bodyIds.length>1&&best.wordWidth<width*.65){
+  const rigid=best,rawWidth=Math.max(.01,nb[2]-nb[0]),rawHeight=Math.max(.01,nb[3]-nb[1]);
+  const goal=Math.min(width*.68,rawWidth*1.45);
+  const bodyGroups=new Map(bodyIds.map(i=>[i,groups.filter(g=>g.anchor===i).flatMap(g=>g.ids)]));
+  // Candidates cover the middle and upper-middle strokes. Rank centrally,
+  // without locking to a particular English character or a corner.
+  const positions=candidates.filter(p=>p[0]>=box[0]+width*.15&&p[0]<=box[0]+width*.85&&p[1]>=box[1]+height*.28&&p[1]<=box[1]+height*.73)
+   .filter((p,i)=>i%3===0);
+  const flexAngles=[12,18,24,6,0,-6,-12,-18,30,-30];
+  const flexVariants=flexAngles.flatMap(angle=>[1,.90,.82,.74].map(ratio=>{
+   const delta=angle-requestedTilt,rad=delta*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
+   const rot=p=>[cos*p[0]-sin*p[1],sin*p[0]+cos*p[1]],linear=p=>rot([p[0],p[1]*ratio]);
+   const local=glyphs.map(g=>transformShape(g,p=>linear([p[0]-origin[0],p[1]-origin[1]])));
+   const samples=local.map(g=>g.points.filter((_,i)=>i%Math.max(1,Math.floor(g.points.length/18))===0));
+   return {angle,delta,ratio,rot,linear,local,samples};
+  }));
+  // Search from the desired size down, not up from the smallest valid text.
+  let flexible=null,successfulScale=0;
+  const start=Math.min(1.45,Math.max(rigid.scale*1.12,goal/rawWidth*1.12));
+  const minScale=Math.max(.12,rigid.scale*.94);
+  for(let scale=start;scale>=minScale;scale*=.93){
+   if(successfulScale&&scale<successfulScale*.87)break;
+   for(const variant of flexVariants){
+    const maxLift=rawHeight*scale*.28;
+    const offsets=[0,.28,-.28,.55,-.55,.80,-.80,1,-1].map(v=>variant.rot([0,v*maxLift]));
+    for(const center of positions){
+     const move=p=>[center[0]+p[0]*scale,center[1]+p[1]*scale];
+     const shifts=glyphs.map(()=>[0,0]),moved=variant.local.map(g=>transformShape(g,move)),placed=[];
+     let penalty=0,valid=true;
+     // Large connected strokes constrain the placement first. Each other
+     // disconnected segment may adjust its baseline but not its horizontal order.
+     const order=[...bodyIds].sort((a,b)=>boxWidth(glyphs[b])*boxHeight(glyphs[b])-boxWidth(glyphs[a])*boxHeight(glyphs[a]));
+     for(const i of order){
+      const markIds=bodyGroups.get(i)||[];let found=false;
+      for(const off of offsets){
+       if(!variant.samples[i].every(p=>{const q=move(p);return approx([q[0]+off[0],q[1]+off[1]]);} ))continue;
+       const shape=translate(moved[i],off);
+       if(!exact(shape)||placed.some(a=>overlapShapes(a,shape)))continue;
+       moved[i]=shape;shifts[i]=off;placed.push(shape);
+       // Maintain all mark positions relative to their parent before local fitting.
+       for(const k of markIds){moved[k]=translate(moved[k],off);shifts[k]=off;}
+       penalty+=Math.hypot(...off)/Math.max(rawHeight*scale,.01);found=true;break;
+      }
+      if(!found){valid=false;break;}
+     }
+     if(!valid)continue;
+     const adjusted=tryMarks(moved,variant,scale,shifts);if(!adjusted)continue;
+     const actualBox=bounds(adjusted.moved.flatMap(g=>g.points)),wordWidth=actualBox[2]-actualBox[0],wordHeight=actualBox[3]-actualBox[1];
+     const cy=(actualBox[1]+actualBox[3])/2,relativeY=(cy-box[1])/height;
+     if(relativeY<.25||relativeY>.76||wordWidth<rigid.wordWidth*1.07)continue;
+     const normalizedPenalty=penalty/Math.max(1,bodyIds.length);
+     // Reward readable width and height, not just a numerical scale factor.
+     const quality=wordWidth/width+wordHeight/height*.30-Math.abs(relativeY-.56)*.35-(1-variant.ratio)*.13-normalizedPenalty*.12-adjusted.penalty*.012-Math.max(0,Math.abs(variant.angle)-25)*.001;
+     if(flexible&&quality<=flexible.flexQuality)continue;
+     const p=variant.linear(origin),shift=[center[0]-p[0]*scale,center[1]-p[1]*scale];
+     flexible={shift,scale,ratio:variant.ratio,angle:variant.delta,actualAngle:variant.angle,center,wordWidth,wordHeight,markShifts:adjusted.shifts,links:'',flexQuality:quality};
+     successfulScale=successfulScale||scale;
+    }
+   }
+  }
+  if(flexible)best=flexible;
+ }
  // Use the original text path unless marks really moved. When they do, reuse
  // the exact probed polygon outlines, including holes, for every color export.
  const changed=best.markShifts.some(p=>Math.hypot(...p)>1e-6);
  if(changed){
   const rad=best.angle*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
   best.geometry=glyphs.map((g,i)=>{
-   const poly=contourPolygon(g),off=best.markShifts[i];
+   const poly=polygons[i],off=best.markShifts[i];
    const points=poly.points.map(([x,y])=>[(cos*x-sin*y*best.ratio)*best.scale+best.shift[0]+off[0],(sin*x+cos*y*best.ratio)*best.scale+best.shift[1]+off[1]]);
    return 'polygon(points=['+points.map(point).join(',')+'],paths='+JSON.stringify(poly.paths)+');';
   }).join('\n');

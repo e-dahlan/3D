@@ -30,3 +30,15 @@ test('adaptive layout uses the middle crossbar of an E, rather than shrinking th
   assert.ok(contains(p,E),'supported '+i);
  }
 });
+
+test('a disconnected word may adapt its baseline while keeping the initial unchanged and every glyph supported',()=>{
+ const core=poly([[0,0],[50,0],[50,8],[13,8],[13,21],[43,21],[43,33],[13,33],[13,45],[50,45],[50,53],[0,53]]);
+ const glyphs=[rect(0,19,9,13),rect(11,23,8,6),rect(21,24,8,6),rect(31,24,7,7),rect(3,15,2,2)];
+ const r=adaptiveNameFit([core],glyphs,{requestedTilt:0});
+ assert.ok(r.wordWidth>0);assert.equal(r.links,'');
+ const a=(r.angle||0)*Math.PI/180;
+ for(const [i,g] of glyphs.entries())for(const [x,y] of g.points){
+  const off=r.markShifts?.[i]||[0,0],q=r.ratio??1;
+  assert.ok(contains([(Math.cos(a)*x-Math.sin(a)*y*q)*r.scale+r.shift[0]+off[0],(Math.sin(a)*x+Math.cos(a)*y*q)*r.scale+r.shift[1]+off[1]],core));
+ }
+});

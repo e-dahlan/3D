@@ -152,7 +152,7 @@ test('five regional souvenir models have aligned, sealed color parts, flush and 
 
 test('actual E and إدريس using bundled fonts have supported name contours and connected unified mesh',async(t)=>{
  const s=source('FINAL_Monogram_Customizer'),p={...defaults(s),initial_letter:'E',arabic_name:'إدريس',initial_font:'Georgia',arabic_font:'Cairo',smart_name_position:true};
- const render=changes=>compile(prepareSource(s,{...p,...changes}),data);
+ const render=changes=>compile(prepareSource(s,{...p,...changes}),data,m=>{if(String(m).includes('Smart composition:'))t.diagnostic(String(m));});
  const base=await render({arabic_name:'',export_part:'English_Initial'}),detail=await render({export_part:'Arabic_Name'}),full=await render({export_part:'All'});
  const core=caps(base,p.initial_thickness),name=caps(detail,p.initial_thickness+p.name_protrusion);
  assert.ok(core.length&&name.length);
@@ -164,5 +164,5 @@ test('actual E and إدريس using bundled fonts have supported name contours a
  t.diagnostic('E bounds '+JSON.stringify(letterBox)+'; Idris bounds '+JSON.stringify(nameBox)+'; width '+nameWidth.toFixed(2)+'; relative Y '+relativeY.toFixed(3));
  // Keep the actual name at least as legible as the former 30.35 mm corner placement,
  // or accept a modest width tradeoff only for a truly central composition.
- assert.ok(nameWidth>=30.3||(relativeY>=.24&&relativeY<=.76&&nameWidth>=25),'readable placement, not arbitrary tiny corner text');
+ assert.ok(relativeY>=.24&&relativeY<=.76&&nameWidth>=36,'readable central placement must not regress below the previous 36.14 mm result');
 });

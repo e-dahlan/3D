@@ -237,7 +237,7 @@ module d3_fit(value,family,sz,w,h,dir="ltr",lang="en",script="Latn"){
  }
 }
 module raw_arabic_name_2d() {
- d3_fit(arabic_name,full_arabic_font,final_name_size,initial_size*.75,initial_size*.30,"rtl","ar","Arab");
+ d3_fit(arabic_name,full_arabic_font,final_name_size,initial_size*(smart_name_position?1.2:.75),initial_size*(smart_name_position ? .65 : .30),"rtl","ar","Arab");
 }
 module arabic_name_2d() {
     translate([name_offset_x,name_offset_y])
