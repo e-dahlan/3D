@@ -11,7 +11,7 @@ export function recordUsage(kind,key){
  if(typeof navigator!=='undefined'&&(navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'))return;
  if(!incrementUsage(kind,key))return;
  // Optional Pages Function. No retry queue, no background sync, no query or referrer.
- if(typeof location!=='undefined'&&location.hostname==='3d.dahlan.dev'){
+ if(typeof location!=='undefined'&&location.hostname==='meshmakery.com'){
   fetch('/api/usage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,key}),credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,cache:'no-store'}).catch(()=>{});
  }
 }

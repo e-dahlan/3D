@@ -161,7 +161,7 @@ export default function App({initialProjectsOpen=false}={}){
   const totalTriangles=previewExact?.reduce((n,m)=>n+new DataView(m.buffer).getUint32(80,true),0)||0;
   const toastMessage=(msg)=>{setToast(msg);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToast(''),4200);};
   useEffect(()=>{if(webglFail&&previewMode==='exploded')setPreviewMode('assembled')},[webglFail,previewMode]);
-  useEffect(()=>{document.title=(page==='studio'?(displayTitle(selected,lang)||'Model'):page==='tools'?(lang==='ar'?'أدوات الطباعة ثلاثية الأبعاد':'3D Print Tools'):(lang==='ar'?'مكتبة التصاميم':'Model Library'))+' | DAHLAN 3D';document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';try{localStorage.setItem('formforge-lang',lang)}catch{}},[lang,page,model]);
+  useEffect(()=>{document.title=(page==='studio'?(displayTitle(selected,lang)||'Model'):page==='tools'?(lang==='ar'?'أدوات الطباعة ثلاثية الأبعاد':'3D Print Tools'):(lang==='ar'?'مكتبة التصاميم':'Model Library'))+' | MeshMakery';document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';try{localStorage.setItem('formforge-lang',lang)}catch{}},[lang,page,model]);
   useEffect(()=>{localStorage.setItem('dahlan-printer',JSON.stringify(printer));localStorage.setItem('dahlan-custom-bed',JSON.stringify(customBed));},[printer,customBed]);
   useEffect(()=>{const route=()=>{const next=routeFromHash();if(next){const pending=pendingVariant.current;pendingVariant.current=null;changeModel(next.id,next.preset,pending?.id===next.id?pending.settings:next.settings);if(pending?.project){setRestoredSplit(pending.project.split||null);setJoinClearance(pending.project.joinClearance??.25)}setStudioSession(n=>n+1);setPage('studio');}else setPage(outsidePage());window.scrollTo(0,0);};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
   useEffect(()=>{if(page==='studio'){try{localStorage.setItem('dahlan-recent-models',JSON.stringify(recentModels(readList('dahlan-recent-models'),model)))}catch{}}},[page,model]);
@@ -300,7 +300,7 @@ export default function App({initialProjectsOpen=false}={}){
   const statusIcon=displayStatus==='loading'?<LoaderCircle className="spin" size={14}/>:displayStatus==='ready'?<CheckCircle2 size={14}/>:['error','invalid'].includes(displayStatus)?<AlertTriangle size={14}/>:<span className="status-dot"/>;
   return <div className={'app-shell '+(page!=='studio'?'gallery-shell':'studio-shell')}>
     <header className="navbar">
-      <button className="brand brand-home" onClick={openGallery} aria-label={t.model}><div className="logo"><Box size={25} strokeWidth={2.1}/><span/></div><div><div className="brand-name">{t.brand}<span>.</span></div></div></button>
+      <button className="brand brand-home" onClick={openGallery} aria-label={t.model}><div className="logo"><img src={new URL(import.meta.env.BASE_URL+'favicon.svg',location.href).href} alt="" width="43" height="43"/></div><div><div className="brand-name">{t.brand}<span>.</span></div></div></button>
       <span className="nav-divider"/>
       <button className={'nav-button library-nav '+(page==='gallery'?'active':'')} onClick={openGallery} aria-label={t.model}><Boxes size={18}/><span>{t.model}</span></button>
       <button className={'nav-button workshop-nav '+(page==='tools'?'active':'')} onClick={()=>{if(page!=='tools'){setWorkshopSeed(null);setWorkshopVersion(n=>n+1)}openWorkshop()}} aria-label={t.workshopNav}><Settings2 size={17}/><span>{t.workshopNav}</span></button>

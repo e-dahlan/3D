@@ -1,7 +1,7 @@
 name: Tools checks (no deployment)
 on:
   push:
-    branches: [tools-phase-one, design-phase-two, library-phase-three, launch-phase-four]
+    branches: [tools-phase-one, design-phase-two, library-phase-three, launch-phase-four, meshmakery-brand]
   pull_request:
     branches: [main]
 permissions:

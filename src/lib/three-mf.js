@@ -292,11 +292,11 @@ export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,2
  // actual generator is explicitly identified by Designer and Title.
  const credits=model==='lab_map'?mapExportCredits(params):'';
  const root=xml+'<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">'+
- '<metadata name="Application">BambuStudio-01.09.07.52</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><metadata name="Designer">DAHLAN 3D</metadata><metadata name="Title">'+esc(name)+'</metadata><metadata name="Description">Created by DAHLAN 3D. Unsliced print project; verify your printer and filament profiles before slicing.'+(credits?' Map data: '+esc(credits)+'.':'')+'</metadata><resources>'+resources.join('')+'</resources><build>'+builds.join('')+'</build></model>';
+ '<metadata name="Application">BambuStudio-01.09.07.52</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><metadata name="Designer">MeshMakery</metadata><metadata name="Title">'+esc(name)+'</metadata><metadata name="Description">Created by MeshMakery. Unsliced print project; verify your printer and filament profiles before slicing.'+(credits?' Map data: '+esc(credits)+'.':'')+'</metadata><resources>'+resources.join('')+'</resources><build>'+builds.join('')+'</build></model>';
  const config=xml+'<config>'+objects.join('')+plates.join('')+'<assemble>'+assemblies.join('')+'</assemble></config>';
  // Minimal project settings retain plate dimensions and filament slots without
  // prescribing a real printer/nozzle choice or process/temperature profile.
- const settings={name:'DAHLAN 3D',from:'project',type:'project',version:'01.09.07.52',printer_technology:'FFF',printable_area:['0x0',bed[0]+'x0',bed[0]+'x'+bed[1],'0x'+bed[1]],printable_height:String(bed[2]),filament_colour:palette,extruder_colour:palette,filament_settings_id:palette.map(()=> 'Generic PLA'),filament_type:palette.map(()=> 'PLA')};
+ const settings={name:'MeshMakery',from:'project',type:'project',version:'01.09.07.52',printer_technology:'FFF',printable_area:['0x0',bed[0]+'x0',bed[0]+'x'+bed[1],'0x'+bed[1]],printable_height:String(bed[2]),filament_colour:palette,extruder_colour:palette,filament_settings_id:palette.map(()=> 'Generic PLA'),filament_type:palette.map(()=> 'PLA')};
  const zip=new JSZip();
  zip.file('[Content_Types].xml',contentTypes);zip.file('_rels/.rels',modelRelationships);zip.file('3D/3dmodel.model',root);zip.file('Metadata/model_settings.config',config);zip.file('Metadata/project_settings.config',JSON.stringify(settings,null,2));
  return zip.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:5}});

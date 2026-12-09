@@ -180,7 +180,7 @@ function WorkshopSession({lang,printer,setPrinter,customBed,setCustomBed,seed,in
     const exportColors={...colors,...Object.fromEntries(exportGroups.flat().filter(m=>m.part.startsWith('import-part-')).map(m=>[m.part,colors.source]))};
     download(await exportThreeMF({model:'uploaded-model',name,meshes:exportGroups.flat(),bed,groups:exportGroups,colors:exportColors,partLabel:p=>p==='source'?t.original:p.startsWith('pins')?t.pins:t.part+' '+(+p.split('-').pop()+1)}),name+'-print.3mf','model/3mf');
    }
-   else{const zip=new JSZip();groups.forEach((g,i)=>zip.file(name+'-'+String(i+1).padStart(2,'0')+(g.some(m=>m.joiner)?'-pins':'-piece')+'.stl',stlFromPrintPlan([g],bed)));if(result&&!layout)zip.file('ASSEMBLY-GUIDE.html',assemblyGuide(result,lang,name));zip.file('PRINT-README.txt','DAHLAN 3D\nModel: '+file.name+'\nPrinter volume: '+dims(bed)+'\n'+t.exportHint+'\n'+(result?.plain?t.cutWarning:''));download(await zip.generateAsync({type:'uint8array',compression:'DEFLATE'}),name+'-parts.zip','application/zip')}
+   else{const zip=new JSZip();groups.forEach((g,i)=>zip.file(name+'-'+String(i+1).padStart(2,'0')+(g.some(m=>m.joiner)?'-pins':'-piece')+'.stl',stlFromPrintPlan([g],bed)));if(result&&!layout)zip.file('ASSEMBLY-GUIDE.html',assemblyGuide(result,lang,name));zip.file('PRINT-README.txt','MeshMakery\nModel: '+file.name+'\nPrinter volume: '+dims(bed)+'\n'+t.exportHint+'\n'+(result?.plain?t.cutWarning:''));download(await zip.generateAsync({type:'uint8array',compression:'DEFLATE'}),name+'-parts.zip','application/zip')}
    recordUsage('export',type==='mf'?'3mf':type==='zip'?'zip':'stl');
   }catch(e){setError(e.message)}finally{setExporting(false)}
  }

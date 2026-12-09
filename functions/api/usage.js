@@ -3,7 +3,7 @@ const out=status=>new Response(null,{status,headers:{'Cache-Control':'no-store',
 export async function onRequestPost({request,env}){
  // Only same-origin, consent-enabled clients should send these aggregate events.
  // No IP/user-agent/referrer/cookies retained by this function.
- if(new URL(request.url).hostname!=='3d.dahlan.dev'||request.headers.get('Origin')!=='https://3d.dahlan.dev')return out(403);
+ if(new URL(request.url).hostname!=='meshmakery.com'||request.headers.get('Origin')!=='https://meshmakery.com')return out(403);
  if(request.headers.get('Sec-GPC')==='1'||request.headers.get('DNT')==='1')return out(204);
  if(!env.USAGE_DB)return out(204);
  if(!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type')||''))return out(415);

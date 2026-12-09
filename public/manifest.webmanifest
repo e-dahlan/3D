@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "DAHLAN 3D",
-  "short_name": "DAHLAN 3D",
+  "name": "MeshMakery",
+  "short_name": "MeshMakery",
   "description": "Arabic and English 3D model library and print preparation tools",
   "start_url": "./",
   "scope": "./",
