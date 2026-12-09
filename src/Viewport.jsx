@@ -12,7 +12,6 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
   const directionFor=type=>type==='back'?[0,1,.001]:type==='left'?[-1,0,.001]:type==='top'?[0,-.0001,1]:type==='bottom'?[0,-.0001,-1]:type==='front'?(modelId==='lab_illusion'?[-1,-1,.0001]:[0,['parking','desk_sign'].includes(modelId)?1:-1,.001]):type==='side'?(modelId==='lab_illusion'?[1,-1,.0001]:[1,0,.0001]):cameraDirection.current;
   const activeDirection=useRef(directionFor);activeDirection.current=directionFor;
   const [error,setError]=useState(false);
-  const showBedDimensions=!!plates?.length||view?.type==='bed';
   useEffect(()=>{
     const node=host.current;let renderer;
     try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});}catch{setError(true);onError?.();return;}
@@ -64,13 +63,13 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
   useEffect(()=>{
     const s=state.current;if(!s)return;
     const [w,d]=bed,step=Math.max(10,Math.ceil(Math.max(w,d)/500)*10);
-    const reference=showBedDimensions?dimensionReferencePlate(plates):null;
+    const reference=dimensionReferencePlate(plates);
     s.platform.children.slice().forEach(m=>{s.platform.remove(m);dispose(m);});
     for(const plate of plates||[{center:[0,0,0]}]){
     const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0x1d242e,side:THREE.FrontSide}));floor.position.z=-.18;s.platform.add(floor);
     const grid=[],border=[];
-    for(let x=-w/2;x<=w/2;x+=step)grid.push(x,-d/2,-.10,x,d/2,-.10);
-    for(let y=-d/2;y<=d/2;y+=step)grid.push(-w/2,y,-.10,w/2,y,-.10);
+    for(let x=-w/2;x<=w/2;x+=step)grid.push(x,-d/2,-.08,x,d/2,-.08);
+    for(let y=-d/2;y<=d/2;y+=step)grid.push(-w/2,y,-.08,w/2,y,-.08);
     const corners=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
     corners.forEach(([x,y],i)=>{const [a,b]=corners[(i+1)%4];border.push(x,y,-.08,a,b,-.08);});
     const lines=(points,color)=>new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3)),new THREE.LineBasicMaterial({color}));
@@ -79,22 +78,22 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     if(plates){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d');ctx.fillStyle='#242d3b';ctx.fillRect(0,0,256,64);ctx.font='bold 32px sans-serif';ctx.fillStyle='#dbe8f7';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(bedLabel+' '+(plate.index+1),128,32);const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),depthTest:false}));label.position.set(plate.center[0],plate.center[1]+(reference===plate?d*.53:-d*.53),Math.max(.5,Math.min(w,d)*.015));label.scale.set(w*.31,w*.0775,1);s.platform.add(label);}
     }
     if(reference){
-      const labelWidth=Math.min(w,d)*.30;
+      const labelWidth=Math.min(w,d)*.34;
       for(const guide of bedDimensionGuides(bed,reference.center)){
         const geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(guide.segments.flat(),3));
-        const line=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:guide.color,transparent:true,opacity:.9,depthWrite:false}));line.renderOrder=5;s.platform.add(line);
+        const line=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:guide.color,transparent:true,opacity:1,depthTest:false,depthWrite:false}));line.renderOrder=5;s.platform.add(line);
         const canvas=document.createElement('canvas');canvas.width=320;canvas.height=88;
         const ctx=canvas.getContext('2d');ctx.fillStyle='#18212df2';ctx.strokeStyle=guide.color;ctx.lineWidth=3;
         ctx.beginPath();if(ctx.roundRect)ctx.roundRect(2,2,316,84,12);else ctx.rect(2,2,316,84);ctx.fill();ctx.stroke();
         ctx.font='bold 36px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=guide.color;ctx.fillText(guide.label,160,44,298);
         const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-        const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false}));
+        const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
         sprite.position.set(...guide.position);sprite.scale.set(labelWidth,labelWidth*88/320,1);sprite.renderOrder=6;s.platform.add(sprite);
       }
     }
     s.multiplePlates=!!plates;s.axes.visible=!plates;s.axes.position.set(-w/2,-d/2,0);
     // Changing a printer or rebuilding the bed must not reset the user camera.
-  },[bed,plates,bedLabel,showBedDimensions]);
+  },[bed,plates,bedLabel]);
   useEffect(()=>{
     const s=state.current;if(!s)return;
     s.group.position.set(0,0,0);s.group.children.slice().forEach(m=>{s.group.remove(m);dispose(m);});

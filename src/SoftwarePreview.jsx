@@ -20,9 +20,9 @@ export default function SoftwarePreview({meshes,colors,view,wire,bed,lang,visibi
    const right=unit(cross(Math.abs(direction[2])>.999?[0,1,0]:[0,0,1],direction)),up=unit(cross(direction,right));
    const project=p=>{const a=sub(p,center);return [dot(a,right),-dot(a,up),dot(a,direction)]};
    const boxPoints=[];for(const x of [b.min[0],b.max[0]])for(const y of [b.min[1],b.max[1]])for(const z of [b.min[2],b.max[2]])boxPoints.push(project([x,y,z]));
-   const grounds=(plates||(view?.type==='bed'?[{center:[center[0],center[1],b.min[2]]}]:[])).map(p=>({p,polygon:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,c])=>project([p.center[0]+a*bed[0]/2,p.center[1]+c*bed[1]/2,p.center[2]]))}));
+   const grounds=(plates||(direction[2]>=0?[{center:[center[0],center[1],b.min[2]]}]:[])).map(p=>({p,polygon:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,c])=>project([p.center[0]+a*bed[0]/2,p.center[1]+c*bed[1]/2,p.center[2]]))}));
    for(const {polygon} of grounds)boxPoints.push(...polygon);
-   const reference=grounds.length?dimensionReferencePlate(grounds.map(g=>g.p)):null;
+   const reference=grounds.length&&direction[2]>=0?dimensionReferencePlate(grounds.map(g=>g.p)):null;
    const guides=reference?bedDimensionGuides(bed,reference.center):[];
    for(const g of guides){boxPoints.push(project(g.position));for(const s of g.segments)boxPoints.push(project(s.slice(0,3)),project(s.slice(3,6)));}
    const min=[0,1].map(k=>Math.min(...boxPoints.map(p=>p[k]))),max=[0,1].map(k=>Math.max(...boxPoints.map(p=>p[k]))),factor=Math.min(Math.max(8,w-(guides.length?100:36))/Math.max(1e-9,max[0]-min[0]),Math.max(8,h-(guides.length?72:36))/Math.max(1e-9,max[1]-min[1])),map=p=>[w/2+(p[0]-(min[0]+max[0])/2)*factor,h/2+(p[1]-(min[1]+max[1])/2)*factor];
