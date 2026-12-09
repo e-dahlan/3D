@@ -700,3 +700,27 @@ html[dir=rtl] .folder-back svg{transform:scaleX(-1)}
 .site-settings-dialog{color:var(--text,#ecf0f6);background:#181b21;border:1px solid #343b46;border-radius:15px;width:min(520px,calc(100vw - 24px));max-height:85vh;overflow:auto;padding:20px}.site-settings-dialog::backdrop{background:rgba(0,0,0,.65)}.site-settings-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}.site-settings-dialog section{display:grid;gap:10px;padding:15px 0;border-top:1px solid #343b46}.site-settings-dialog h2,.site-settings-dialog h3,.site-settings-dialog h4{margin:0}.site-settings-dialog small{line-height:1.65;color:#b5c0ce}.site-settings-dialog table{width:100%;border-collapse:collapse;font-size:13px}.site-settings-dialog td{padding:6px;border-bottom:1px solid #343b46}.site-settings-dialog .offline-footer{padding:0;display:grid;gap:8px}.site-discovery{display:flex;flex-wrap:wrap;gap:12px;max-width:1200px;margin:0 auto;padding:16px 20px 26px;font-size:12px}.site-discovery a{color:#9ba9bb}.site-discovery a:hover{color:#fff}.site-settings-button{flex-shrink:0}
 
 .logo{background:#171c24;box-shadow:none;overflow:hidden}.logo img{display:block;width:100%;height:100%}.brand-name{letter-spacing:-.045em}.brand-name>span{color:#ff8549}
+
+/* Gallery studio refresh: preserve the original artwork and layout of vehicle plates. */
+.studio-render-card .model-art,.studio-render-folder .folder-preview{background:#f6f4f0}
+.studio-render-card .photo-open img.model-action,.studio-render-folder .folder-preview img.model-action{background:#f6f4f0}
+.studio-render-card .library-variants{padding:10px 12px 0;gap:7px;align-items:stretch}
+.studio-render-card .library-variant{width:80px;min-width:0;flex:0 0 80px;border-radius:8px}
+.studio-render-card .library-variant img{aspect-ratio:4/3;background:#f6f4f0}
+.studio-render-card .library-variant span{font-size:10px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding:5px 3px;min-height:35px;display:flex;align-items:center;justify-content:center}
+.studio-render-card .card-copy{padding:12px 14px 15px;gap:8px}
+.studio-render-card .card-copy h3{font-size:16px;line-height:1.35}
+.studio-render-card .card-copy p{line-height:1.6}
+.studio-render-card .card-action{min-height:40px}
+.studio-render-card .catalog-info-link{font-size:11px}
+@media(hover:hover) and (pointer:fine){
+ .studio-render-card:hover .photo-open:not(:hover) img.model-action[data-loaded="true"]{opacity:0}
+ .studio-render-card:has(.model-action[data-loaded="true"]):hover .photo-open:not(:hover) .model-primary{opacity:1}
+}
+@media(max-width:760px){
+ .studio-render-card .library-variants{padding:7px 8px 0;gap:5px}
+ .studio-render-card .library-variant{width:64px;flex-basis:64px}
+ .studio-render-card .library-variant span{font-size:9px;min-height:32px}
+ .studio-render-card .card-copy{padding:9px}
+ .studio-render-card .card-copy h3{font-size:13px}
+}

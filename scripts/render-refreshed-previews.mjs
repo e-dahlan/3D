@@ -14,6 +14,7 @@ import {triangles} from '../src/lib/advanced-geometry.js';
 import {bounds} from '../src/lib/three-mf.js';
 import {assemblyPreview} from '../src/lib/assembly-preview.js';
 import {sweepPartColors} from '../src/lib/sweep-colors.js';
+import {studioCamera} from './studio-camera.mjs';
 const special={dual:'Dual_Name_Keychain_Generator',monogram:'FINAL_Monogram_Customizer',name:'Custom_Name_Generator'};
 const crc=b=>{let c=0xffffffff;for(const x of b){c^=x;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;};
 function chunk(type,data){const t=Buffer.from(type),n=Buffer.alloc(4),c=Buffer.alloc(4);n.writeUInt32BE(data.length);c.writeUInt32BE(crc(Buffer.concat([t,data])));return Buffer.concat([n,t,data,c]);}
@@ -24,24 +25,37 @@ function color(id,p,part,i){
  const fallback={English_Initial:'#168F90',Arabic_Name:'#F7EEE4',Base_Tag:'#26364A',Raised_Text:'#F5C878'};
  return p[part+'_color']||({part_1:p.base_color,part_2:p.rim_color||p.text_color,part_3:p.part_3_color,unified:p.base_color||p.body_color||p.text_color,body:p.base_color,decor:p.text_color,art:p.text_color})[part]||fallback[part]||p[i===0?'base_color':'text_color']||['#536E75','#D9AD67','#F4E9D4','#557E70'][i%4];
 }
-function raster(meshes,angle=0,action=false){
- const W=640,H=480,depth=new Float32Array(W*H);depth.fill(-Infinity);
+function raster(meshes,id,params,angle=0,action=false){
+ const W=800,H=600,depth=new Float32Array(W*H);depth.fill(-Infinity);
  const pixels=Buffer.alloc(H*(1+W*3)),box=bounds(meshes),center=box.min.map((n,i)=>n+box.size[i]/2);
- const dirs=[[.48,-.75,1.35],[0,-.18,1.4],[-.9,-.55,.95],[.85,.55,1.2]];
- const view=unit(dirs[angle%4]),right=unit(cross([0,0,1],view)),up=cross(view,right),light=unit([-.35,-.6,1.4]);
+ const {view,right,up}=studioCamera(id,params,angle);
+ const keyLight=unit(view.map((n,i)=>n*.9-right[i]*.48+up[i]*.65));
+ const fillLight=unit(view.map((n,i)=>n*.7+right[i]*.7+up[i]*.18));
  const raw=p=>{const q=sub(p,center);return [dot(q,right),-dot(q,up),dot(q,view)]};
- const corners=[];for(const x of [box.min[0],box.max[0]])for(const y of [box.min[1],box.max[1]])for(const z of [box.min[2],box.max[2]])corners.push(raw([x,y,z]));
- const lo=[0,1].map(i=>Math.min(...corners.map(v=>v[i]))),hi=[0,1].map(i=>Math.max(...corners.map(v=>v[i]))),scale=Math.min((W-110)/Math.max(.01,hi[0]-lo[0]),(H-105)/Math.max(.01,hi[1]-lo[1]));
- const project=p=>{const [x,y,z]=raw(p);return [(x-(lo[0]+hi[0])/2)*scale+W/2,(y-(lo[1]+hi[1])/2)*scale+H/2,z]};
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*(1+W*3)+1+x*3,v=Math.hypot((x-W/2)/W,(y-H/2)/H),shade=action?Math.round(28*v):Math.round(18*v),base=action?[48,57,67]:[239,237,231];for(let j=0;j<3;j++)pixels[k+j]=base[j]-shade;}
+ // Fit the actual projected vertices, not the enclosing 3D box: no wasted space on thin lettering.
+ const lo=[Infinity,Infinity],hi=[-Infinity,-Infinity];
+ const prepared=meshes.map(mesh=>({color:mesh.color,faces:triangles(mesh.buffer)}));
+ for(const mesh of prepared)for(const face of mesh.faces)for(const p of face){const v=raw(p);for(let i=0;i<2;i++){lo[i]=Math.min(lo[i],v[i]);hi[i]=Math.max(hi[i],v[i]);}}
+ const scale=Math.min((W-90)/Math.max(.01,hi[0]-lo[0]),(H-108)/Math.max(.01,hi[1]-lo[1]));
+ const projectedWidth=(hi[0]-lo[0])*scale,projectedHeight=(hi[1]-lo[1])*scale;
+ const cy=H/2-5;
+ const project=p=>{const [x,y,z]=raw(p);return [(x-(lo[0]+hi[0])/2)*scale+W/2,(y-(lo[1]+hi[1])/2)*scale+cy,z]};
+ // A consistent warm neutral studio backdrop, with a subtle grounding shadow.
+ const shadowY=cy+projectedHeight/2+7,shadowW=Math.max(30,projectedWidth*.40),shadowH=Math.max(9,Math.min(24,projectedHeight*.06));
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const k=y*(1+W*3)+1+x*3,v=Math.hypot((x-W/2)/W,(y-H/2)/H);
+  const shade=11*v+5*y/H,shadow=19*Math.exp(-2*((x-W/2)/shadowW)**2-2*((y-shadowY)/shadowH)**2);
+  const base=action?[244,242,238]:[250,248,244];for(let j=0;j<3;j++)pixels[k+j]=Math.round(base[j]-shade-shadow);
+ }
  const edge=(a,b,x,y)=>(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);
- for(const mesh of meshes){
+ for(const mesh of prepared){
   const base=rgb(mesh.color);
-  for(const face of triangles(mesh.buffer)){
-   const n=unit(cross(sub(face[1],face[0]),sub(face[2],face[0]))),brightness=.55+.45*Math.max(0,dot(n,light));
+  for(const face of mesh.faces){
+   const n=unit(cross(sub(face[1],face[0]),sub(face[2],face[0])));
+   const brightness=.62+.46*Math.max(0,dot(n,keyLight))+.12*Math.max(0,dot(n,fillLight));
    const [a,b,c]=face.map(project),area=edge(a,b,c[0],c[1]);if(Math.abs(area)<1e-7)continue;
    const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),x1=Math.min(W-1,Math.ceil(Math.max(a[0],b[0],c[0]))),y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),y1=Math.min(H-1,Math.ceil(Math.max(a[1],b[1],c[1])));
-   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const xx=x+.5,yy=y+.5,wa=edge(b,c,xx,yy)/area,wb=edge(c,a,xx,yy)/area,wc=1-wa-wb;if(Math.min(wa,wb,wc)<-1e-6)continue;const z=wa*a[2]+wb*b[2]+wc*c[2],di=y*W+x;if(z<depth[di])continue;depth[di]=z;const k=y*(1+W*3)+1+x*3;for(let j=0;j<3;j++)pixels[k+j]=Math.round(base[j]*brightness);}
+   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const xx=x+.5,yy=y+.5,wa=edge(b,c,xx,yy)/area,wb=edge(c,a,xx,yy)/area,wc=1-wa-wb;if(Math.min(wa,wb,wc)<-1e-6)continue;const z=wa*a[2]+wb*b[2]+wc*c[2],di=y*W+x;if(z<depth[di])continue;depth[di]=z;const k=y*(1+W*3)+1+x*3;for(let j=0;j<3;j++)pixels[k+j]=Math.min(255,Math.round(base[j]*brightness));}
   }
  }
  const hdr=Buffer.alloc(13);hdr.writeUInt32BE(W,0);hdr.writeUInt32BE(H,4);hdr[8]=8;hdr[9]=2;
@@ -69,7 +83,7 @@ export async function renderRefreshedPreviews(){
     if(buffer)meshes.push({part,buffer,color:color(id,params,part,i)});
    }
    if(!meshes.length)throw Error('No geometry for '+id);
-   for(const [path,j] of group){const dest='dist/'+path;await mkdir(dirname(dest),{recursive:true});await writeFile(dest,raster(j.action?assemblyPreview(id,params,meshes):meshes,j.angle,j.action));outputs.add(path);}
+   for(const [path,j] of group){const dest='dist/'+path;await mkdir(dirname(dest),{recursive:true});await writeFile(dest,raster(assemblyPreview(id,params,meshes),id,params,j.angle,j.action));outputs.add(path);}
   }
   console.log('Refreshed exact geometry previews',id,jobs.size);
  }
