@@ -724,3 +724,24 @@ html[dir=rtl] .folder-back svg{transform:scaleX(-1)}
  .studio-render-card .card-copy{padding:9px}
  .studio-render-card .card-copy h3{font-size:13px}
 }
+
+/* Shared, searchable printer selector in the studio and workshop. */
+.printer-picker{position:relative;min-width:0;width:100%;font-size:12px}
+.printer-bar>.printer-picker{flex:1 1 190px;width:auto;min-width:140px;max-width:280px}
+.printer-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:34px;padding:7px 10px;background:#171d26;color:#e6edf5;border:1px solid #3b4656;border-radius:7px;cursor:pointer;text-align:start;font:inherit}
+.printer-picker-trigger span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.printer-picker-trigger svg{flex:none}.printer-picker-trigger:disabled{opacity:.5;cursor:not-allowed}
+.printer-picker-menu{position:absolute;inset-block-start:calc(100% + 6px);inset-inline-start:0;z-index:100;width:min(345px,calc(100vw - 36px));padding:10px;box-sizing:border-box;display:grid;gap:8px;border:1px solid #485466;border-radius:10px;background:#1b222c;box-shadow:0 14px 32px #0008;color:#e6edf5}
+.printer-picker-search{display:flex;align-items:center;gap:7px;padding:0 8px;border:1px solid #465365;border-radius:7px;background:#111720}
+.printer-picker-search input,.workshop-panel .printer-picker-search input{border:0;background:transparent;outline:none;color:inherit;min-width:0;width:100%;height:36px;padding:0;font-size:12px}
+.printer-picker-search button{padding:3px;background:none;border:0;color:inherit;cursor:pointer}
+.printer-picker-brand{display:grid!important;grid-template-columns:auto 1fr;align-items:center;gap:9px;font-size:11px;color:#acb9c9}
+.printer-picker-brand select,.workshop-panel .printer-picker-brand select{width:100%;min-width:0;padding:6px 8px;border-radius:6px;border:1px solid #3b4656;background:#111720;color:#e6edf5;font-size:12px;height:33px}
+.printer-picker-count{font-size:10px;color:#a4b1c1}
+.printer-picker-results{max-height:min(330px,45dvh);overflow:auto;overscroll-behavior:contain;display:grid;gap:7px}
+.printer-picker-group{display:grid;gap:2px}.printer-picker-group>strong{padding:6px 8px;background:#252e3b;color:#c3d0df;border-radius:5px;position:sticky;top:0;font-size:11px}
+.printer-picker-option,.printer-picker-custom{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;border:1px solid transparent;border-radius:6px;background:transparent;color:inherit;padding:7px 8px;cursor:pointer;font:inherit}
+.printer-picker-option span{display:grid;gap:3px}.printer-picker-option b{font-weight:600}.printer-picker-option small{font-size:10px;color:#a6b2c2}
+.printer-picker-option:hover,.printer-picker-custom:hover{background:#303b49}.printer-picker-option.selected,.printer-picker-custom.selected{background:#35271f;border-color:#df935d;color:#ffbe91}
+.printer-picker-custom{border-top:1px solid #465365;justify-content:flex-start;padding-block:9px}.printer-picker-empty{color:#a6b2c2;padding:8px}
+@media(max-width:760px){.printer-bar>.printer-picker{max-width:none}.printer-picker-menu{width:min(330px,calc(100vw - 36px))}}

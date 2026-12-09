@@ -19,7 +19,8 @@ import {assemblyPreview,defaultPreviewMode} from './lib/assembly-preview.js';
 import {fittedModels,fitClearance} from './lib/assembly-fit.js';
 import {batchField} from './models/name-studio.js';
 import {cleanSettings,settingsHash,readHashSettings} from './lib/design-settings.js';
-import {printerGroups,printers,dimensionsFor,fitsBed} from './lib/printers.js';
+import {printers,dimensionsFor,fitsBed} from './lib/printers.js';
+import PrinterPicker from './PrinterPicker.jsx';
 import {parseCustomizer,defaults,partsOf,isAlternateAssembly} from './lib/parser.js';
 import {hasArabic} from './lib/arabic.js';
 import {expandFontParameter,englishFamilies} from './lib/font-options.js';
@@ -319,7 +320,7 @@ export default function App({initialProjectsOpen=false}={}){
           </div>
           <div className="printer-bar">
             <Printer size={17} aria-hidden="true"/>
-            <select aria-label={t.printer} value={printer} onChange={e=>setPrinter(e.target.value)}><option value="custom">{t.customPrinter}</option>{printerGroups.map(g=><optgroup key={g.brand} label={g.brand}>{g.models.map(([id,name,x,y,z])=><option value={id} key={id}>{name} · {x} × {y} × {z}</option>)}</optgroup>)}</select>
+            <PrinterPicker value={printer} onChange={setPrinter} lang={lang} label={t.printer}/>
             <button className="nav-button bed-fit" title={t.fitBed} aria-label={t.fitBed} onClick={()=>setView({type:'bed'})}><Maximize2 size={16}/><span>{t.fitBed}</span></button>
             {printer==='custom'&&<div className="custom-bed">{['X','Y','Z'].map((axis,i)=><BedLength key={axis} axis={axis} value={customBed[i]} change={v=>setCustomBed(old=>old.map((n,j)=>j===i?v:n))} t={t}/>)}</div>}
           </div>

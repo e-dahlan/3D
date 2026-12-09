@@ -18,7 +18,8 @@ import {recordUsage,initialTool} from './lib/site-usage.js';
 import CalibrationCenter,{CalibrationFits} from './CalibrationCenter.jsx';
 import WorkshopCalculators,{CurrencySelect,defaultCost,defaultSpool} from './WorkshopCalculators.jsx';
 import {currencies,materials,money} from './lib/workshop-calculators.js';
-import {printerGroups,dimensionsFor,fitsBed} from './lib/printers.js';
+import {dimensionsFor,fitsBed} from './lib/printers.js';
+import PrinterPicker from './PrinterPicker.jsx';
 import {paintFace,coloredParts,MAX_PAINT_TRIANGLES} from './lib/face-colors.js';
 import {bounds,exportThreeMF,stlFromPrintPlan} from './lib/three-mf.js';
 import {estimateMaterial} from './lib/print-analysis.js';
@@ -214,7 +215,7 @@ function WorkshopSession({lang,printer,setPrinter,customBed,setCustomBed,seed,in
     {result&&!layout&&<SeamReview lang={lang} result={result} busy={busy} onEdit={(path,points)=>split({path,points})} onDownload={html=>download(html,name+'-assembly.html','text/html;charset=utf-8')}/>}
    </div>
    <aside className="workshop-controls">
-    <section className="workshop-panel"><h2><Printer size={18}/>{t.printer}</h2><select value={printer} disabled={busy} aria-label={t.printer} onChange={e=>setPrinter(e.target.value)}>{printerGroups.map(g=><optgroup key={g.brand} label={g.brand}>{g.models.map(([id,name,x,y,z])=><option key={id} value={id}>{g.brand} {name} · {x} × {y} × {z}</option>)}</optgroup>)}<option value="custom">{t.custom}</option></select>{printer==='custom'&&<div className="workshop-row3">{customBed.map((n,i)=><label key={i}>{'XYZ'[i]}<input type="number" min="20" max="2000" disabled={busy} value={n} onChange={e=>setCustomBed(a=>a.map((v,j)=>j===i?clamp(+e.target.value||20,20,2000):v))}/></label>)}</div>}<label>{t.margin}<input type="number" min="0" max="20" disabled={busy} value={margin} onChange={e=>setMargin(clamp(+e.target.value||0,0,20))}/></label><div className="workshop-bedsize"><span>{t.space}</span><strong dir="ltr">{dims(usable)}</strong></div></section>
+    <section className="workshop-panel"><h2><Printer size={18}/>{t.printer}</h2><PrinterPicker value={printer} onChange={setPrinter} lang={lang} disabled={busy} label={t.printer}/>{printer==='custom'&&<div className="workshop-row3">{customBed.map((n,i)=><label key={i}>{'XYZ'[i]}<input type="number" min="20" max="2000" disabled={busy} value={n} onChange={e=>setCustomBed(a=>a.map((v,j)=>j===i?clamp(+e.target.value||20,20,2000):v))}/></label>)}</div>}<label>{t.margin}<input type="number" min="0" max="20" disabled={busy} value={margin} onChange={e=>setMargin(clamp(+e.target.value||0,0,20))}/></label><div className="workshop-bedsize"><span>{t.space}</span><strong dir="ltr">{dims(usable)}</strong></div></section>
     {mesh&&service!=='geometry'&&(large||service==='inspect')&&<MeshPreparation lang={lang} mesh={mesh} bed={bed} disabled={!ready||busy||exporting} large={large} onApply={applyPrepared} onUndo={undoPrepared} hasUndo={!!previousFile}/>}
     {previousFile&&service==='split'&&!large&&<button className="nav-button" disabled={busy} onClick={undoPrepared}><RotateCcw size={16}/>{lang==='ar'?'استعادة الشبكة السابقة':'Restore previous mesh'}</button>}
     {service==='calibration'&&<CalibrationCenter lang={lang} printer={printer} bed={bed} usable={usable} busy={busy} disabled={reading||transforming||exporting} onRun={runGeometry} onCancel={cancel} progress={step} notice={geometryNotice} error={geometryError} onApply={r=>{setClearance(r.result.clearance);setJointType(r.result.shape);setDiameter(r.result.diameter);setService('split')}}/>}
