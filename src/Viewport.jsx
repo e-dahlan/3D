@@ -83,8 +83,8 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     const meshes=exact?exact.map(({part,buffer,previewOffset})=>{const m=meshFrom(buffer,part,colors[part]||'#a3adbf',uploaded);if(previewOffset)m.position.set(...previewOffset);return m;}):procedural(model,params);
     meshes.forEach(m=>{m.material.wireframe=wire;m.visible=visibility[m.name]!==false;s.group.add(m);});
     if(exploded&&meshes.length>1){
-      const b0=new THREE.Box3().setFromObject(s.group),c0=b0.getCenter(new THREE.Vector3()),size0=b0.getSize(new THREE.Vector3()),gap=Math.max(8,Math.min(28,size0.length()*.16))*(typeof exploded==='number'?exploded:1);
-      meshes.forEach((m,i)=>{const b=new THREE.Box3().setFromObject(m),c=b.getCenter(new THREE.Vector3()),d=c.sub(c0);if(Math.hypot(d.x,d.y)<gap*.6)m.position.z+=i*gap;else{d.normalize();m.position.addScaledVector(d,gap*(1+i*.12));}});
+      const b0=new THREE.Box3().setFromObject(s.group),c0=b0.getCenter(new THREE.Vector3()),size0=b0.getSize(new THREE.Vector3()),baseGap=Math.max(8,Math.min(28,size0.length()*.16)),gap=baseGap*(typeof exploded==='number'?exploded:1);
+      meshes.forEach((m,i)=>{const b=new THREE.Box3().setFromObject(m),c=b.getCenter(new THREE.Vector3()),d=c.sub(c0);if(Math.hypot(d.x,d.y)<baseGap*.6)m.position.z+=i*gap;else{d.normalize();m.position.addScaledVector(d,gap*(1+i*.12));}});
     }
     const b=new THREE.Box3().setFromObject(s.group);
     callback.current(b.isEmpty()?null:b.getSize(new THREE.Vector3()).toArray());
