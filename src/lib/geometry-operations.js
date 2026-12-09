@@ -1,3 +1,4 @@
+import {assemblyCollision} from './assembly-collision.js';
 import {designSource,compileDesign,connectorSource,printability} from './designer-tools.js';
 import {fittedTextModule} from './text-fit.js';
 import {preprocess} from './arabic.js';
@@ -11,6 +12,7 @@ async function checkedCSG(source,fonts,files){
 const valid=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 export async function geometryOperation(data,fonts={},progress=()=>{}){
  const {operation}=data;let {buffer}=data;
+ if(operation==='assemblyCheck')return {assemblyReport:await assemblyCollision(data.assembly,progress)};
  if(operation==='designer'||operation==='connector'){
   progress(15);return {buffer:await compileDesign(operation==='designer'?designSource(data.shapes):connectorSource(data),fonts)};
  }

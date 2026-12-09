@@ -30,3 +30,13 @@ test('distance, angle and diameter measurements',()=>{
 test('axis-aligned box has no unsupported downward overhangs',()=>{
  const result=printability(testMesh());assert.equal(result.scores.length,6);assert.ok(result.scores.every(s=>s.area===0));assert.equal(result.thin,0);
 });
+
+import {assemblyCollision} from '../src/lib/assembly-collision.js';
+import {moved} from '../src/lib/three-mf.js';
+test('assembly check distinguishes volumetric overlap from face contact',async()=>{
+ const a={buffer:testMesh()},b={buffer:testMesh(true)};
+ const result=await assemblyCollision({groups:[[a],[b]],jointDetails:[]});
+ assert.equal(result.collisions.length,1);assert.ok(Math.abs(result.collisions[0].volume-4800)<.01);
+ const touch=moved(b,2,[40,0,0]);
+ const r=await assemblyCollision({groups:[[a],[touch]],jointDetails:[]});assert.equal(r.collisions.length,0);
+});
