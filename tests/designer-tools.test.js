@@ -56,3 +56,17 @@ test('sampled insertion can find interference absent from final pose',async()=>{
  const r=await assemblyCollision({groups:[[lower],[upper]],jointDetails:[{path:'0',axis:2,cut:12,joints:[],mount:'lower'}],motionSeam:'0'});
  assert.equal(r.motionSamples,8);assert.ok(r.collisions.some(c=>c.distance>0));
 });
+
+import {pinPrimitive} from '../src/lib/joint-planner.js';
+import {bounds} from '../src/lib/three-mf.js';
+test('axial joint envelopes preserve cyclic seam axes and clearance',async()=>{
+ for(const type of ['hex','trapezoid','tongue'])for(const axis of [0,1,2]){
+  const j={type,w:6,h:4,depth:3,p:[0,0,0]};
+  const pin=await compileDesign(pinPrimitive(j,axis,0)),socket=await compileDesign(pinPrimitive(j,axis,.25));
+  const p=bounds([{buffer:pin}]).size,b=bounds([{buffer:socket}]).size;
+  assert.ok(Math.abs(p[axis]-6)<.001);
+  assert.ok(Math.abs(p[(axis+1)%3]-6)<.001);
+  assert.ok(Math.abs(p[(axis+2)%3]-4)<.001);
+  assert.ok(b[(axis+1)%3]>p[(axis+1)%3]&&b[(axis+2)%3]>p[(axis+2)%3]);
+ }
+});

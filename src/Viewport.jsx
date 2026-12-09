@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {meshFrom,dispose} from './lib/mesh.js';
 import {procedural} from './lib/preview.js';
-export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,bedLabel="Bed",onPlateSelect,onMeasurePoint,pickedPoints}){
+export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,bedLabel="Bed",onPlateSelect,onMeasurePoint,pickedPoints,riskMap=null}){
   const host=useRef(),state=useRef(),callback=useRef(onDimensions);callback.current=onDimensions;
   const cameraDirection=useRef([1,-1,1.18]);cameraDirection.current=['parking','desk_sign'].includes(modelId)?[.30,1,.75]:[1,-1,1.18];
   const pointPick=useRef(onMeasurePoint);pointPick.current=onMeasurePoint;
@@ -135,6 +135,27 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     plane.position.copy(p);plane.renderOrder=3;g.add(plane);
     const border=new THREE.LineSegments(new THREE.EdgesGeometry(geom),new THREE.LineBasicMaterial({color:0xffb679,transparent:true,opacity:.95,depthTest:false}));border.rotation.copy(plane.rotation);border.position.copy(p);border.renderOrder=7;g.add(border);
   },[cutPlane?.axis,cutPlane?.fraction,exact,exploded]);
+  useEffect(()=>{
+    const s=state.current;if(!s)return;
+    for(const m of s.group.children){
+      if(!m.geometry||!m.material)continue;
+      const g=m.geometry,pos=g.getAttribute('position'),norm=g.getAttribute('normal');
+      if(!riskMap||!pos||!norm){
+        if(g.hasAttribute('color')){g.deleteAttribute('color');m.material.vertexColors=false;m.material.needsUpdate=true;}
+        if(colors[m.name]&&!m.material.map)m.material.color.set(colors[m.name]);
+        continue;
+      }
+      g.computeBoundingBox();
+      const floor=g.boundingBox.min.z,threshold=-Math.sin(riskMap.angle*Math.PI/180),tolerance=Math.max(.0001,riskMap.layer*.1);
+      const rgb=new Float32Array(pos.count*3),bad=new THREE.Color('#f16b65'),ground=new THREE.Color('#81c9e8'),ok=new THREE.Color('#78c7a5');
+      for(let i=0;i<pos.count;i+=3){
+        const onBed=pos.getZ(i)<=floor+tolerance&&pos.getZ(i+1)<=floor+tolerance&&pos.getZ(i+2)<=floor+tolerance&&norm.getZ(i)<-.95;
+        const col=onBed?ground:norm.getZ(i)<threshold?bad:ok;
+        for(let j=0;j<3;j++){rgb[(i+j)*3]=col.r;rgb[(i+j)*3+1]=col.g;rgb[(i+j)*3+2]=col.b;}
+      }
+      g.setAttribute('color',new THREE.BufferAttribute(rgb,3));m.material.color.set('white');m.material.vertexColors=true;m.material.needsUpdate=true;
+    }
+  },[riskMap,exact,model,params,colors]);
   useEffect(()=>{
     const s=state.current;if(!s)return;const g=s.pickGroup;
     g.children.slice().forEach(m=>{g.remove(m);dispose(m);});
