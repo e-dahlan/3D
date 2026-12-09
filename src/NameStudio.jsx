@@ -4,7 +4,7 @@ import {nameStyles,namePreset} from './models/name-studio.js';
 import {arabicFamilies,englishFamilies} from './lib/font-options.js';
 import {catalog} from './models/catalog.js';
 const STUDIO_KEY='dahlan-name-studio';
-const defaultStudio={name:'دحلان',initial:'D',font:'Cairo',base:'#26364A',text:'#F5C878',style:'keychain'};
+const defaultStudio={name:'كيمو',initial:'K',font:'Cairo',base:'#26364A',text:'#F5C878',style:'keychain'};
 const readStudio=()=>{try{const v=JSON.parse(sessionStorage.getItem(STUDIO_KEY));return v?{...defaultStudio,...v}:defaultStudio}catch{return defaultStudio}};
 const saveStudio=v=>{try{sessionStorage.setItem(STUDIO_KEY,JSON.stringify(v))}catch{}};
 export default function NameStudio({lang,t,onOpen}){

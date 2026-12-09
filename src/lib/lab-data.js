@@ -91,7 +91,7 @@ function elevationUnderFootprint(e,shape){const n=e.length,x=shape.reduce((s,p)=
 // glyph, and a connected Arabic cluster (including lam-alef) remains a unit.
 const rightJoin=/[اأإآٱٲٳٵدذرزژوؤةىٷٶڑڈڍڏڎڏڑڒڕږۇۈۉۊۋۍۏ]/u;
 export function shapedTextBlocks(value){
- const out=[];for(const [run,dir] of bidiRuns(clean(value)||'دحلان')){
+ const out=[];for(const [run,dir] of bidiRuns(clean(value)||'كيمو')){
   const blocks=[];for(const word of run.trim().split(/\s+/).filter(Boolean)){
    const clusters=Array.from(word.normalize('NFC').matchAll(/\P{M}\p{M}*|\p{M}+/gu),m=>m[0]);
    if(dir==='rtl'){
@@ -102,7 +102,7 @@ export function shapedTextBlocks(value){
   if(dir==='rtl')blocks.reverse();
   out.push(...blocks.map(text=>({text,dir})));
  }
- return out.length?out:[{text:'دحلان',dir:'rtl'}];
+ return out.length?out:[{text:'كيمو',dir:'rtl'}];
 }
 function mergeBlock(blocks){return blocks.every(b=>b.dir==='rtl')?blocks.slice().reverse().map(b=>b.text).join(''):blocks.map(b=>b.text).join('');}
 function balancedBlocks(blocks,n){return Array.from({length:n},(_,i)=>mergeBlock(blocks.slice(Math.floor(i*blocks.length/n),Math.floor((i+1)*blocks.length/n))));}
@@ -115,7 +115,7 @@ export function decodeCrazyLayout(v){
  try{const d=typeof v==='string'?JSON.parse(v):v;if(d&&typeof d.label==='string'&&d.label.length<=65&&Array.isArray(d.items)&&d.items.length<=16&&d.items.every(x=>x===null||Array.isArray(x)&&(x.length===5||x.length===6)&&x.every(Number.isFinite)&&Math.abs(x[0])<=1&&Math.abs(x[1])<=1&&x[2]>=.45&&x[2]<=1.25&&x[3]>=.5&&x[3]<=1.5&&(x[4]===0||x[4]===1)&&Math.abs(x[5]??0)<=1))return d;}catch{}return null;
 }
 export function crazyBlocks(p){
- const value=clean(p.label)||'DAHLAN',blocks=shapedTextBlocks(value),parts=balancedBlocks(blocks,Math.min(16,blocks.length));
+ const value=clean(p.label)||'KIMO',blocks=shapedTextBlocks(value),parts=balancedBlocks(blocks,Math.min(16,blocks.length));
  const weights=parts.map(x=>Math.max(1,Array.from(x).filter(c=>!/\p{M}/u.test(c)).length));
  const total=weights.reduce((a,b)=>a+b,0),random=rng(hash(value+':'+p.crazy_seed)),layout=decodeCrazyLayout(p.crazy_layout);let start=-.5;
  const mode=p.crazy_style||'wave';

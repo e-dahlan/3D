@@ -60,13 +60,13 @@ test('printer presets and exact STL geometry dimensions, including non-square be
 });
 test('Personalized examples stay intact and browser icons use MeshMakery branding',()=>{
  for(const [file,field,value] of [
-   ['keychain','label','دحلان'],
-   ['Dual_Name_Keychain_Generator','main_name','دحلان'],
-   ['FINAL_Monogram_Customizer','arabic_name','دحلان'],
-   ['FINAL_Monogram_Customizer','initial_letter','D'],
-   ['desk_sign','main_name','دحلان'],
-   ['house_sign','label','منزل دحلان'],
-   ['luggage','main_name','DAHLAN'],
+   ['keychain','label','كيمو'],
+   ['Dual_Name_Keychain_Generator','main_name','خالد'],
+   ['FINAL_Monogram_Customizer','arabic_name','كيمو'],
+   ['FINAL_Monogram_Customizer','initial_letter','K'],
+   ['desk_sign','main_name','أحمد'],
+   ['house_sign','label','منزل العائلة'],
+   ['luggage','main_name','OMAR'],
  ])assert.equal(defaults(sample(file))[field],value);
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.ok(html.includes('MeshMakery'));assert.ok(html.includes('https://meshmakery.com/'));

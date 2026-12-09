@@ -1,6 +1,6 @@
-// DAHLAN Originals · name_magnet · mm
+// MeshMakery Originals · name_magnet · mm
 /* [Text] */
-label="دحلان";
+label="نور";
 font_name="Cairo"; // ["Cairo","Amiri","Tajawal","Aref Ruqaa","Liberation Sans"]
 /* [Dimensions] */
 width=90; // [40:1:160]

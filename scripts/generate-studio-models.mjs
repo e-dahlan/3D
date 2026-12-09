@@ -1,5 +1,5 @@
 import {writeFileSync} from 'node:fs';
-const header=id=>'// DAHLAN Originals · '+id+' · mm\n';
+const header=id=>'// MeshMakery Originals · '+id+' · mm\n';
 const shape=`
 module rr(w,h,r=3){q=max(.05,min(r,min(w,h)/2-.05));hull()for(x=[-w/2+q,w/2-q],y=[-h/2+q,h/2-q])translate([x,y])circle(r=q);}
 module d3_fit(value,family,sz,w,h,dir="ltr"){
@@ -18,7 +18,7 @@ $fn=48;
 `;
 const models={
 lightbox:`/* [Text] */
-label="دحلان";
+label="نور";
 ${text}/* [Dimensions] */
 width=146; // [70:2:230]
 height=58; // [35:1:110]
@@ -43,7 +43,7 @@ else if(export_part=="part_2")color(text_color)face();
 else if(export_part=="part_3")color(part_3_color)lettering();
 `,
 office_sign:`/* [Text] */
-main_name="م. دحلان";
+main_name="م. خالد";
 sub_text="إدارة المشاريع";
 room_number="101";
 ${text}/* [Dimensions] */
@@ -146,7 +146,7 @@ cube([100,75,2],center=true);
 /* D3_LITHOPHANE_END */
 `,
 wax_stamp:`/* [Text] */
-label="دحلان";
+label="نور";
 ${text}/* [Dimensions] */
 diameter=42; // [25:1:70]
 thickness=6; // [5:.5:10]
@@ -266,7 +266,7 @@ module ring(t){difference(){offset(delta=t)art();art();}}
 color(base_color)if(tool_mode=="cutter"){linear_extrude(3)ring(wall+1.5);translate([0,0,2.95])linear_extrude(cutter_height-2.95)ring(wall);}else{linear_extrude(4)offset(delta=3)silhouette();translate([0,0,3.95])linear_extrude(text_height+.05)mirror([1,0,0])art();}
 `,
 name_magnet:`/* [Text] */
-label="دحلان";
+label="نور";
 ${text}/* [Dimensions] */
 width=90; // [40:1:160]
 height=36; // [22:1:65]
@@ -286,7 +286,7 @@ if(export_part=="all"||export_part=="part_1")color(base_color)base();
 if(export_part=="all"||export_part=="part_2")color(text_color)letters();
 `,
 standalone_name:`/* [Text] */
-label="دحلان";
+label="نور";
 ${text}/* [Dimensions] */
 width=112; // [45:1:220]
 height=40; // [20:1:75]

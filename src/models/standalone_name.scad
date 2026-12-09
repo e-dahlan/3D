@@ -1,6 +1,6 @@
-// DAHLAN Originals · standalone_name · mm
+// MeshMakery Originals · standalone_name · mm
 /* [Text] */
-label="دحلان";
+label="سارة";
 font_name="Cairo"; // ["Cairo","Amiri","Tajawal","Aref Ruqaa","Liberation Sans"]
 /* [Dimensions] */
 width=112; // [45:1:220]

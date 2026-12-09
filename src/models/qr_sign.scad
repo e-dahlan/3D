@@ -1,11 +1,11 @@
-// DAHLAN Originals · qr_sign · millimeters
+// MeshMakery Originals · qr_sign · millimeters
 /* [Text] */
 qr_type="link"; // ["link","wifi","contact"]
-qr_text="https://3d.dahlan.dev";
+qr_text="https://meshmakery.com";
 wifi_ssid="MyWiFi";
 wifi_password="";
 wifi_security="WPA"; // ["WPA","WEP","nopass"]
-contact_name="DAHLAN 3D";
+contact_name="MeshMakery";
 contact_phone="0500000000";
 /* [Dimensions] */
 width=90; // [55:1:160]

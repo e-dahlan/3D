@@ -1,10 +1,10 @@
-// DAHLAN Originals · Decorative Saudi short-address wall plaque · mm
+// MeshMakery Originals · Decorative Saudi short-address wall plaque · mm
 /* [Address] */
 // Enter exactly four English letters and four digits. The example is illustrative.
-short_letters = "DAHL";
+short_letters = "ABCD";
 short_digits = "2030";
 show_caption = true;
-caption = "منزل دحلان";
+caption = "منزل العائلة";
 english_font = "Liberation Sans"; // [Liberation Sans,Liberation Serif,DejaVu Serif,Barlow Condensed]
 font_name = "Cairo"; // [Cairo,Amiri,Tajawal]
 /* [Design] */

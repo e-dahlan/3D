@@ -11,7 +11,7 @@ const esc=s=>String(s??'').replace(/[\\;,":]/g,'\\$&');
 export function qrPayload(p){
  if(p.qr_type==='wifi')return 'WIFI:T:'+p.wifi_security+';S:'+esc(p.wifi_ssid)+';P:'+esc(p.wifi_security==='nopass'?'':p.wifi_password)+';;';
  if(p.qr_type==='contact')return 'MECARD:N:'+esc(p.contact_name)+';TEL:'+esc(p.contact_phone)+';;';
- return String(p.qr_text||'https://3d.dahlan.dev');
+ return String(p.qr_text||'https://meshmakery.com');
 }
 export function encodeQR(value, forcedMask=null){
  const raw=new TextEncoder().encode(value),eci=raw.some(b=>b>=128);

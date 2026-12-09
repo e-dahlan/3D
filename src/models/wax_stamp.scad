@@ -1,6 +1,6 @@
-// DAHLAN Originals · wax_stamp · mm
+// MeshMakery Originals · wax_stamp · mm
 /* [Text] */
-label="دحلان";
+label="عمر";
 font_name="Cairo"; // ["Cairo","Amiri","Tajawal","Aref Ruqaa","Liberation Sans"]
 /* [Dimensions] */
 diameter=42; // [25:1:70]

@@ -1,6 +1,6 @@
-// DAHLAN Originals · office_sign · mm
+// MeshMakery Originals · office_sign · mm
 /* [Text] */
-main_name="م. دحلان";
+main_name="م. خالد";
 sub_text="إدارة المشاريع";
 room_number="101";
 font_name="Cairo"; // ["Cairo","Amiri","Tajawal","Aref Ruqaa","Liberation Sans"]
