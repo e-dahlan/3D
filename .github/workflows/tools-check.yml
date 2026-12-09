@@ -18,3 +18,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Install browser test runner
+        if: github.event_name == 'push'
+        run: npm install --no-save --package-lock=false playwright@1.51.1
+      - name: Browser tools smoke test
+        if: github.event_name == 'push'
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_PATH" ]; then npx playwright install --with-deps chromium; fi
+          node scripts/test-tools-browser.mjs

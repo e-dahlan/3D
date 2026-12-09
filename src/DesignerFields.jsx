@@ -9,9 +9,9 @@ export function DesignerFields({lang,shapes,setShapes}){
  </div>)}
  <button className="nav-button" disabled={shapes.length>=24} onClick={()=>setShapes(v=>[...v,{kind:'cylinder',mode:'add',size:[10,10,10],position:[0,0,5],rotation:[0,0,0],label:''}])}>{t('إضافة شكل','Add shape')}</button></div>
 }
-export function PrintabilityReport({data,lang}){
+export function PrintabilityReport({data,lang,stale}){
  const ar=lang==='ar',t=(a,b)=>ar?a:b,fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';
- return <div className="workshop-panel"><strong>{t('ترتيب الاتجاهات حسب مساحة البروز','Orientations ranked by overhang area')}</strong>{data.scores.map((s,i)=><div key={s.axis+':'+s.sign}><small dir="ltr">{i+1}. {'XYZ'[s.axis]}{s.sign===1?'+':'−'} · {fmt(s.area)} mm² · {fmt(s.height)} mm</small><div className="breakdown-track"><i style={{width:Math.min(100,s.area/Math.max(1,data.total)*100)+'%'}}/></div></div>)}<small>{t('أقل سماكة مقاسة','Minimum sampled thickness')}: {fmt(data.minimum)} mm</small><small>{t('عينات أقل من عرض خطين اسميًا','Samples below two nominal line widths')}: {data.thin} / {data.sampleCount}</small></div>
+ return <div className="workshop-panel">{stale&&<small role="alert">{t('تغيرت الإعدادات؛ أعد التحليل قبل اعتماد النتائج.','Settings changed; rerun analysis before using these results.')}</small>}<strong>{t('ترتيب الاتجاهات حسب مساحة البروز','Orientations ranked by overhang area')}</strong>{data.scores.map((s,i)=><div key={s.axis+':'+s.sign}><small dir="ltr">{i+1}. {'XYZ'[s.axis]}{s.sign===1?'+':'−'} · {fmt(s.area)} mm² · {fmt(s.height)} mm</small><div className="breakdown-track"><i style={{width:Math.min(100,s.area/Math.max(1,data.total)*100)+'%'}}/></div></div>)}<small>{t('أقل سماكة مقاسة','Minimum sampled thickness')}: {fmt(data.minimum)} mm</small><small>{t('عينات أقل من عرض خطين اسميًا','Samples below two nominal line widths')}: {data.thin} / {data.sampleCount}</small></div>
 }
 export function ConnectorFields({lang,joint,setJoint}){
  const ar=lang==='ar',t=(a,b)=>ar?a:b;

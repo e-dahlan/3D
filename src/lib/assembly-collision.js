@@ -25,7 +25,7 @@ export async function assemblyCollision(result,progress=()=>{}){
   const distance=Math.max(12,...seam.joints.map(j=>2*j.depth+2));
   const offsets=Array.from({length:8},(_,i)=>distance*(i+1)/8);motionSamples=offsets.length;
   const upper=pieces.map((p,i)=>descendant(p.path,seam.path+'.1')||descendant(p.pinPath,seam.path+'.1')?i:-1).filter(i=>i>=0);
-  const lower=pieces.map((p,i)=>descendant(p.path,seam.path+'.0')||descendant(p.pinPath,seam.path+'.0')||p.pinPath===seam.path?i:-1).filter(i=>i>=0);
+  const lower=pieces.map((_,i)=>upper.includes(i)?-1:i).filter(i=>i>=0);
   if(!upper.length||!lower.length)throw Error('invalid-values');
   for(const d of offsets)for(const i of lower)for(const j of upper){
    const offset=[0,0,0];offset[seam.axis]=d;

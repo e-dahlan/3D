@@ -61,5 +61,5 @@ export function printability(buffer,{nozzle=.4,angle=45,layer=.2}={}){
   }
  }
  const samples=wallSamples(clean,1200);
- return {scores:scores.sort((a,b)=>a.area-b.area||b.contact-a.contact||a.height-b.height),total,thin:samples.samples.filter(s=>s.t<nozzle*2).length,sampleCount:samples.samples.length,minimum:samples.samples.reduce((m,s)=>Math.min(m,s.t),Infinity),repaired};
+ return {nozzle,angle,layer,scores:scores.sort((a,b)=>a.area-b.area||b.contact-a.contact||a.height-b.height),total,thin:samples.samples.filter(s=>s.t<nozzle*2).length,sampleCount:samples.samples.length,minimum:samples.samples.reduce((m,s)=>Math.min(m,s.t),Infinity),repaired};
 }
