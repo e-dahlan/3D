@@ -115,3 +115,5 @@ test('Monogram is the only advertised initial-and-name generator; old saved mode
  assert.equal(isPublicModel('name'),false);assert.equal(libraryId('name'),'monogram');
  assert.ok(samples.name);assert.ok(!visualStyles.monogram?.length);assert.equal(defaults(samples.monogram).frame_style,'None');
 });
+
+ test('new studios use real editor presets with a shared studio image system',async()=>{const {studioPresets}=await import('../src/lib/studio-steps.js');for(const [id,presets] of Object.entries(studioPresets)){const styles=visualStyles[id];assert.equal(styles.length,presets.length);assert.equal(styles[0].photo,catalog.find(m=>m.id===id).thumbnail);assert.equal(new Set(styles.map(p=>p.photo)).size,styles.length);for(const [i,p] of styles.entries()){assert.deepEqual(p.params,presets[i][2]);assert.ok(p.studioPreset);assert.ok(isRefreshed(actionPhotoForPreset(id,p)));}}});

@@ -19,14 +19,14 @@ export function parameterSteps(params,model){
  return result;
 }
 export const studioPresets={
- clicker_studio:[['Single','زر واحد',{columns:1,rows:1}],['Mini row','صف صغير',{columns:4,rows:1}],['Six keys','ستة أزرار',{columns:3,rows:2}]],
+ clicker_studio:[['Mini row','صف صغير',{columns:4,rows:1}],['Single','زر واحد',{columns:1,rows:1}],['Six keys','ستة أزرار',{columns:3,rows:2}]],
  puffy_names:[['Balloon','بالون',{surface:'Bubble'}],['Pillow','وسادة',{surface:'Pillow'}],['Faceted','مضلّع',{surface:'Faceted'}],['Ripple','تموج',{surface:'Ripple'}]],
- name_garland:[['Letters','حروف',{layout:'Letters'}],['Whole name','اسم كامل',{layout:'Word'}]],
- business_station:[['Single NFC','شريحة واحدة',{columns:1,width:90}],['Three NFC','ثلاث شرائح',{columns:3,width:112}],['Wide counter','ستاند عريض',{columns:4,width:150}]],
+ name_garland:[['Pennants','رايات',{layout:'Letters',tile_shape:'Pennant'}],['Rounded badges','شارات مستديرة',{layout:'Letters',tile_shape:'Badge'}],['Full name','اسم كامل',{layout:'Word',tile_shape:'Rounded'}]],
+ business_station:[['Three NFC','ثلاث شرائح',{columns:3,width:112}],['Single NFC','شريحة واحدة',{columns:1,width:90}],['Wide counter','ستاند عريض',{columns:4,width:150}]],
  coffee_station:[['Espresso','إسبريسو',{width:184,depth:114,cup_diameter:74,tamper_diameter:58}],['Compact','مدمج',{width:150,depth:95,cup_diameter:60,tamper_diameter:51}],['Wide','واسع',{width:205,depth:140,cup_diameter:90,tamper_diameter:64}]],
- puzzle_tiles:[['Three shapes','ثلاثة أشكال',{columns:3}],['Four shapes','أربعة أشكال',{columns:4}],['Six shapes','ستة أشكال',{columns:6}]],
- mesh_mount:[['Small rail','سكة صغيرة',{width:70,depth:25,hook_length:20}],['Desk rail','سكة مكتبية',{width:120,depth:28,hook_length:25}],['Long rail','سكة طويلة',{width:180,depth:32,hook_length:35}]],
+ puzzle_tiles:[['Four shapes','أربعة أشكال',{columns:4}],['Three shapes','ثلاثة أشكال',{columns:3}],['Six shapes','ستة أشكال',{columns:6}]],
+ mesh_mount:[['Desk rail','سكة مكتبية',{width:120,depth:28,hook_length:25}],['Small rail','سكة صغيرة',{width:70,depth:25,hook_length:20}],['Long rail','سكة طويلة',{width:180,depth:32,hook_length:35}]],
  sculptural_vase:[['Twisted','ملتفة',{surface:'Wave',twist:35,ribs:12,wave_depth:3}],['Fluted','محززة',{surface:'Fluted',twist:0,ribs:16,wave_depth:4}],['Faceted','مضلّعة',{surface:'Faceted',twist:20,ribs:8,wave_depth:0}]],
- flex_name:[['Compact links','قطع صغيرة',{width:20,height:17,thickness:5}],['Large links','قطع كبيرة',{width:30,height:26,thickness:7}]],
- mechanical_joint:[['Small','صغير',{width:24,height:30,pin_diameter:3}],['Standard','متوسط',{width:34,height:42,pin_diameter:4}],['Large','كبير',{width:46,height:60,pin_diameter:5}]]
+ flex_name:[['Classic links','قطع كلاسيكية',{width:24,height:20,thickness:6}],['Compact links','قطع صغيرة',{width:20,height:17,thickness:5}],['Large links','قطع كبيرة',{width:30,height:26,thickness:7}]],
+ mechanical_joint:[['Standard','متوسط',{width:34,height:42,pin_diameter:4}],['Small','صغير',{width:24,height:30,pin_diameter:3}],['Large','كبير',{width:46,height:60,pin_diameter:5}]]
 };

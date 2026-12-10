@@ -67,14 +67,14 @@ export function raster(meshes,id,params,angle=0,action=false){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let n=0;for(let k=-2;k<=2;k++)if(y+k>=0&&y+k<H)n+=horizontal[(y+k)*W+x]*weights[k+2];blur[y*W+x]=n/9;}
  // Match the reference matte warm grey: RGB 190,189,183.
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const k=y*(1+W*3)+1+x*3,shadow=32*blur[y*W+x]/255;
+  const k=y*(1+W*3)+1+x*3,shadow=27*blur[y*W+x]/255;
   for(let j=0;j<3;j++)pixels[k+j]=Math.round([190,189,183][j]-shadow);
  }
  for(const mesh of prepared){
   const base=rgb(mesh.color);
   for(const face of mesh.faces){
    const n=unit(cross(sub(face[1],face[0]),sub(face[2],face[0])));
-   const brightness=.49+.58*Math.max(0,dot(n,keyLight))+.17*Math.max(0,dot(n,fillLight));
+   const brightness=.64+.42*Math.max(0,dot(n,keyLight))+.14*Math.max(0,dot(n,fillLight));
    const [a,b,c]=face.map(project);
    visit(a,b,c,(x,y,wa,wb,wc)=>{
     const z=wa*a[2]+wb*b[2]+wc*c[2],di=y*W+x;if(z<depth[di])return;depth[di]=z;

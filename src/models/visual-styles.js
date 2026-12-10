@@ -1,4 +1,5 @@
 import {refreshedPhoto} from './refreshed-previews.js';
+import {studioPresets} from '../lib/studio-steps.js';
 // Images represent actual parameter presets, not different camera angles.
 import {nationalAddressPresets,addressPresetValues} from './national-address-presets.js';
 import {egyptPlateColors} from '../lib/egypt-plate.js';
@@ -45,13 +46,15 @@ export const visualStyles={
  logo_cookie:[base('logo_cookie','cutter','قالب قص','Cutter',{tool_mode:'cutter'}),generated('logo_cookie','stamp','ختم','Stamp',{tool_mode:'stamp'})],
  ramadan_lantern:[base('ramadan_lantern','crescent','هلال ونجوم','Crescent & stars',{ornament_style:'crescent'}),generated('ramadan_lantern','arch','نوافذ مقوسة','Arch windows',{ornament_style:'arch'})]
 };
+// New studios share the actual editor presets. No placeholder variants or image-only settings.
+for(const [id,presets] of Object.entries(studioPresets))visualStyles[id]=presets.map(([en,ar,params],i)=>({key:'studio-'+i,en,ar,params,photo:'previews/studios/'+id+(i?'-style-'+i:'')+'.png',studioPreset:true}));
 for(const presets of Object.values(visualStyles))for(const p of presets)p.photo=refreshedPhoto(p.photo);
 export const stylesFor=id=>visualStyles[id]||[];
 const cosmetic=new Set(['base_color','text_color','accent_color','secondary_color','strip_color','width','height','mount_type','show_caption']);
 const calligraphyKeys=new Set(['bilingual','arabic-pair','arabic-only']);
 const arabicText=text=>/\p{Script=Arabic}/u.test(text||'');
 const calligraphyStyle=params=>!params.show_second_name?'arabic-only':arabicText(params.sub_text)?'arabic-pair':'bilingual';
-export const styleMatches=(preset,params)=>calligraphyKeys.has(preset.key)&&Object.hasOwn(params,'show_second_name')?preset.key===calligraphyStyle(params):Object.entries(preset.params).filter(([k])=>!cosmetic.has(k)).every(([k,v])=>params[k]===v);
+export const styleMatches=(preset,params)=>preset.studioPreset?Object.entries(preset.params).every(([k,v])=>params[k]===v):calligraphyKeys.has(preset.key)&&Object.hasOwn(params,'show_second_name')?preset.key===calligraphyStyle(params):Object.entries(preset.params).filter(([k])=>!cosmetic.has(k)).every(([k,v])=>params[k]===v);
 // Content presets never change the orientation, dimensions or personalized main name.
 export function applyCalligraphyPreset(params,preset){
  const next={...params,...preset.params,main_name:params.main_name||preset.params.main_name};
@@ -70,4 +73,4 @@ function rawActionPhotoForPreset(id,preset){
  return 'actions/'+id+'--'+preset.key+'.webp';
 }
 
-export const actionPhotoForPreset=(id,preset)=>refreshedPhoto(rawActionPhotoForPreset(id,preset));
+export const actionPhotoForPreset=(id,preset)=>preset?.studioPreset?preset.photo.replace(/\.png$/,'-alternate.png'):refreshedPhoto(rawActionPhotoForPreset(id,preset));

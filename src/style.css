@@ -796,3 +796,21 @@ html[dir=rtl] .folder-back svg{transform:scaleX(-1)}
 @media(max-width:810px){.studio-shell{height:100dvh;min-height:0;overflow:hidden}.studio-shell .workspace{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}.studio-shell .left-panel{flex:0 0 59%;min-height:0;max-height:59%}.studio-shell .viewport-panel{flex:1 1 0;height:auto;min-height:0}.studio-shell .sidebar{flex:1;max-height:none;overflow:hidden;border-inline-start:0;border-top:1px solid var(--line)}.studio-shell .param-scroll{overflow:auto;min-height:0}.studio-shell .workspace-intro{flex-wrap:wrap;padding:4px 7px}.studio-shell .workspace-intro h1{font-size:13px}.studio-shell .focus-workspace>.left-panel{flex:1;max-height:none}.studio-shell .focus-workspace>.sidebar{display:none}.studio-shell .studio-viewport-toolbar .view-tools{flex-wrap:nowrap;overflow-x:auto;max-width:100%}.studio-shell .viewport-footer .footer-end>span{display:none}}
 
 .studio-shell .name-text-field{grid-template-columns:minmax(0,1fr);gap:6px}.studio-shell .name-text-field>input{max-width:none;width:100%;min-height:40px;font-size:16px}.studio-shell .studio-project-fold{padding:0 0 7px;margin:0 0 8px;border-bottom:1px solid var(--line)}.studio-project-fold>summary{cursor:pointer;color:#a9b8cb;font-size:12px;padding:5px 0}.studio-project-fold[open]>summary{margin-bottom:8px}.studio-steps{overflow:visible}.studio-step-footer{position:sticky;bottom:0;z-index:4;background:#1b1f27;border-top:1px solid var(--line);border-radius:0 0 8px 8px}.studio-step-content .name-text-field+.param:has(.font-picker){border-top:0;padding-top:4px}
+
+/* One library card system for every model, regardless of artwork source. */
+.library-page .library-grid{align-items:stretch;gap:16px}
+.unified-library-card{border-radius:11px;border-color:#343d48;box-shadow:none;overflow:hidden}
+.unified-library-card .model-art{aspect-ratio:4/3;background:#bebdb7;flex:none}
+.unified-library-card .photo-open img.model-primary{width:100%;height:100%;object-fit:contain;object-position:center}
+.unified-library-card .library-variants{padding:10px 12px 0;gap:7px;align-items:stretch;scrollbar-width:thin}
+.unified-library-card .library-variant{flex:0 0 78px;width:78px;min-width:0;border-radius:7px}
+.unified-library-card .library-variant img{width:100%;aspect-ratio:4/3;height:auto;object-fit:contain;background:#bebdb7}
+.unified-library-card .library-variant span{display:flex;align-items:center;justify-content:center;min-height:33px;padding:4px 3px;font-size:10px;white-space:normal;line-height:1.25}
+.unified-library-card .card-content{flex:1;min-width:0}
+.unified-library-card .card-copy{padding:12px 14px 14px;gap:7px;flex:1}
+.unified-library-card .card-copy h3{font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.unified-library-card .card-copy p{font-size:12px;line-height:1.55;flex:1;color:#b3bfce}
+.unified-library-card .card-action{margin-top:10px;min-height:40px}
+.unified-library-card .card-favorite,.unified-library-card .photo-expand{background:#202831db;border-color:#ffffff26}
+.unified-library-card .shape-count{background:#202831e6}
+@media(max-width:760px){.library-page .library-grid{gap:10px}.unified-library-card .library-variants{padding:7px 8px 0;gap:5px}.unified-library-card .library-variant{flex-basis:60px;width:60px}.unified-library-card .library-variant span{font-size:9px;min-height:30px}.unified-library-card .card-copy{padding:9px}.unified-library-card .card-copy h3{font-size:13px}.unified-library-card .card-copy p{font-size:11px}.unified-library-card .card-action{min-height:34px}}
