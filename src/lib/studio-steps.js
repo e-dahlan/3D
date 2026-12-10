@@ -2,11 +2,16 @@
 // not the SCAD file's legacy group headings or an English-only label.
 const advanced=/^(?:snap_fit_tolerance|export_part|render_quality|terms_agreement|clearance|.*_clearance|.*_tolerance|.*_embed_depth|.*_thickening|.*_boldness|.*_weld|fuse_.*|frame_fit_scale|bottom_flat_cut|.*_wall_threshold|.*_samples|.*_offset_[xyz]|.*_tilt_angle)$/;
 const primarySizes=/^(?:width|height|depth|diameter|length|size|font_size|text_size|initial_size|initial_thickness|thickness|name_width_percent|custom_width_mm|stand_height|stand_thickness)$/;
-export function parameterSteps(params){
+export function parameterSteps(params,model){
  const result={design:[],dimensions:[],colors:[],advanced:[]};
  for(const p of params){
   if(p.hidden)continue;
   if(p.type==='color')result.colors.push(p);
+  else if(model==='calligraphy_name'){
+   if(['main_name','arabic_font','show_second_name','sub_text','secondary_font'].includes(p.name))result.design.push(p);
+   else if(p.section==='Smart'||['stroke_boldness','secondary_boldness','support_margin','join_overlap','edge_radius','detail_min_size'].includes(p.name))result.advanced.push(p);
+   else result.dimensions.push(p);
+  }
   else if(advanced.test(p.name)||/advanced|متقدم|expert|engineering|joint welding/i.test(p.section||''))result.advanced.push(p);
   else if(['range','number'].includes(p.type)&&!primarySizes.test(p.name))result.dimensions.push(p);
   else result.design.push(p);

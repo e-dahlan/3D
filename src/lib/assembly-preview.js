@@ -32,7 +32,7 @@ export function assemblyPreview(model,params,meshes){
   return meshes.map(m=>m.part==='part_1'?rigid(m,[0,0,h],true):m.part==='part_2'?rigid(m,[0,d+8,h+10.5],true):m);
  }
  if(model==='business_station'){
-  const d=+params.depth,h=+params.height,cardLower=d/2+6,slot=d/2-9;
+  const d=Math.max(+params.depth,+params.tag_diameter+30),h=+params.height,cardLower=d/2+6,slot=d/2-9;
   const place=m=>transform(m,([x,y,z])=>[x,-z,y],[0,slot+1.2,h-4-cardLower]);
   return shells(meshes).map(m=>m.part==='part_2'||center(m)[1]>d/2+1?place(m):m);
  }
@@ -42,7 +42,7 @@ export function assemblyPreview(model,params,meshes){
  }
  if(model==='mesh_mount'){
   const d=+params.depth,h=+params.height,reach=+params.hook_length;
-  return meshes.map(m=>m.part==='part_2'?rigid(m,[0,d/2+reach+10,h-4.7]):m);
+  return meshes.map(m=>m.part==='part_2'?rigid(m,[0,d/2+reach+10,h-4.5]):m);
  }
  if(model==='mechanical_joint'){
   const r=+params.pin_diameter/2+2.2,h=+params.height,w=+params.width;

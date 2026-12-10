@@ -4,7 +4,9 @@ label="KIMO";
 // Font | الخط
 font_name="Cairo:style=Bold"; // [Cairo:style=Bold, Amiri:style=Bold, Liberation Sans:style=Bold, Lobster:style=Regular]
 // Letter tiles or complete name | حروف مستقلة أو اسم كامل
-layout="Word"; // [Letters:Individual letters (حروف منفصلة), Word:Whole word (اسم كامل)]
+layout="Letters"; // [Letters:Individual letters (حروف منفصلة), Word:Whole word (اسم كامل)]
+// Tile shape | شكل القطعة
+tile_shape="Pennant"; // [Pennant:Pennant (راية), Rounded:Rounded (مستدير), Badge:Badge (شارة)]
 /* [Dimensions] */
 // Tile width (mm) | عرض القطعة (مم)
 width=30; // [22:1:45]
@@ -24,8 +26,13 @@ module ff_fit_label(value,family,size,max_w,max_h,direction="ltr"){text(value,fo
 
 count=layout=="Letters"?min(8,len(label)):1;
 tw=layout=="Letters"?width:min(180,max(width, len(label)*width*.58));
-module tile(){difference(){linear_extrude(thickness)rr(tw,height,5);for(x=[-tw/2+6,tw/2-6])translate([x,height/2-5,-.1])cylinder(h=thickness+.2,d=hole_diameter);}}
-module art(i){translate([0,-3,thickness-(export_part=="all"?.04:0)])linear_extrude(.9+(export_part=="all"?.04:0))if(layout=="Letters")text(label[i],font="Liberation Sans:style=Bold",size=width*.55,halign="center",valign="center");else ff_fit_label(label,font_name,50,tw-6,height-17,direction="rtl" /* AUTO_DIRECTION */);}
+module silhouette(){
+ if(tile_shape=="Pennant")offset(r=.8)offset(delta=-.8)polygon([[-tw/2,-height*.31],[0,-height/2],[tw/2,-height*.31],[tw/2,height/2],[-tw/2,height/2]]);
+ else if(tile_shape=="Badge")rr(tw,height,min(tw,height)*.37);
+ else rr(tw,height,5);
+}
+module tile(){difference(){linear_extrude(thickness)silhouette();for(x=[-tw/2+6,tw/2-6])translate([x,height/2-5,-.1])cylinder(h=thickness+.2,d=hole_diameter);}}
+module art(i){translate([0,-3,thickness-(export_part=="all"?.04:0)])linear_extrude(.9+(export_part=="all"?.04:0))if(layout=="Letters")ff_fit_label(label[i],font_name,50,tw-8,height-17,direction="ltr");else ff_fit_label(label,font_name,50,tw-6,height-17,direction="rtl" /* AUTO_DIRECTION */);}
 for(i=[0:max(0,count-1)])if(count>0)translate([(i%4)*(tw+5),(floor(i/4))*(height+5),0]){
  if(export_part=="all"||export_part=="part_1")color(base_color)tile();
  if(export_part=="all"||export_part=="part_2")color(text_color)art(i);
