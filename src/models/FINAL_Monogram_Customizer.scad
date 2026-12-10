@@ -18,7 +18,7 @@ composition_style = "Decorative"; // [Decorative:Decorative raised name (اسم 
 name_language = "Auto"; // [Auto:Auto detect (تلقائي), Arabic:Arabic (عربي), English:English (إنجليزي)]
 
 // Latin name font | خط الاسم الإنجليزي
-english_font = "Liberation Serif:style=Bold Italic"; // [Liberation Serif:style=Bold Italic, Playfair Display:style=Bold, Bangers:style=Regular, Poppins:style=Bold]
+english_font = "Lobster:style=Regular"; // [Lobster:style=Regular, Liberation Serif:style=Bold Italic, Playfair Display:style=Bold, Bangers:style=Regular, Poppins:style=Bold]
 
 // English Initial Font | نوع خط الحرف الإنجليزي الكبير
 initial_font = "Georgia"; // [Georgia:Georgia (Elegant Serif), Times New Roman:Times New Roman (Classic Serif), Liberation Serif:Liberation Serif (Cloud Serif), DejaVu Serif:DejaVu Serif (Cloud Bold Serif), Arial:Arial (Modern Bold), Liberation Sans:Liberation Sans (Cloud Sans)]
@@ -304,7 +304,7 @@ module placed_name_2d() {
 }
 module ornament_2d() {
     // All shapes fit inside a unit-diameter circle.
-    scale(.90) {
+    scale(.86) {
         if(decoration_type=="Heart") union(){
             translate([-.19,.13]) circle(r=.27);
             translate([.19,.13]) circle(r=.27);
