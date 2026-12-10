@@ -42,3 +42,19 @@ test('a disconnected word may adapt its baseline while keeping the initial uncha
   assert.ok(contains([(Math.cos(a)*x-Math.sin(a)*y*q)*r.scale+r.shift[0]+off[0],(Math.sin(a)*x+Math.cos(a)*y*q)*r.scale+r.shift[1]+off[1]],core));
  }
 });
+
+test('automatic target scales both small and oversized names to 50–75% of the actual initial width',()=>{
+ for(const glyph of [rect(1,3,4,2),rect(-20,-10,120,30)]){
+  const core=rect(0,0,60,45),r=adaptiveNameFit([core],[glyph]);
+  assert.ok(r.wordWidth>=30&&r.wordWidth<=45.00001,'width '+r.wordWidth);
+  const a=(r.angle||0)*Math.PI/180,q=r.ratio??1;
+  for(const [x,y] of glyph.points)assert.ok(contains([(Math.cos(a)*x-Math.sin(a)*y*q)*r.scale+r.shift[0],(Math.sin(a)*x+Math.cos(a)*y*q)*r.scale+r.shift[1]],core));
+ }
+});
+test('narrow supporting strokes fall back to a smaller safe fit, not protruding text',()=>{
+ const core=poly([[0,0],[4,0],[4,35],[40,35],[40,39],[0,39]]);
+ const glyph=rect(0,0,12,12),r=adaptiveNameFit([core],[glyph]);
+ assert.ok(r.wordWidth<20&&r.wordWidth>0,'width '+r.wordWidth);
+ const a=(r.angle||0)*Math.PI/180,q=r.ratio??1;
+ for(const [x,y] of glyph.points)assert.ok(contains([(Math.cos(a)*x-Math.sin(a)*y*q)*r.scale+r.shift[0],(Math.sin(a)*x+Math.cos(a)*y*q)*r.scale+r.shift[1]],core));
+});
