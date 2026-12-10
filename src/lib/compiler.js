@@ -10,6 +10,7 @@ import {derivedLabData,normalizeIllusionName} from './lab-data.js';
 import {calligraphyLayout} from './calligraphy-layout.js';
 import {directNameLayout,supportedNameLayout,removeCollapsedFaces} from './direct-name.js';
 export const fonts=allFontFiles;
+const monogramLayouts=new WeakMap();
 // Commercial system fonts are not distributed. Open substitutes are bundled.
 export const fontAliases={'Georgia':'DejaVu Serif','Times New Roman':'Liberation Serif','Arial':'Liberation Sans','Traditional Arabic':'Amiri','Tahoma':'Cairo'};
 export const config='<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>/fonts</dir><cachedir>/tmp/font-cache</cachedir></fontconfig>'.replace('</fontconfig>',Object.entries(fontAliases).map(([name,family])=>'<alias binding="strong"><family>'+name+'</family><prefer><family>'+family+'</family></prefer></alias>').join('')+'</fontconfig>');
@@ -138,9 +139,23 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     if(supported&&smart)source=source.replace(/\bname_tilt_angle\s*=\s*-?[\d.]+\s*;/,'name_tilt_angle=0;');
     const core=supported?'apply_standing_base_cut() linear_extrude(1) core_2d();':'linear_extrude(1) core_2d();';
     const probe=source.slice(0,source.indexOf(directScene))+'\n'+core+'\ntranslate([0,0,3])linear_extrude(1)arabic_name_2d();';
-    const mesh=await compile(probe,fontData,log);
     const requestedTilt=Number(source.match(/\bname_tilt_angle\s*=\s*(-?[\d.]+)\s*;/)?.[1]??0);
-    const layout=supported?supportedNameLayout(mesh,smart,requestedTilt):directNameLayout(mesh);
+    // All color parts use the same 2D profiles. Cache only the layout, not
+    // the final mesh, scoped to the actual loaded fonts and full probe source.
+    // Manual positioning needs no probing at all.
+    let layout;
+    if(supported&&!smart)layout={shift:[0,0],scale:1,angle:0,ratio:1,links:''};
+    else if(supported){
+      let cache=monogramLayouts.get(fontData);
+      if(!cache){cache=new Map();monogramLayouts.set(fontData,cache);}
+      const key=probe.replace(/\bexport_part\s*=\s*"[^"]*";/,'export_part="All";');
+      layout=cache.get(key);
+      if(!layout){
+        layout=supportedNameLayout(await compile(probe,fontData,log),true,requestedTilt);
+        if(cache.size>=8)cache.delete(cache.keys().next().value);
+        cache.set(key,layout);
+      }
+    }else layout=directNameLayout(await compile(probe,fontData,log));
     if(supported&&smart&&layout.wordWidth)log('Smart composition: '+layout.wordWidth.toFixed(2)+' mm, tilt '+(layout.actualAngle??0)+'°, segments adjusted '+(layout.markShifts||[]).filter(p=>Math.hypot(...p)>.001).length);
     if(supported&&smart&&layout.scale<.35)log('Smart fit reduced the name substantially; use a larger initial or wider font for fine details.');
     source=source.replace(/name_shift\s*=\s*\[0,0\];\s*\/\/ D3_DIRECT_NAME_SHIFT/,'name_shift='+JSON.stringify(layout.shift)+';')
