@@ -20,7 +20,7 @@ export function badgeVisible(name,p){
 }
 export function badgeTypePatch(i,type){return {['badge_'+i+'_type']:type,['badge_'+i+'_label']:type,['Badge_'+i+'_color']:badgeColors[type]||badgeColors.Custom,['Logo_'+i+'_color']:type==='Snapchat'?'#20252F':'#FFFFFF'};}
 export function businessLayout(p){
- const d=+p.tag_diameter+6,cell=d*1.24,depth=Math.max(+p.depth,d+(p.show_card!==false?27:14));
+ const d=+p.tag_diameter+6+Math.max(...badgeSlots(p).map(i=>Number(p['badge_'+i+'_extra'])||0)),cell=d*1.24,depth=Math.max(+p.depth,d+(p.show_card!==false?27:14));
  return {d,depth,height:Math.max(+p.height,.8+(p.include_nfc!==false?+p.tag_depth+.25:0)+2),capY:-depth/2-cell/2-8,badgeY:p.show_card!==false?-depth/2+d/2+6:0,slot:depth/2-8,cardLower:depth/2+8};
 }
 // Locally supplied monochrome images become compact row runs. A small positive

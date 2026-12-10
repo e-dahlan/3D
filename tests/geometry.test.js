@@ -35,7 +35,7 @@ test('business station QR remains manifold for multiple payloads and card sizes'
  for(const [qr_text,width,columns] of [['https://meshmakery.com',112,3],['https://example.com/reviews',80,1],['https://example.com/contact',160,2]]){
   const values={...p,qr_text,width,columns};
   const render=export_part=>compile(prepareSource(s,{...values,export_part}),data);
-  const all=await render('all'),parts=await Promise.all(businessParts(values).map(render));
+  const all=await render('all'),parts=[];for(const id of businessParts(values))parts.push(await render(id));
   assert.deepEqual(topology(all),{components:2+columns,nonManifold:0},qr_text);
   for(const part of parts)assert.equal(topology(part).nonManifold,0);
   assert.ok(Math.abs(solidStats(all).volume-parts.reduce((sum,b)=>sum+solidStats(b).volume,0))<.2,'aligned non-overlapping color layers');
@@ -193,4 +193,4 @@ test('top hanging loops are attached, through-hole and on the chosen side',async
  for(const side of ['None','Left','Right','Both']){const mesh=await render(side);assert.deepEqual(topology(mesh),{components:1,nonManifold:0},side);}
 });
 
-test('interchangeable badges support independent shapes, engraved and inset marks and card-free layout',async()=>{const s=source('business_station'),p={...defaults(s),show_card:false,include_nfc:false,columns:3,badge_1_shape:'Hex',badge_1_type:'Facebook',badge_1_finish:'Engraved',badge_2_shape:'Pill',badge_2_type:'TikTok',badge_2_finish:'Inset',badge_3_shape:'Square',badge_3_type:'Custom',badge_3_image:JSON.stringify({w:3,h:3,p:[0,255,0,0,0,0,0,255,0]})};assert.ok(!businessParts(p).includes('Logo_1'));const render=export_part=>compile(prepareSource(s,{...p,export_part}),data);assert.deepEqual(topology(await render('all')),{components:4,nonManifold:0});for(const part of businessParts(p))assert.equal(topology(await render(part)).nonManifold,0,part);});
+test('interchangeable badges support independent shapes, engraved and inset marks and card-free layout',async()=>{const s=source('business_station'),p={...defaults(s),show_card:false,include_nfc:false,columns:3,badge_1_shape:'Hex',badge_1_type:'Facebook',badge_1_finish:'Engraved',badge_2_shape:'Pill',badge_2_extra:6,badge_2_type:'TikTok',badge_2_finish:'Inset',badge_3_shape:'Square',badge_3_type:'Custom',badge_3_image:JSON.stringify({w:3,h:3,p:[0,255,0,0,0,0,0,255,0]})};assert.ok(!businessParts(p).includes('Logo_1'));const render=export_part=>compile(prepareSource(s,{...p,export_part}),data);assert.deepEqual(topology(await render('all')),{components:4,nonManifold:0});for(const part of businessParts(p))assert.equal(topology(await render(part)).nonManifold,0,part);});

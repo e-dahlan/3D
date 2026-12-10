@@ -18,6 +18,8 @@ qr_text="https://meshmakery.com";
 badge_1_type="Instagram"; // [Instagram, Snapchat, Facebook, TikTok, WhatsApp, X, Website, Phone, Location, WiFi, NFC, Custom, None]
 // Badge 1 shape | شكل الشارة 1
 badge_1_shape="Round"; // [Round:Round (دائري), Square:Rounded square (مربع مستدير), Pill:Pill (كبسولة), Hex:Hexagon (سداسي)]
+// Badge 1 extra border (mm) | توسعة حجم الشارة 1 (مم)
+badge_1_extra=0; // [0:1:8]
 // Badge 1 logo finish | طريقة الشعار 1
 badge_1_finish="Raised"; // [Raised:Raised (بارز), Engraved:Engraved (محفور), Inset:Flush inlay (مدمج)]
 // Badge 1 custom initials | حروف الشعار المخصص 1
@@ -32,6 +34,8 @@ badge_1_label="Instagram";
 badge_2_type="Snapchat"; // [Instagram, Snapchat, Facebook, TikTok, WhatsApp, X, Website, Phone, Location, WiFi, NFC, Custom, None]
 // Badge 2 shape | شكل الشارة 2
 badge_2_shape="Round"; // [Round:Round (دائري), Square:Rounded square (مربع مستدير), Pill:Pill (كبسولة), Hex:Hexagon (سداسي)]
+// Badge 2 extra border (mm) | توسعة حجم الشارة 2 (مم)
+badge_2_extra=0; // [0:1:8]
 // Badge 2 logo finish | طريقة الشعار 2
 badge_2_finish="Raised"; // [Raised:Raised (بارز), Engraved:Engraved (محفور), Inset:Flush inlay (مدمج)]
 // Badge 2 custom initials | حروف الشعار المخصص 2
@@ -46,6 +50,8 @@ badge_2_label="Snapchat";
 badge_3_type="WhatsApp"; // [Instagram, Snapchat, Facebook, TikTok, WhatsApp, X, Website, Phone, Location, WiFi, NFC, Custom, None]
 // Badge 3 shape | شكل الشارة 3
 badge_3_shape="Round"; // [Round:Round (دائري), Square:Rounded square (مربع مستدير), Pill:Pill (كبسولة), Hex:Hexagon (سداسي)]
+// Badge 3 extra border (mm) | توسعة حجم الشارة 3 (مم)
+badge_3_extra=0; // [0:1:8]
 // Badge 3 logo finish | طريقة الشعار 3
 badge_3_finish="Raised"; // [Raised:Raised (بارز), Engraved:Engraved (محفور), Inset:Flush inlay (مدمج)]
 // Badge 3 custom initials | حروف الشعار المخصص 3
@@ -120,7 +126,8 @@ customs=[badge_1_custom,badge_2_custom,badge_3_custom];
 labels=[badge_1_label,badge_2_label,badge_3_label];
 show_labels=[badge_1_show_label,badge_2_show_label,badge_3_show_label];
 images=[badge_1_image,badge_2_image,badge_3_image];
-d=tag_diameter+6;
+diameters=[tag_diameter+6+badge_1_extra,tag_diameter+6+badge_2_extra,tag_diameter+6+badge_3_extra];
+d=max([for(i=[0:columns-1])diameters[i]]);
 cell=d*1.24;
 span=columns*cell+(columns-1)*badge_gap;
 actual_w=max(width,span+12);
@@ -134,6 +141,7 @@ cy=actual_d/2+card_h/2+8;
 cap_y=-actual_d/2-cell/2-8;
 function bx(i)=badge_alignment=="Spread"? (i-(columns-1)/2)*(columns>1?(actual_w-12-cell)/(columns-1):0) : (i-(columns-1)/2)*(cell+badge_gap)+(badge_alignment=="Left"?-(actual_w-span-12)/2:badge_alignment=="Right"?(actual_w-span-12)/2:0);
 module profile(i){
+ d=diameters[i];
  if(shapes[i]=="Square")rr(d,d,d*.22);
  else if(shapes[i]=="Pill")rr(d*1.24,d,d/2);
  else if(shapes[i]=="Hex")circle(d=d/cos(30),$fn=6);
@@ -147,7 +155,7 @@ module base(){
    translate([bx(i),by,bh-seat])linear_extrude(seat+.1)offset(delta=clearance)profile(i);
    if(include_nfc)translate([bx(i),by,bh-seat-tag_depth-.25])cylinder(d=tag_diameter+2*clearance,h=tag_depth+.35);
    // Shallow finger access from the front of each removable cap.
-   translate([bx(i),by-d/2-.8,bh-seat])cylinder(d=5,h=seat+.1);
+   translate([bx(i),by-diameters[i]/2-.8,bh-seat])cylinder(d=5,h=seat+.1);
   }
  }
 }
@@ -199,6 +207,7 @@ module icon(i){
  }
 }
 module badge_art(i){
+ d=diameters[i];
  with_label=show_labels[i]&&len(labels[i])>0;
  size=d*(with_label?.57:.72);
  translate([0,with_label?d*.13:0]){

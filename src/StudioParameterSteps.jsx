@@ -20,7 +20,7 @@ export default function StudioParameterSteps({model,lang,controls,params,renderF
  {model==='business_station'&&active==='design'?<>
  {groups.design.filter(p=>!/^badge_[123]_/.test(p.name)).map(renderField)}
  <small className="studio-step-note">{tr('Each badge is a removable cap. Program the physical NFC tags separately; the printed icon does not set the link.','كل شارة غطاء مستقل. برمج شرائح NFC الفعلية بشكل منفصل؛ الشعار المطبوع لا يحدد الرابط.')}</small>
- {badgeSlots(params).map(i=><details key={i} className="business-badge-card" open={i===1?true:undefined}><summary><span className="business-badge-swatch" style={{background:params['Badge_'+i+'_color']}}/>{tr('Badge','الشارة')} {i} · {params['badge_'+i+'_type']}</summary>
+ {badgeSlots(params).map(i=><details key={i} className="business-badge-card" open={undefined}><summary><span className="business-badge-swatch" style={{background:params['Badge_'+i+'_color']}}/>{tr('Badge','الشارة')} {i} · {params['badge_'+i+'_type']}</summary>
  {groups.design.filter(p=>p.name.startsWith('badge_'+i+'_')).map(renderField)}
  {params['badge_'+i+'_type']==='Custom'&&<div className="business-upload"><small>{tr('Optional custom logo: dark PNG, JPEG or WebP on white.','شعار مخصص اختياري: صورة داكنة PNG أو JPEG أو WebP على خلفية بيضاء.')}</small><input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading!==null} onChange={e=>{uploadBadge(i,e.target.files?.[0]);e.target.value='';}}/>{decodeGrid(params['badge_'+i+'_image'])&&<button className="nav-button" onClick={()=>onPatch({['badge_'+i+'_image']:''})}>{tr('Remove image','حذف الصورة')}</button>}</div>}
  </details>)}
