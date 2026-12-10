@@ -492,7 +492,7 @@ export function decorMonogramLayout(core,glyphs,{smart=true,requestedTilt=0,frac
       if(center[1]+bb[1]*scale<b[1]+outline||center[1]+bb[3]*scale>b[3]+h*.06)continue;
       let gap=0,touch=0;
       for(const ps of samples){let d=Infinity;for(const p of ps){const a=approx(move(p));d=Math.min(d,a);if(a<=outline+step)touch++;}gap+=Math.max(0,d-outline);}
-      const score=f*4-Math.abs(f-fraction)*2-gap/Math.max(w,1)*1.5+Math.min(touch,24)*.015-Math.abs(y-.53)*.9-Math.abs(x-.5)*.6-Math.abs(angle)*.003;
+      const score=f*.5-Math.abs(f-fraction)*8-gap/Math.max(w,1)*1.5+Math.min(touch,24)*.015-Math.abs(y-.53)*.9-Math.abs(x-.5)*.6-Math.abs(angle)*.003;
       if(!best||score>best.score){const ro=rot(origin);best={score,scale,angle:angle-requestedTilt,actualAngle:angle,shift:[center[0]-ro[0]*scale,center[1]-ro[1]*scale],ratio:1};}
      }
     }
