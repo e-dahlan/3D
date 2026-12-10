@@ -242,10 +242,14 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
  const step=Math.max(.32,Math.max(box[2]-box[0],box[3]-box[1])/110),nx=Math.ceil((box[2]-box[0])/step)+1,ny=Math.ceil((box[3]-box[1])/step)+1;
  const grid=new Uint8Array(nx*ny);
  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)grid[y*nx+x]=core.some(c=>contains([box[0]+x*step,box[1]+y*step],c))?1:0;
- const approx=p=>{const x=Math.round((p[0]-box[0])/step),y=Math.round((p[1]-box[1])/step);if(x<0||x>=nx||y<0||y>=ny)return false;
-  // Do not reject exact positions just because a rounded raster sample crosses an edge.
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(x+dx>=0&&x+dx<nx&&y+dy>=0&&y+dy<ny&&grid[(y+dy)*nx+x+dx])return true;
-  return false;};
+ // Precompute the same one-cell tolerance once; millions of probes then need
+ // only one lookup. Exact contour checks still decide every accepted fit.
+ const padded=new Uint8Array(grid.length);
+ for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)if(grid[y*nx+x])
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)
+   if(x+dx>=0&&x+dx<nx&&y+dy>=0&&y+dy<ny)padded[(y+dy)*nx+x+dx]=1;
+ const approxXY=(px,py)=>{const x=Math.round((px-box[0])/step),y=Math.round((py-box[1])/step);return x>=0&&x<nx&&y>=0&&y<ny&&padded[y*nx+x];};
+ const approx=p=>approxXY(p[0],p[1]);
  const candidates=[origin,target];
  // A word's center may itself be in a counter/space between strokes.
  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)candidates.push([box[0]+x*step,box[1]+y*step]);
@@ -304,7 +308,10 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
     const centerPenalty=Math.abs(vertical-.57)*.80+Math.abs(horizontal-.48)*.18;
     const edgePenalty=(vertical<.18||vertical>.82?.12:0);
     const baseScore=centerPenalty+edgePenalty+anglePenalty;
-    if(best&&baseScore>best.score&&(!isCentral||central&&baseScore>central.score))continue;
+    // The score alone is not comparable across different compression ratios.
+    // Prune only if even the optimistic quality cannot beat either candidate.
+    const upperQuality=scale*Math.sqrt(variant.ratio)-baseScore*.60;
+    if(best&&upperQuality<=best.quality&&(!isCentral||central&&upperQuality<=central.quality))continue;
     if(center[0]+b[0]*scale<box[0]-step||center[0]+b[2]*scale>box[2]+step||center[1]+b[1]*scale<box[1]-step||center[1]+b[3]*scale>box[3]+step)continue;
     const move=p=>[center[0]+p[0]*scale,center[1]+p[1]*scale];
     if(!variant.sampled.every(p=>approx(move(p))))continue;
@@ -364,20 +371,29 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
   const minScale=Math.max(.12,rigid.scale*.94);
   for(let scale=start;scale>=minScale;scale*=.93){
    if(successfulScale&&scale<successfulScale*.87)break;
+   // Large strokes constrain placement first. The order does not depend on
+   // the candidate center, scale or angle.
+   const order=[...bodyIds].sort((a,b)=>boxWidth(glyphs[b])*boxHeight(glyphs[b])-boxWidth(glyphs[a])*boxHeight(glyphs[a]));
    for(const variant of flexVariants){
     const maxLift=rawHeight*scale*.28;
     const offsets=[0,.28,-.28,.55,-.55,.80,-.80,1,-1].map(v=>variant.rot([0,v*maxLift]));
+    const samples=variant.samples.map(ps=>ps.map(p=>[p[0]*scale,p[1]*scale]));
     for(const center of positions){
+     // Reject impossible centers before allocating thousands of contour points.
+     // Preserve offset ordering so the exact fitting behavior is unchanged.
+     const viable=new Map();let possible=true;
+     for(const i of order){
+      const allowed=offsets.filter(off=>samples[i].every(p=>approxXY(center[0]+p[0]+off[0],center[1]+p[1]+off[1])));
+      if(!allowed.length){possible=false;break;}
+      viable.set(i,allowed);
+     }
+     if(!possible)continue;
      const move=p=>[center[0]+p[0]*scale,center[1]+p[1]*scale];
      const shifts=glyphs.map(()=>[0,0]),moved=variant.local.map(g=>transformShape(g,move)),placed=[];
      let penalty=0,valid=true;
-     // Large connected strokes constrain the placement first. Each other
-     // disconnected segment may adjust its baseline but not its horizontal order.
-     const order=[...bodyIds].sort((a,b)=>boxWidth(glyphs[b])*boxHeight(glyphs[b])-boxWidth(glyphs[a])*boxHeight(glyphs[a]));
      for(const i of order){
       const markIds=bodyGroups.get(i)||[];let found=false;
-      for(const off of offsets){
-       if(!variant.samples[i].every(p=>{const q=move(p);return approx([q[0]+off[0],q[1]+off[1]]);} ))continue;
+      for(const off of viable.get(i)){
        const shape=translate(moved[i],off);
        if(!exact(shape)||placed.some(a=>overlapShapes(a,shape)))continue;
        moved[i]=shape;shifts[i]=off;placed.push(shape);
