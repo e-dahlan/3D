@@ -131,6 +131,17 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     const mesh=await compile(probe.replace(crazyScene,'').replace(marker,''),fontData,log);
     source=source.replace(marker,()=>stencilBridges(mesh,1.5,1)).replace(crazyScene,'');
   }
+  // Direct-layout monogram uses ordinary font metrics; no geometry probe.
+  if(source.includes('// D3_MONOGRAM_DIRECT')){
+    const raw=source.match(/\barabic_name\s*=\s*("(?:\\.|[^"\\])*")/)?.[1]||'""';
+    const language=source.match(/\bname_language\s*=\s*"([^"]+)"/)?.[1]||'Auto';
+    const latin=language==='English'||(language==='Auto'&&!hasArabic(JSON.parse(raw)));
+    source=source.replace(/is_english_name\s*=.*?;\s*\/\/ D3_MONOGRAM_LANGUAGE/,'is_english_name='+latin+';');
+    source=source.replace(/\binitial_letter\s*=\s*("(?:\\.|[^"\\])*")\s*;/,(_,value)=>{
+      const letter=JSON.parse(value).toUpperCase().match(/[A-Z]/)?.[0]||'A';
+      return 'initial_letter='+JSON.stringify(letter)+';';
+    });
+  }
   const directScene='// D3_DIRECT_NAME_SCENE';
   const directName=source.includes(directScene);
   if(directName){

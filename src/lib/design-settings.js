@@ -5,6 +5,9 @@ import {englishFamilies} from './font-options.js';
 import {decodeGrid} from './image-models.js';
 export function cleanParams(source,incoming={}){
  const result={};
+ if(source.includes('// D3_MONOGRAM_DIRECT')&&Object.hasOwn(incoming,'smart_name_position')){
+  incoming={...incoming};delete incoming.name_offset_x;delete incoming.name_offset_y;
+ }
  for(const p of parseCustomizer(source)){
   if(!Object.hasOwn(incoming,p.name))continue;
   const v=incoming[p.name];

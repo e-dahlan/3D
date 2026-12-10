@@ -5,14 +5,11 @@
 // ============================================================================
 
 /* [1. Text & Calligraphy - إعدادات النص والخطوط] */
-// Giant English Initial Letter (A-Z) | الحرف الإنجليزي الكبير في الخلفية
+// Main letter (English A–Z only) | الحرف الكبير (حرف إنجليزي فقط A–Z)
 initial_letter = "K";
 
-// Full Arabic Name in Foreground | الاسم العربي الكامل في المقدمة
+// Full name | الاسم الكامل
 arabic_name = "كيمو";
-
-// Composition style | نمط التصميم
-composition_style = "Decorative"; // [Decorative:Decorative raised name (اسم بارز ديكوري), Classic:Classic contained name (اسم داخل الحرف)]
 
 // Name language | لغة الاسم
 name_language = "Auto"; // [Auto:Auto detect (تلقائي), Arabic:Arabic (عربي), English:English (إنجليزي)]
@@ -45,30 +42,24 @@ frame_fit_scale = 0.94; // [0.80:0.02:1.30]
 // Thickness of the frame border wall (mm) | سماكة جدار الإطار المحيط (مم)
 frame_border_width = 6.5; // [3.5:0.5:12.0]
 
-/* [3. Arabic Name Placement - حجم وموقع الاسم العربي] */
-// Smart positioning keeps the entire Arabic name supported by the initial | تموضع ذكي للاسم داخل الحرف
-smart_name_position = true;
+/* [3. Name position - موضع الاسم] */
+// Name width relative to main letter (%) | عرض الاسم نسبة للحرف (%)
+name_width_percent = 72; // [20:1:120]
 
-// Automatically scale down long names to stay inside the letter/frame | تصغير الأسماء الطويلة تلقائياً لتبقى مرتكزة داخل الحرف
-auto_fit_name_width = true;
+// Horizontal position relative to center (mm) | موضع الاسم أفقيًا (مم)
+name_offset_x = 0; // [-120:0.5:120]
 
-// Size of the foreground Arabic name (mm) | حجم الاسم العربي في المقدمة (مم)
-name_size = 23; // [14:1:55]
+// Vertical position relative to center (mm) | موضع الاسم عموديًا (مم)
+name_offset_y = 0; // [-120:0.5:120]
 
-// Automatic name width relative to the initial (%) | عرض الاسم التلقائي نسبة إلى الحرف (%)
-name_width_percent = 72; // [50:1:75]
+// Name rotation | زاوية الاسم
+name_tilt_angle = 0; // [-45:1:45]
 
-// Matching-color border behind the name (mm) | إطار الاسم بلون الحرف الخلفي (مم)
-name_outline = 1.1; // [0.8:0.1:2.5]
+// Same-color contour backing behind the name | خلفية للاسم بلون الحرف الكبير
+show_name_backing = true;
 
-// Move Arabic name Left (-) / Right (+) (mm) | تحريك الاسم العربي يساراً (-) أو يميناً (+) (مم)
-name_offset_x = -2.5; // [-50:0.5:50]
-
-// Move Arabic name Up (+) / Down (-) from baseline (mm) | رفع (+) أو خفض (-) الاسم العربي على الحرف (مم)
-name_offset_y = 32.0; // [0:0.5:80]
-
-// Tilt angle of the Arabic name in degrees | زاوية ميلان الاسم العربي ليرتكز أوله وآخره على الحرف الكبير
-name_tilt_angle = 0.0; // [-25:0.5:25]
+// Backing outline width (mm) | سماكة حدود خلفية الاسم (مم)
+name_outline = 1.1; // [0.6:0.1:3.0]
 
 /* [4. Base & Hanging Options - القاعدة والتعليق] */
 // How the monogram stands or hangs | طريقة وقوف أو تعليق المجسم
@@ -96,21 +87,44 @@ fuse_arabic_dots = false;
 // Stroke thickening on Arabic letters (mm) | تقوية سماكة حروف الاسم العربي لطباعة متينة (مم)
 name_thickening = 0.10; // [0.0:0.05:1.0]
 
-/* [6. Decorations - الزينة] */
-// Optional decoration | الزينة الاختيارية
+/* [6. Decoration 1 - الزينة 1] */
+// Decoration 1 type | نوع الزينة 1
 decoration_type = "None"; // [None:None (بدون), Butterfly:Butterfly (فراشة), Heart:Heart (قلب), Star:Star (نجمة), Moon:Moon (هلال), Flower:Flower (زهرة), Crown:Crown (تاج)]
+// Size (mm) | حجم الزينة 1
+decoration_size = 12; // [4:1:35]
+// Horizontal position (mm) | موضع الزينة 1 أفقيًا
+decoration_x = -12; // [-120:0.5:120]
+// Vertical position (mm) | موضع الزينة 1 عموديًا
+decoration_y = 18; // [-120:0.5:120]
+// Rotation | دوران الزينة 1
+decoration_rotation = 0; // [-180:1:180]
 
-// Number of decorations | عدد الزخارف
-decoration_count = 2; // [1:1:3]
+/* [7. Decoration 2 - الزينة 2] */
+// Decoration 2 type | نوع الزينة 2
+decoration_2_type = "None"; // [None:None (بدون), Butterfly:Butterfly (فراشة), Heart:Heart (قلب), Star:Star (نجمة), Moon:Moon (هلال), Flower:Flower (زهرة), Crown:Crown (تاج)]
+// Size (mm) | حجم الزينة 2
+decoration_2_size = 12; // [4:1:35]
+// Horizontal position (mm) | موضع الزينة 2 أفقيًا
+decoration_2_x = 12; // [-120:0.5:120]
+// Vertical position (mm) | موضع الزينة 2 عموديًا
+decoration_2_y = -18; // [-120:0.5:120]
+// Rotation | دوران الزينة 2
+decoration_2_rotation = 0; // [-180:1:180]
 
-// Maximum decoration size (mm) | حجم الزينة الأقصى (مم)
-decoration_size = 12; // [6:1:22]
+/* [8. Decoration 3 - الزينة 3] */
+// Decoration 3 type | نوع الزينة 3
+decoration_3_type = "None"; // [None:None (بدون), Butterfly:Butterfly (فراشة), Heart:Heart (قلب), Star:Star (نجمة), Moon:Moon (هلال), Flower:Flower (زهرة), Crown:Crown (تاج)]
+// Size (mm) | حجم الزينة 3
+decoration_3_size = 12; // [4:1:35]
+// Horizontal position (mm) | موضع الزينة 3 أفقيًا
+decoration_3_x = 12; // [-120:0.5:120]
+// Vertical position (mm) | موضع الزينة 3 عموديًا
+decoration_3_y = 18; // [-120:0.5:120]
+// Rotation | دوران الزينة 3
+decoration_3_rotation = 0; // [-180:1:180]
 
-// Preferred decoration location | مكان الزينة
-decoration_position = "Auto"; // [Auto:Automatic (تلقائي), Top:Top (أعلى), Bottom:Bottom (أسفل), Left:Left (يسار), Right:Right (يمين)]
-
-/* [7. Multi-Color Export - تصدير الأجزاء للطباعة الملونة] */
-export_part = "All"; // [All:All Combined (المجسم كامل للـ CFS/AMS), English_Initial:English Initial & Frame Only (الحرف والإطار فقط), Arabic_Name:Arabic Name Only (الاسم العربي فقط), Side_By_Side_SnapFit:Side-by-Side Snap-Fit (مفصولان للطباعة بلون واحد ثم الكبس)]
+/* [9. Multi-Color Export - تصدير الأجزاء للطباعة الملونة] */
+export_part = "All"; // [All:Assembled model (المجسم مجمّع), English_Initial:Main letter (الحرف الكبير), Arabic_Name:Full name (الاسم الكامل), Decor_1:Decoration 1 (الزينة 1), Decor_2:Decoration 2 (الزينة 2), Decor_3:Decoration 3 (الزينة 3), Side_By_Side_SnapFit:Separate parts (قطع منفصلة)]
 
 // Snap-fit clearance when printing Side-by-Side (mm) | خلوص التركيب عند الطباعة المنفصلة (مم)
 snap_fit_tolerance = 0.16; // [0.08:0.02:0.35]
@@ -119,20 +133,18 @@ snap_fit_tolerance = 0.16; // [0.08:0.02:0.35]
 $fn = 72;
 full_initial_font = str(initial_font, ":style=Bold");
 full_arabic_font = str(arabic_font, ":style=Bold");
-decorative_mode = composition_style == "Decorative";
+// D3_MONOGRAM_DIRECT
 is_english_name = name_language == "English"; // D3_MONOGRAM_LANGUAGE
 effective_protrusion = (name_style == "Flush_Inlay") ? 0.0 : name_protrusion;
 
-// Smart auto-fit scaling so long Arabic names stay anchored
-max_allowed_span = (frame_style == "None") ? initial_size * 0.62 : initial_size * 0.85 * frame_fit_scale;
-est_name_span = max(1, len(arabic_name)) * name_size * 0.43;
-fit_scale = (!smart_name_position && auto_fit_name_width && est_name_span > max_allowed_span) ? (max_allowed_span / est_name_span) : 1.0;
-final_name_size = name_size * fit_scale;
-
-// Exact typographic reference metrics (baseline at Y = 0)
-optical_center_y = initial_size * 0.35;
-letter_top_y = initial_size * 0.70 + initial_boldness / 2;
-letter_bot_y = -initial_boldness / 2;
+// Direct font metrics only: no contour probing, optimization or mesh search.
+initial_metrics = textmetrics(len(initial_letter)>0?initial_letter[0]:"A",font=full_initial_font,size=initial_size,halign="center",valign="baseline");
+initial_width = max(.1,initial_metrics.size.x+initial_boldness);
+initial_height = max(.1,initial_metrics.size.y+initial_boldness);
+initial_center_x = initial_metrics.position.x+initial_metrics.size.x/2;
+optical_center_y = initial_metrics.position.y+initial_metrics.size.y/2;
+letter_top_y = initial_metrics.position.y+initial_metrics.size.y+initial_boldness/2;
+letter_bot_y = initial_metrics.position.y-initial_boldness/2;
 frame_inner_d = initial_size * 0.96 * frame_fit_scale;
 frame_outer_d = frame_inner_d + frame_border_width * 2;
 
@@ -267,10 +279,10 @@ module d3_fit(value,family,sz,w,h,dir="ltr",lang="en",script="Latn"){
  }
 }
 module raw_arabic_name_2d() {
- d3_fit(arabic_name,is_english_name?english_font:full_arabic_font,final_name_size,initial_size*(smart_name_position?1.2:.75),initial_size*(smart_name_position ? .65 : .30),is_english_name?"ltr":"rtl",is_english_name?"en":"ar",is_english_name?"Latn":"Arab");
+ d3_fit(arabic_name,is_english_name?english_font:full_arabic_font,initial_size*3,initial_width*name_width_percent/100,initial_height*.92,is_english_name?"ltr":"rtl",is_english_name?"en":"ar",is_english_name?"Latn":"Arab");
 }
 module arabic_name_2d() {
-    translate([name_offset_x,name_offset_y])
+    translate([initial_center_x+name_offset_x,optical_center_y+name_offset_y])
         rotate([0, 0, name_tilt_angle])
             union() {
                 if (name_thickening > 0) offset(r = name_thickening / 2) raw_arabic_name_2d();
@@ -289,50 +301,55 @@ module arabic_name_2d() {
 // ============================================================================
 
 
-// The name is embedded directly into the English letter. No backing plate.
-// The compiler fills in only the minimum local links needed for detached glyphs.
-// D3_SUPPORTED_NAME
-name_shift = [0,0]; // D3_DIRECT_NAME_SHIFT
-name_layout_scale = 1; // D3_NAME_LAYOUT_SCALE
-name_layout_angle = 0; // D3_NAME_LAYOUT_ANGLE
-name_layout_ratio = 1; // D3_NAME_LAYOUT_RATIO
-module direct_name_links_2d() {
-    // D3_DIRECT_NAME_LINKS
-}
-module placed_name_2d() {
-    // D3_SMART_NAME_GEOMETRY
-}
-module ornament_2d() {
+module placed_name_2d() { arabic_name_2d(); }
+module ornament_2d(kind) {
     // All shapes fit inside a unit-diameter circle.
     scale(.86) {
-        if(decoration_type=="Heart") union(){
+        if(kind=="Heart") union(){
             translate([-.19,.13]) circle(r=.27);
             translate([.19,.13]) circle(r=.27);
             polygon([[-.43,.05],[0,-.48],[.43,.05]]);
         }
-        else if(decoration_type=="Butterfly") union(){
+        else if(kind=="Butterfly") union(){
             for(side=[-1,1]) scale([side,1]){
                 translate([.22,.19]) rotate(-28) scale([.25,.28]) circle(r=1);
                 translate([.18,-.16]) rotate(25) scale([.20,.23]) circle(r=1);
             }
             scale([.075,.38]) circle(r=1);
         }
-        else if(decoration_type=="Star")
+        else if(kind=="Star")
             polygon([for(i=[0:9]) let(a=90+i*36,r=i%2==0?.5:.22) [r*cos(a),r*sin(a)]]);
-        else if(decoration_type=="Moon") difference(){circle(r=.49);translate([.23,.12])circle(r=.40);}
-        else if(decoration_type=="Flower") union(){
+        else if(kind=="Moon") difference(){circle(r=.49);translate([.23,.12])circle(r=.40);}
+        else if(kind=="Flower") union(){
             circle(r=.19);
             for(a=[0:72:359]) rotate(a) translate([.27,0]) circle(r=.21);
         }
-        else if(decoration_type=="Crown")
+        else if(kind=="Crown")
             polygon([[-.46,-.29],[.46,-.29],[.40,.33],[.17,.10],[0,.46],[-.17,.10],[-.40,.33]]);
     }
 }
-module decorations_2d() {
-    // D3_MONOGRAM_ORNAMENTS
+module raw_decoration_2d(i) {
+    kinds=[decoration_type,decoration_2_type,decoration_3_type];
+    sizes=[decoration_size,decoration_2_size,decoration_3_size];
+    xs=[decoration_x,decoration_2_x,decoration_3_x];
+    ys=[decoration_y,decoration_2_y,decoration_3_y];
+    angles=[decoration_rotation,decoration_2_rotation,decoration_3_rotation];
+    if(kinds[i-1]!="None")
+        translate([initial_center_x+xs[i-1],optical_center_y+ys[i-1]])
+        rotate(angles[i-1]) scale(sizes[i-1]) ornament_2d(kinds[i-1]);
 }
-module foreground_2d() { union(){ placed_name_2d(); decorations_2d(); } }
-module name_backing_2d() { union(){ offset(r=name_outline) placed_name_2d(); direct_name_links_2d(); } }
+// Keep disjoint color volumes even when the user overlaps ornaments.
+module decoration_2d(i) {
+    difference(){
+        raw_decoration_2d(i);
+        offset(delta=.02) placed_name_2d();
+        if(i>1) for(j=[1:i-1]) offset(delta=.02) raw_decoration_2d(j);
+    }
+}
+module foreground_2d() { union(){ placed_name_2d(); for(i=[1:3]) decoration_2d(i); } }
+module name_backing_2d() {
+    if(show_name_backing) offset(r=name_outline) placed_name_2d();
+}
 module core_2d() {
  union() {
    big_initial_2d();
@@ -348,31 +365,24 @@ embed_depth=min(initial_thickness-.8,max(.8,name_embed_depth));
 name_front_z=initial_thickness+effective_protrusion;
 
 name_back_z=initial_thickness-embed_depth;
-link_height=min(name_front_z-name_back_z,max(1.2,embed_depth+.12));
 
-module name_solid_3d(clearance=0) {
-    union(){
-        translate([0,0,name_back_z])
-            linear_extrude(height=name_front_z-name_back_z,convexity=10)
-                offset(delta=clearance) foreground_2d();
-        if(!decorative_mode) translate([0,0,name_back_z])
-            linear_extrude(height=link_height,convexity=10)
-                offset(delta=clearance) direct_name_links_2d();
-    }
+module face_solid_3d(clearance=0) {
+    translate([0,0,name_back_z])
+        linear_extrude(height=name_front_z-name_back_z,convexity=10)
+            offset(delta=clearance) children();
 }
+module name_solid_3d(clearance=0) { face_solid_3d(clearance) placed_name_2d(); }
+module decoration_solid_3d(i) { face_solid_3d() decoration_2d(i); }
 module build_english_initial_3d() {
     difference(){
         linear_extrude(height=initial_thickness,convexity=10) union(){
-            core_2d();
-            if(decorative_mode) name_backing_2d();
+            core_2d(); name_backing_2d();
         }
         if(export_part!="All")
-            name_solid_3d((export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Initial")?snap_fit_tolerance:0);
+            face_solid_3d((export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Initial")?snap_fit_tolerance:0) foreground_2d();
     }
 }
-module build_arabic_name_3d() {
-    name_solid_3d();
-}
+module build_arabic_name_3d() { name_solid_3d(); }
 module apply_standing_base_cut() {
     if (base_style == "Auto_Flat_Bottom" && bottom_flat_cut > 0) {
         lowest_y = (frame_style == "None")
@@ -395,21 +405,28 @@ module apply_standing_base_cut() {
 // MAIN ROUTER | التجميع والتصدير النهائي
 // ============================================================================
 
-// D3_DIRECT_NAME_SCENE
+// The installed positions are shared by preview, STL and 3MF.
+module snap_position() {translate([max(initial_size*1.35,initial_width*1.8)+15,0,-name_back_z])children();}
 if (export_part == "All") {
-    apply_standing_base_cut() {
-        color("#1B9AAA") build_english_initial_3d();
-        color("#F8F9FA") build_arabic_name_3d();
+    apply_standing_base_cut() union(){
+        build_english_initial_3d();
+        build_arabic_name_3d();
+        for(i=[1:3]) decoration_solid_3d(i);
     }
 } else if (export_part == "English_Initial") {
-    apply_standing_base_cut()
-        color("#1B9AAA") build_english_initial_3d();
+    apply_standing_base_cut() build_english_initial_3d();
 } else if (export_part == "Arabic_Name") {
-    apply_standing_base_cut()
-        color("#F8F9FA") build_arabic_name_3d();
-} else if (export_part == "Side_By_Side_SnapFit" || export_part == "SnapFit_Initial" || export_part == "SnapFit_Name") {
-    if (export_part != "SnapFit_Name") apply_standing_base_cut()
-        color("#1B9AAA") build_english_initial_3d();
-    if (export_part != "SnapFit_Initial") translate([max(initial_size*1.35,frame_outer_d*.9)+15,0, -name_back_z])
-        color("#F8F9FA") build_arabic_name_3d();
+    apply_standing_base_cut() build_arabic_name_3d();
+} else if (export_part == "Decor_1") {
+    apply_standing_base_cut() decoration_solid_3d(1);
+} else if (export_part == "Decor_2") {
+    apply_standing_base_cut() decoration_solid_3d(2);
+} else if (export_part == "Decor_3") {
+    apply_standing_base_cut() decoration_solid_3d(3);
+} else if (export_part == "Side_By_Side_SnapFit" || export_part == "SnapFit_Initial" || export_part == "SnapFit_Name" || export_part == "SnapFit_Decor_1" || export_part == "SnapFit_Decor_2" || export_part == "SnapFit_Decor_3") {
+    if(export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Initial") apply_standing_base_cut() build_english_initial_3d();
+    if(export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Name") snap_position() apply_standing_base_cut() build_arabic_name_3d();
+    if(export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Decor_1") snap_position() apply_standing_base_cut() decoration_solid_3d(1);
+    if(export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Decor_2") snap_position() apply_standing_base_cut() decoration_solid_3d(2);
+    if(export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Decor_3") snap_position() apply_standing_base_cut() decoration_solid_3d(3);
 }
