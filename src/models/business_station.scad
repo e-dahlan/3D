@@ -34,9 +34,15 @@ card_w=width-8;card_h=51;card_t=2.4;tag=min(tag_diameter,(width-8)/columns-2,dep
 module base(){difference(){linear_extrude(height)rr(width,depth,5);translate([0,depth/2-9,height-4])linear_extrude(4.1)square([card_w+clearance,card_t+clearance],center=true);
 for(i=[0:columns-1])translate([(i-(columns-1)/2)*(width-8)/columns,-depth*.20,height-tag_depth])cylinder(d=tag+.4,h=tag_depth+.1);}}
 module card(){translate([0,depth/2+card_h/2+6,0])linear_extrude(card_t)rr(card_w,card_h,4);}
+// Unite corner-touching QR modules with a tiny real overlap, as in qr_sign.
+// The quiet zone stays clear; one dark module gains at most 0.07 mm.
+n=len(qr_matrix);
+tile=min(44,card_w*.44)/(n+8);
+module qr_art(){translate([-card_w*.25,1])offset(r=min(.035,tile*.04),$fn=12)
+ for(y=[0:n-1],x=[0:n-1])if(qr_matrix[y][x])translate([(x-(n-1)/2)*tile,((n-1)/2-y)*tile])square([tile,tile],center=true);}
 module art(){translate([0,depth/2+card_h/2+6,card_t-(export_part=="all"?.04:0)])linear_extrude(.65+(export_part=="all"?.04:0))union(){
- translate([card_w*.21,1])ff_fit_label(label,font_name,25,card_w*.46,18,direction="rtl" /* AUTO_DIRECTION */);
- n=len(qr_matrix);tile=min(30,card_w*.4)/(n+8);translate([-card_w*.25,1])for(y=[0:n-1],x=[0:n-1])if(qr_matrix[y][x])translate([(x-(n-1)/2)*tile,((n-1)/2-y)*tile])square([tile,tile],center=true);
+ translate([card_w*.24,1])ff_fit_label(label,font_name,25,card_w*.43,18,direction="rtl" /* AUTO_DIRECTION */);
+ qr_art();
 }}
 if(export_part=="all"||export_part=="part_1")color(base_color){base();card();}
 if(export_part=="all"||export_part=="part_2")color(text_color)art();

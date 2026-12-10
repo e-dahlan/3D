@@ -9,9 +9,14 @@ export const fittedModels = new Set([
  'flip_parking','plate','egypt_plate','uae_plate','bahrain_plate','qatar_plate',
  'kuwait_plate','jordan_plate','lab_sweep','calligraphy_name'
 ]);
-export const existingFitModels = new Set(['electronics','silica','modular_drawer','wax_stamp','ramadan_lantern','lab_cryptex','lab_shadow','lab_family','lab_heritage','lab_rose','lab_voice','lab_maze','lab_map']);
-// The dual-view sculpture retains its flat bonding interface.
-export const flatBondingModels = new Set(['lab_illusion']);
+export const existingFitModels = new Set(['electronics','silica','modular_drawer','wax_stamp','ramadan_lantern','lab_cryptex','lab_shadow','lab_family','lab_heritage','lab_rose','lab_voice','lab_maze','lab_map',
+ // Physical parts: MX stem sockets, replaceable card slot, puzzle pockets,
+ // dovetail rail, separate articulated pins and a common-axis hinge.
+ 'clicker_studio','business_station','puzzle_tiles','mesh_mount','flex_name','mechanical_joint']);
+// The dual-view sculpture and hanging name tiles retain their flat bonding interfaces.
+// On name_garland the raised lettering is printed aligned in AMS mode;
+// when printed separately, the face lettering is bonded to the tiles.
+export const flatBondingModels = new Set(['lab_illusion','name_garland']);
 export const fitClearance = n => Number.isFinite(+n) ? Math.min(.4,Math.max(.05,+n)) : .15;
 const replace=(source,needle,value)=>{
  if(!source.includes(needle))throw Error('Assembly fit: source geometry marker missing: '+needle.slice(0,60));

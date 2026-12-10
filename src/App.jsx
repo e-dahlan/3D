@@ -229,6 +229,7 @@ export default function App({initialProjectsOpen=false}={}){
   }
   async function makeSlicerFile(target){
     if(!ready||busy||splitBusy)throw Error(lang==='ar'?'انتظر اكتمال النموذج':'Finish generating the model first');
+    if(!onBed||!printPlan.length)throw Error(lang==='ar'?'المجسم لا يناسب سرير الطباعة. عدّل المقاس أو قسّم المجسم أولًا.':'Model does not fit the print bed. Resize or split it first.');
     const key=currentKey;const result=await exportSlicerPackage({target,model,params,meshes:exact,colors:colorMap,bed,name:selected.en,partLabel,printMode:effectivePrintMode,groups:printPlan});
     if(key!==latest.current)throw Error(lang==='ar'?'تغير التصميم، أعد التصدير':'Design changed; export again');return result;
   }
@@ -419,7 +420,7 @@ export default function App({initialProjectsOpen=false}={}){
 
           {multiColor&&<div className="print-mode"><label htmlFor="print-mode">{t.printMode}</label><select id="print-mode" value={printMode} disabled={busy} onChange={e=>setPrintMode(e.target.value)}><option value="ams">{t.printModeAms}</option><option value="separate">{t.printModeSeparate}</option></select><small>{printMode==='separate'?t.printModeSeparateHint:t.printModeAmsHint}</small>{fitEnabled&&<><label className="assembly-gap-label" htmlFor="assembly-gap">{t.fitClearanceLabel} <span dir="ltr">{assemblyGap.toFixed(2)} mm</span></label><input id="assembly-gap" type="range" min=".05" max=".4" step=".05" value={assemblyGap} disabled={busy} onChange={e=>setAssemblyGap(fitClearance(+e.target.value))}/><small>{t.fitSocketHint}</small></>}</div>}
           <ModelQuality model={model} plan={printPlan} ready={ready&&sideTab==='print'} onBed={onBed} colorCount={new Set(Object.values(colorMap).map(c=>c.toLowerCase())).size} lang={lang}/>
-          <SlicerExport lang={lang} ready={ready&&!busy&&!splitBusy} plateCount={printPlateCount} makeFile={makeSlicerFile} download={download}/>
+          <SlicerExport lang={lang} ready={ready&&onBed&&!busy&&!splitBusy} plateCount={printPlateCount} makeFile={makeSlicerFile} download={download}/>
           <div className="export-actions">
           <button className="export-button primary" disabled={!ready||busy||splitBusy} onClick={()=>exportModel(true)} title={t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>3MF</strong><small>{printPlateCount>1?t.multiPlates.replace("{count}",String(printPlateCount)):t.multiShort}</small></div><ChevronRight size={17}/></button>
           <button className="export-button secondary stl-download" title={t.single} disabled={!ready||busy||splitBusy||batchProject} onClick={()=>exportModel(false)}><div className="export-icon"><Download size={20}/></div><div><strong>STL</strong><small>{t.singleShort}</small></div>{busy?<LoaderCircle className="spin" size={17}/>:<ChevronRight size={17}/>}</button>

@@ -16,12 +16,28 @@ function topology(buffer){
  for(let i=0;i<n;i++){const f=[0,12,24].map(j=>get(84+i*50+12+j));for(let j=0;j<3;j++){let a=f[j],b=f[(j+1)%3],k=Math.min(a,b)+','+Math.max(a,b);edges.set(k,(edges.get(k)||0)+1);parent[root(a)]=root(b);}}
  return {components:new Set(parent.map((_,i)=>root(i))).size,nonManifold:[...edges.values()].filter(n=>n!==2).length};
 }
-test('all 63 default SCAD sources produce closed surfaces, no detached solid except intentional body and lid',async()=>{
- const files=readdirSync(new URL('../src/models/',import.meta.url)).filter(f=>f.endsWith('.scad')&&!f.startsWith('lab_'));assert.equal(files.length,63);
- for(const f of files){const name=f.slice(0,-5),s=source(name),p=defaults(s),b=await compile(prepareSource(s,{...p,export_part:allPartOf(s)}),data);
-  const expected=['electronics','silica','lightbox','modular_drawer','flip_parking','wax_stamp','ramadan_lantern'].includes(name)?2:1;
-  if(name==='FINAL_Monogram_Customizer'||["clicker_studio","puffy_names","name_garland","business_station","coffee_station","puzzle_tiles","mesh_mount","sculptural_vase","flex_name","mechanical_joint"].includes(name))assert.equal(topology(b).nonManifold,0,name);else assert.deepEqual(topology(b),{components:expected,nonManifold:0},name);
-  if(['gridfinity','electronics','qr_sign','desk_sign','silica','nozzle_organizer','house_sign','luggage','screw_organizer'].includes(name))for(const part of partsOf(s)){const b=await compile(prepareSource(s,{...p,export_part:part}),data);assert.ok(b.byteLength>84,name+' '+part);}
+const defaultFiles=readdirSync(new URL('../src/models/',import.meta.url)).filter(f=>f.endsWith('.scad')&&!f.startsWith('lab_'));
+const newStudios=['clicker_studio','puffy_names','name_garland','business_station','coffee_station','puzzle_tiles','mesh_mount','sculptural_vase','flex_name','mechanical_joint'];
+test('all 63 default SCAD sources are included in geometry validation',()=>assert.equal(defaultFiles.length,63));
+// Run every model as its own named test: one failure cannot hide subsequent
+// broken meshes. Keep the original closed-surface and component checks.
+for(const f of defaultFiles){const name=f.slice(0,-5);test('closed default geometry: '+name,async()=>{
+ const s=source(name),p=defaults(s),b=await compile(prepareSource(s,{...p,export_part:allPartOf(s)}),data);
+ const expected=['electronics','silica','lightbox','modular_drawer','flip_parking','wax_stamp','ramadan_lantern'].includes(name)?2:1;
+ const result=topology(b);
+ if(name==='FINAL_Monogram_Customizer'||newStudios.includes(name))assert.equal(result.nonManifold,0,name);else assert.deepEqual(result,{components:expected,nonManifold:0},name);
+ if(['gridfinity','electronics','qr_sign','desk_sign','silica','nozzle_organizer','house_sign','luggage','screw_organizer'].includes(name)||newStudios.includes(name))
+  for(const part of partsOf(s)){const mesh=await compile(prepareSource(s,{...p,export_part:part}),data);assert.ok(mesh.byteLength>84,name+' '+part);assert.equal(topology(mesh).nonManifold,0,name+' '+part);}
+});}
+test('business station QR remains manifold for multiple payloads and card sizes',async()=>{
+ const s=source('business_station'),p=defaults(s);
+ for(const [qr_text,width,columns] of [['https://meshmakery.com',112,3],['https://example.com/reviews',80,1],['https://example.com/contact',160,4]]){
+  const values={...p,qr_text,width,columns};
+  const render=export_part=>compile(prepareSource(s,{...values,export_part}),data);
+  const all=await render('all'),base=await render('part_1'),art=await render('part_2');
+  assert.deepEqual(topology(all),{components:2,nonManifold:0},qr_text);
+  assert.equal(topology(base).nonManifold,0);assert.equal(topology(art).nonManifold,0);
+  assert.ok(Math.abs(solidStats(all).volume-solidStats(base).volume-solidStats(art).volume)<.1,'aligned non-overlapping color layers');
  }
 });
 test('long Arabic names and isolated stencil regions remain attached',async()=>{
