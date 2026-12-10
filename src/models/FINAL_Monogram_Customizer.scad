@@ -11,6 +11,15 @@ initial_letter = "K";
 // Full Arabic Name in Foreground | الاسم العربي الكامل في المقدمة
 arabic_name = "كيمو";
 
+// Composition style | نمط التصميم
+composition_style = "Decorative"; // [Decorative:Decorative raised name (اسم بارز ديكوري), Classic:Classic contained name (اسم داخل الحرف)]
+
+// Name language | لغة الاسم
+name_language = "Auto"; // [Auto:Auto detect (تلقائي), Arabic:Arabic (عربي), English:English (إنجليزي)]
+
+// Latin name font | خط الاسم الإنجليزي
+english_font = "Liberation Serif:style=Bold Italic"; // [Liberation Serif:style=Bold Italic, Playfair Display:style=Bold, Bangers:style=Regular, Poppins:style=Bold]
+
 // English Initial Font | نوع خط الحرف الإنجليزي الكبير
 initial_font = "Georgia"; // [Georgia:Georgia (Elegant Serif), Times New Roman:Times New Roman (Classic Serif), Liberation Serif:Liberation Serif (Cloud Serif), DejaVu Serif:DejaVu Serif (Cloud Bold Serif), Arial:Arial (Modern Bold), Liberation Sans:Liberation Sans (Cloud Sans)]
 
@@ -45,6 +54,12 @@ auto_fit_name_width = true;
 
 // Size of the foreground Arabic name (mm) | حجم الاسم العربي في المقدمة (مم)
 name_size = 23; // [14:1:55]
+
+// Automatic name width relative to the initial (%) | عرض الاسم التلقائي نسبة إلى الحرف (%)
+name_width_percent = 72; // [50:1:75]
+
+// Matching-color border behind the name (mm) | إطار الاسم بلون الحرف الخلفي (مم)
+name_outline = 1.1; // [0.8:0.1:2.5]
 
 // Move Arabic name Left (-) / Right (+) (mm) | تحريك الاسم العربي يساراً (-) أو يميناً (+) (مم)
 name_offset_x = -2.5; // [-50:0.5:50]
@@ -81,7 +96,20 @@ fuse_arabic_dots = false;
 // Stroke thickening on Arabic letters (mm) | تقوية سماكة حروف الاسم العربي لطباعة متينة (مم)
 name_thickening = 0.10; // [0.0:0.05:1.0]
 
-/* [6. Multi-Color Export - تصدير الأجزاء للطباعة الملونة] */
+/* [6. Decorations - الزينة] */
+// Optional decoration | الزينة الاختيارية
+decoration_type = "None"; // [None:None (بدون), Butterfly:Butterfly (فراشة), Heart:Heart (قلب), Star:Star (نجمة), Moon:Moon (هلال), Flower:Flower (زهرة), Crown:Crown (تاج)]
+
+// Number of decorations | عدد الزخارف
+decoration_count = 2; // [1:1:3]
+
+// Maximum decoration size (mm) | حجم الزينة الأقصى (مم)
+decoration_size = 12; // [6:1:22]
+
+// Preferred decoration location | مكان الزينة
+decoration_position = "Auto"; // [Auto:Automatic (تلقائي), Top:Top (أعلى), Bottom:Bottom (أسفل), Left:Left (يسار), Right:Right (يمين)]
+
+/* [7. Multi-Color Export - تصدير الأجزاء للطباعة الملونة] */
 export_part = "All"; // [All:All Combined (المجسم كامل للـ CFS/AMS), English_Initial:English Initial & Frame Only (الحرف والإطار فقط), Arabic_Name:Arabic Name Only (الاسم العربي فقط), Side_By_Side_SnapFit:Side-by-Side Snap-Fit (مفصولان للطباعة بلون واحد ثم الكبس)]
 
 // Snap-fit clearance when printing Side-by-Side (mm) | خلوص التركيب عند الطباعة المنفصلة (مم)
@@ -91,6 +119,8 @@ snap_fit_tolerance = 0.16; // [0.08:0.02:0.35]
 $fn = 72;
 full_initial_font = str(initial_font, ":style=Bold");
 full_arabic_font = str(arabic_font, ":style=Bold");
+decorative_mode = composition_style == "Decorative";
+is_english_name = name_language == "English"; // D3_MONOGRAM_LANGUAGE
 effective_protrusion = (name_style == "Flush_Inlay") ? 0.0 : name_protrusion;
 
 // Smart auto-fit scaling so long Arabic names stay anchored
@@ -237,7 +267,7 @@ module d3_fit(value,family,sz,w,h,dir="ltr",lang="en",script="Latn"){
  }
 }
 module raw_arabic_name_2d() {
- d3_fit(arabic_name,full_arabic_font,final_name_size,initial_size*(smart_name_position?1.2:.75),initial_size*(smart_name_position ? .65 : .30),"rtl","ar","Arab");
+ d3_fit(arabic_name,is_english_name?english_font:full_arabic_font,final_name_size,initial_size*(smart_name_position?1.2:.75),initial_size*(smart_name_position ? .65 : .30),is_english_name?"ltr":"rtl",is_english_name?"en":"ar",is_english_name?"Latn":"Arab");
 }
 module arabic_name_2d() {
     translate([name_offset_x,name_offset_y])
@@ -272,6 +302,37 @@ module direct_name_links_2d() {
 module placed_name_2d() {
     // D3_SMART_NAME_GEOMETRY
 }
+module ornament_2d() {
+    // All shapes fit inside a unit-diameter circle.
+    scale(.90) {
+        if(decoration_type=="Heart") union(){
+            translate([-.19,.13]) circle(r=.27);
+            translate([.19,.13]) circle(r=.27);
+            polygon([[-.43,.05],[0,-.48],[.43,.05]]);
+        }
+        else if(decoration_type=="Butterfly") union(){
+            for(side=[-1,1]) scale([side,1]){
+                translate([.22,.19]) rotate(-28) scale([.25,.28]) circle(r=1);
+                translate([.18,-.16]) rotate(25) scale([.20,.23]) circle(r=1);
+            }
+            scale([.075,.38]) circle(r=1);
+        }
+        else if(decoration_type=="Star")
+            polygon([for(i=[0:9]) let(a=90+i*36,r=i%2==0?.5:.22) [r*cos(a),r*sin(a)]]);
+        else if(decoration_type=="Moon") difference(){circle(r=.49);translate([.23,.12])circle(r=.40);}
+        else if(decoration_type=="Flower") union(){
+            circle(r=.19);
+            for(a=[0:72:359]) rotate(a) translate([.27,0]) circle(r=.21);
+        }
+        else if(decoration_type=="Crown")
+            polygon([[-.46,-.29],[.46,-.29],[.40,.33],[.17,.10],[0,.46],[-.17,.10],[-.40,.33]]);
+    }
+}
+module decorations_2d() {
+    // D3_MONOGRAM_ORNAMENTS
+}
+module foreground_2d() { union(){ placed_name_2d(); decorations_2d(); } }
+module name_backing_2d() { union(){ offset(r=name_outline) placed_name_2d(); direct_name_links_2d(); } }
 module core_2d() {
  union() {
    big_initial_2d();
@@ -293,15 +354,18 @@ module name_solid_3d(clearance=0) {
     union(){
         translate([0,0,name_back_z])
             linear_extrude(height=name_front_z-name_back_z,convexity=10)
-                offset(delta=clearance) placed_name_2d();
-        translate([0,0,name_back_z])
+                offset(delta=clearance) foreground_2d();
+        if(!decorative_mode) translate([0,0,name_back_z])
             linear_extrude(height=link_height,convexity=10)
                 offset(delta=clearance) direct_name_links_2d();
     }
 }
 module build_english_initial_3d() {
     difference(){
-        linear_extrude(height=initial_thickness,convexity=10) core_2d();
+        linear_extrude(height=initial_thickness,convexity=10) union(){
+            core_2d();
+            if(decorative_mode) name_backing_2d();
+        }
         if(export_part!="All")
             name_solid_3d((export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Initial")?snap_fit_tolerance:0);
     }
