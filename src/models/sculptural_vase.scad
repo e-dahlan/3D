@@ -26,5 +26,5 @@ $fn=64;
 N=surface=="Faceted"?ribs:144;top=mouth_percent/100;z0=min(bottom,height-3);s0=1+(top-1)*z0/height;
 module profile(){polygon([for(i=[0:N-1])let(a=i*360/N,r=diameter/2+(surface=="Faceted"?0:wave_depth*(surface=="Fluted"?pow((1+cos(ribs*a))/2,3):cos(ribs*a))))[r*cos(a),r*sin(a)]]);}
 difference(){linear_extrude(height,twist=twist,scale=top,slices=max(24,ceil(height/2)))profile();
-translate([0,0,z0])rotate(twist*z0/height)linear_extrude(height-z0+.08,twist=twist*(height-z0)/height,scale=top/s0,slices=max(24,ceil(height/2)))offset(delta=-wall)scale(s0)profile();
+translate([0,0,z0])rotate(-twist*z0/height)linear_extrude(height-z0+.08,twist=twist*(height-z0)/height,scale=top/s0,slices=max(24,ceil(height/2)))offset(delta=-wall)scale(s0)profile();
 if(drain)translate([0,0,-.1])cylinder(h=bottom+.2,d=8);}

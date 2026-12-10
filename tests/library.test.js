@@ -58,7 +58,7 @@ test('Folder navigation classifies every model exactly once and preserves countr
  assert.equal(sectionFor('lab_illusion').id,'names');
  assert.deepEqual(normalizeFavorites(['plate','qatar_plate','keychain','dual']),['plate','qatar_plate','keychain']);
  assert.equal(filterLibrary(library,'','cars').length,8);
- assert.equal(filterLibrary(library,'ميداليات','keychains').length,2);
+ assert.equal(filterLibrary(library,'ميداليات','keychains').length,4);
  assert.equal(filterLibrary(library,'','names').length,6);
  assert.ok(filterLibrary(library,'desk accessories').some(e=>e.id==='desk_sign'));
 });

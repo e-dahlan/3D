@@ -17,8 +17,8 @@ columns=3; // [1:1:4]
 // Card clearance (mm) | خلوص البطاقة (مم)
 clearance=.25; // [.1:.05:.6]
 /* [Colors] */
-base_color="#306C82";
-text_color="#F5CB89";
+base_color="#F6F0DF";
+text_color="#20252F";
 /* [Hidden] */
 export_part="all"; // [all,part_1,part_2]
 $fn=48;

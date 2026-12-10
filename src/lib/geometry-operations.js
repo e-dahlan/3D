@@ -49,6 +49,38 @@ export async function geometryOperation(data,fonts={},progress=()=>{}){
   const before=signedVolume(buffer),after=signedVolume(out);if(after<=0||after>=before)throw Error('no-cavity');
   return {buffer:out,step:cavity.step,removed:100*(1-after/before),section:hollowSection(buffer,cavity.buffer),repaired};
  }
+ if(operation==='flexi'){
+  // Articulated conversion for shallow, solid objects. Each seam must have
+  // enough material on both sides for a real overlapping pin joint.
+  const count=+data.flexCount,d=+data.flexPin,clear=+data.containerClearance,b=bounds([{buffer}]),[w,h,z]=b.size,r=d/2+1.8,gap=r+.5;
+  if(!Number.isInteger(count)||count<2||count>8||!valid(d,2.4,5)||!valid(clear,.15,.7)||z<4||z>24||h<2*r+4||w/count<2*gap+4)throw Error('invalid-values');
+  if(independentSolids(buffer).length!==1)throw Error('closed-solid');
+  const spatial=spatialMesh(buffer),bottom=b.min[2],mid=bottom+z/2,ys=Array.from({length:25},(_,i)=>b.min[1]+h*(i+1)/26).sort((a,c)=>Math.abs(a-(b.min[1]+h/2))-Math.abs(c-(b.min[1]+h/2))),seams=[];
+  for(let i=1;i<count;i++){
+   const x=b.min[0]+w*i/count;
+   const y=ys.find(y=>[-1,1].every(side=>{
+     const ax=x+side*(gap+1.5),zz=side<0?[bottom+.65,mid-.45]:[mid+.45,b.max[2]-.65];
+     return zz.every(q=>[-r*.65,0,r*.65].every(dy=>spatial.inside([ax,y+dy,q])));
+   }));
+   if(y===undefined)throw Error('flexi-joint');
+   seams.push({x,y});
+  }
+  const lug=(s,side)=>{
+   const lower=side<0,zz=lower?bottom:mid+clear/2,H=z/2-clear/2;
+   return 'translate([0,0,'+zz+'])linear_extrude('+H+')difference(){hull(){translate(['+s.x+','+s.y+'])circle(r='+r+',$fn=40);translate(['+(s.x+side*(gap+2.0))+','+s.y+'])circle(r='+r*.72+',$fn=32);}translate(['+s.x+','+s.y+'])circle(d='+(d+clear)+',$fn=40);}';
+  };
+  const pieces=[];
+  for(let i=0;i<count;i++){
+   const lo=i===0?b.min[0]-1:seams[i-1].x+gap,hi=i===count-1?b.max[0]+1:seams[i].x-gap;
+   let code='union(){intersection(){import("source.stl");translate('+JSON.stringify([lo,b.min[1]-1,bottom-1])+')cube('+JSON.stringify([hi-lo,h+2,z+2])+');}';
+   if(i>0)code+=lug(seams[i-1],1);if(i<count-1)code+=lug(seams[i],-1);code+='}';
+   progress(15+Math.round(i/count*60));const out=await checkedCSG(code,fonts,{'source.stl':buffer});if(independentSolids(out).length!==1)throw Error('flexi-joint');pieces.push(out);
+  }
+  const pinCode='for(i=[0:'+(count-2)+'])translate([i*'+(d+5)+',0,0])union(){cylinder(h=1.4,d='+(d+2.4)+',$fn=40);translate([0,0,1.3])cylinder(h='+(z+.3)+',d='+d+',$fn=40);}';
+  pieces.push(await checkedCSG(pinCode,fonts,{}));
+  const groups=arrangeMeshes(combineBuffers(pieces.map((b,i)=>{const a=bounds([{buffer:b}]);return moved({buffer:b,part:'flex-'+i},2,[i*(w+2*r+10)-a.min[0],-a.min[1],-a.min[2]]).buffer;})),data.bed,{separate:true,copies:1,gap:4});
+  return {groups,repaired};
+ }
  if(operation==='mold'){
   const wall=+data.wall,box=bounds([{buffer}]);if(!valid(wall,2,25))throw Error('invalid-values');
   const lo=box.min.map((n,i)=>n-wall),size=[box.size[0]+2*wall,box.size[1]+2*wall,box.size[2]+wall-.05];
