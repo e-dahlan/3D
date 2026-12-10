@@ -8,7 +8,7 @@ import {stencilBridges,latticePosts} from './stencil-bridges.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
 import {derivedLabData,normalizeIllusionName} from './lab-data.js';
 import {calligraphyLayout} from './calligraphy-layout.js';
-import {directNameLayout,supportedNameLayout,removeCollapsedFaces} from './direct-name.js';
+import {directNameLayout,supportedNameLayout,decorMonogramLayout,caps,removeCollapsedFaces} from './direct-name.js';
 export const fonts=allFontFiles;
 const monogramLayouts=new WeakMap();
 // Commercial system fonts are not distributed. Open substitutes are bundled.
@@ -136,6 +136,13 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
   if(directName){
     const supported=source.includes('// D3_SUPPORTED_NAME');
     const smart=!/\bsmart_name_position\s*=\s*false\s*;/.test(source);
+    const decorative=supported&&/\bcomposition_style\s*=\s*"Decorative"/.test(source);
+    if(source.includes('// D3_MONOGRAM_LANGUAGE')){
+      const name=source.match(/\barabic_name\s*=\s*("(?:\\.|[^"\\])*")/)?.[1]||'""';
+      const language=source.match(/\bname_language\s*=\s*"([^"]+)"/)?.[1]||'Auto';
+      const latin=language==='English'||(language==='Auto'&&!hasArabic(JSON.parse(name)));
+      source=source.replace(/is_english_name\s*=.*?;\s*\/\/ D3_MONOGRAM_LANGUAGE/,'is_english_name='+latin+';');
+    }
     if(supported&&smart)source=source.replace(/\bname_tilt_angle\s*=\s*-?[\d.]+\s*;/,'name_tilt_angle=0;');
     const core=supported?'apply_standing_base_cut() linear_extrude(1) core_2d();':'linear_extrude(1) core_2d();';
     const probe=source.slice(0,source.indexOf(directScene))+'\n'+core+'\ntranslate([0,0,3])linear_extrude(1)arabic_name_2d();';
@@ -144,14 +151,17 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     // the final mesh, scoped to the actual loaded fonts and full probe source.
     // Manual positioning needs no probing at all.
     let layout;
-    if(supported&&!smart)layout={shift:[0,0],scale:1,angle:0,ratio:1,links:''};
+    if(supported&&!smart&&!decorative)layout={shift:[0,0],scale:1,angle:0,ratio:1,links:''};
     else if(supported){
       let cache=monogramLayouts.get(fontData);
       if(!cache){cache=new Map();monogramLayouts.set(fontData,cache);}
       const key=probe.replace(/\bexport_part\s*=\s*"[^"]*";/,'export_part="All";');
       layout=cache.get(key);
       if(!layout){
-        layout=supportedNameLayout(await compile(probe,fontData,log),true,requestedTilt);
+        const mesh=await compile(probe,fontData,log);
+        const number=(name,fallback)=>Number(source.match(new RegExp('\\b'+name+'\\s*=\\s*([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))'))?.[1]??fallback);
+        const choice=(name,fallback)=>source.match(new RegExp('\\b'+name+'\\s*=\\s*"([^"]+)"'))?.[1]??fallback;
+        layout=decorative?decorMonogramLayout(caps(mesh,1),caps(mesh,4),{smart,requestedTilt,fraction:number('name_width_percent',72)/100,outline:number('name_outline',1.1),decor:choice('decoration_type','None'),count:number('decoration_count',2),decorSize:number('decoration_size',12),position:choice('decoration_position','Auto')}):supportedNameLayout(mesh,true,requestedTilt);
         if(cache.size>=8)cache.delete(cache.keys().next().value);
         cache.set(key,layout);
       }
@@ -168,6 +178,7 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
       .replace(/name_layout_ratio\s*=\s*1;\s*\/\/ D3_NAME_LAYOUT_RATIO/,'name_layout_ratio='+(layout.ratio??1)+';')
       .replace('// D3_SMART_NAME_GEOMETRY',()=>layout.geometry||'translate(name_shift) rotate(name_layout_angle) scale([name_layout_scale,name_layout_scale*name_layout_ratio]) arabic_name_2d();')
       .replace('// D3_DIRECT_NAME_LINKS',()=>layout.links)
+      .replace('// D3_MONOGRAM_ORNAMENTS',()=>layout.decorGeometry||'')
       .replace(directScene,'');
   }
 
