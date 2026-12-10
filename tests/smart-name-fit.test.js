@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {smartNameFit,adaptiveNameFit,contains} from '../src/lib/direct-name.js';
+import {smartNameFit,adaptiveNameFit,decorMonogramLayout,contains} from '../src/lib/direct-name.js';
 const poly=points=>({points,edges:points.map((p,i)=>[p,points[(i+1)%points.length]]),box:[Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1])),Math.max(...points.map(p=>p[0])),Math.max(...points.map(p=>p[1]))]});
 const rect=(x,y,w,h)=>poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]]);
 const transform=(p,r)=>p.map((v,i)=>v*r.scale+r.shift[i]);
@@ -57,4 +57,25 @@ test('narrow supporting strokes fall back to a smaller safe fit, not protruding 
  assert.ok(r.wordWidth<20&&r.wordWidth>0,'width '+r.wordWidth);
  const a=(r.angle||0)*Math.PI/180,q=r.ratio??1;
  for(const [x,y] of glyph.points)assert.ok(contains([(Math.cos(a)*x-Math.sin(a)*y*q)*r.scale+r.shift[0],(Math.sin(a)*x+Math.cos(a)*y*q)*r.scale+r.shift[1]],core));
+});
+
+test('decorative composition spans counters while the face remains 50–75% of the initial',()=>{
+ const core=poly([[0,0],[12,0],[12,24],[44,24],[44,34],[12,34],[12,60],[0,60]]);
+ const glyphs=[rect(-12,0,8,10),rect(0,0,8,10),rect(12,0,8,10),rect(14,14,3,3)];
+ const r=decorMonogramLayout([core],glyphs,{fraction:.72,decor:'Heart',count:2,decorSize:10});
+ assert.ok(r.wordWidth>=44*.50&&r.wordWidth<=44*.75+.00001);
+ assert.ok(r.decorCount>0&&r.decorCount<=2);assert.ok(r.decorGeometry.includes('ornament_2d()'));
+ const a=r.angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+ assert.ok(glyphs.some(g=>g.points.some(([x,y])=>!contains([(c*x-s*y)*r.scale+r.shift[0],(s*x+c*y)*r.scale+r.shift[1]],core))),'decorative mode permits counter-spanning name');
+});
+test('decorative layout respects width setting and optional ornaments',()=>{
+ const core=rect(0,0,60,45),glyphs=[rect(-10,0,20,8)];
+ const small=decorMonogramLayout([core],glyphs,{fraction:.50}),large=decorMonogramLayout([core],glyphs,{fraction:.75});
+ assert.ok(Math.abs(small.wordWidth-30)<.01);assert.ok(Math.abs(large.wordWidth-45)<.01);
+ assert.equal(small.decorGeometry,'');assert.equal(large.decorGeometry,'');
+});
+test('decorative layout connects an unsupported detached name contour in the backing color',()=>{
+ const core=rect(0,0,10,40),glyphs=[rect(2,10,5,5),rect(20,10,4,4)];
+ const r=decorMonogramLayout([core],glyphs,{smart:false});
+ assert.equal(r.scale,1);assert.ok(r.links.includes('hull()'));
 });
