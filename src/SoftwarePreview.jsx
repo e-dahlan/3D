@@ -21,7 +21,7 @@ export default function SoftwarePreview({meshes,colors,view,wire,bed,lang,visibi
    const project=p=>{const a=sub(p,center);return [dot(a,right),-dot(a,up),dot(a,direction)]};
    const boxPoints=[];for(const x of [b.min[0],b.max[0]])for(const y of [b.min[1],b.max[1]])for(const z of [b.min[2],b.max[2]])boxPoints.push(project([x,y,z]));
    const modelProjection=boxPoints.slice();
-   const grounds=(plates||(direction[2]>=0?[{center:[center[0],center[1],b.min[2]]}]:[])).map(p=>({p,polygon:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,c])=>project([p.center[0]+a*bed[0]/2,p.center[1]+c*bed[1]/2,p.center[2]]))}));
+   const grounds=(plates||[{center:[center[0],center[1],b.min[2]]}]).map(p=>({p,polygon:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,c])=>project([p.center[0]+a*bed[0]/2,p.center[1]+c*bed[1]/2,p.center[2]]))}));
    for(const {polygon} of grounds)boxPoints.push(...polygon);
    const reference=grounds.length&&direction[2]>=0?dimensionReferencePlate(grounds.map(g=>g.p)):null;
    const guides=reference?bedDimensionGuides(bed,reference.center):[];
@@ -29,7 +29,7 @@ export default function SoftwarePreview({meshes,colors,view,wire,bed,lang,visibi
    const min=[0,1].map(k=>Math.min(...boxPoints.map(p=>p[k]))),max=[0,1].map(k=>Math.max(...boxPoints.map(p=>p[k]))),factor=Math.min(Math.max(8,w-(guides.length?100:36))/Math.max(1e-9,max[0]-min[0]),Math.max(8,h-(guides.length?72:36))/Math.max(1e-9,max[1]-min[1])),map=p=>[w/2+(p[0]-(min[0]+max[0])/2)*factor,h/2+(p[1]-(min[1]+max[1])/2)*factor];
    const path=pts=>{ctx.beginPath();pts.forEach((p,i)=>{const [x,y]=map(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();};
    regions.current=grounds.map(({p,polygon})=>({index:p.index,polygon:polygon.map(map)}));
-   for(const {polygon} of grounds){path(polygon);ctx.fillStyle='#202933';ctx.fill();ctx.strokeStyle='#6d829b';ctx.stroke();}
+   const drawBeds=()=>{for(const {polygon} of grounds){path(polygon);ctx.fillStyle=direction[2]>=0?'rgba(82,109,140,.32)':'rgba(82,109,140,.10)';ctx.fill();ctx.strokeStyle='rgba(125,157,190,.65)';ctx.stroke();}};if(direction[2]>=0)drawBeds();
    const faces=[],step=Math.max(1,Math.ceil(total/limit));
    for(const mesh of visible){
     const v=new DataView(mesh.buffer),count=v.getUint32(80,true),c=/^#[0-9a-f]{6}$/i.test(colors[mesh.part]||'')?colors[mesh.part]:'#c7d5e1',rgb=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
@@ -42,7 +42,7 @@ export default function SoftwarePreview({meshes,colors,view,wire,bed,lang,visibi
    }
    faces.sort((a,b)=>a.depth-b.depth);ctx.lineWidth=.5;
    for(const face of faces){path(face.p);ctx.fillStyle=face.color;ctx.strokeStyle=wire?'#92a5b5':face.color;if(!wire)ctx.fill();ctx.stroke();}
-   if(plates)for(const {p} of grounds){const [x,y]=map(project([p.center[0],p.center[1]+(p===reference?bed[1]*.53:-bed[1]*.52),p.center[2]]));ctx.font='bold 12px sans-serif';ctx.fillStyle='#dbe8f7';ctx.textAlign='center';ctx.fillText(bedLabel+' '+(p.index+1),x,y);}
+   if(direction[2]<0)drawBeds();if(plates)for(const {p} of grounds){const [x,y]=map(project([p.center[0],p.center[1]+(p===reference?bed[1]*.53:-bed[1]*.52),p.center[2]]));ctx.font='bold 12px sans-serif';ctx.fillStyle='#dbe8f7';ctx.textAlign='center';ctx.fillText(bedLabel+' '+(p.index+1),x,y);}
    const modelPixels=modelProjection.map(map),modelRect={left:Math.min(...modelPixels.map(p=>p[0])),right:Math.max(...modelPixels.map(p=>p[0])),top:Math.min(...modelPixels.map(p=>p[1])),bottom:Math.max(...modelPixels.map(p=>p[1]))};
    if(showBedDimensions)for(const g of guides){
     ctx.strokeStyle=g.color;ctx.lineWidth=1.2;

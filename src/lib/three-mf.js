@@ -254,7 +254,7 @@ const contentTypes=xml+'<Types xmlns="http://schemas.openxmlformats.org/package/
 // multi-bed concept, so both the build-item placement and explicit per-plate
 // model_instance records follow the slicers' project layout (20% bed gap).
 // No G-code, temperatures, supports or other machine-specific settings.
-export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,256,256],name=model,partLabel=p=>p,printMode='ams',groups:plannedGroups}){
+export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,256,256],name=model,partLabel=p=>p,printMode='ams',groups:plannedGroups,portable=false}){
  const groups=plannedGroups||printGroups(model,params,meshes,{mode:printMode,colors,bed});
  if(!groups.length)throw Error('No model to export');
  if(groups.length>36)throw Error('More than 36 physical pieces; split the project before exporting.');
@@ -291,14 +291,14 @@ export async function exportThreeMF({model,params={},meshes,colors={},bed=[256,2
  // Application compatibility identifier activates the Bambu project loader;
  // actual generator is explicitly identified by Designer and Title.
  const credits=model==='lab_map'?mapExportCredits(params):'';
- const root=xml+'<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">'+
- '<metadata name="Application">BambuStudio-01.09.07.52</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><metadata name="Designer">MeshMakery</metadata><metadata name="Title">'+esc(name)+'</metadata><metadata name="Description">Created by MeshMakery. Unsliced print project; verify your printer and filament profiles before slicing.'+(credits?' Map data: '+esc(credits)+'.':'')+'</metadata><resources>'+resources.join('')+'</resources><build>'+builds.join('')+'</build></model>';
+ const root=xml+'<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"'+(portable?'':' xmlns:BambuStudio="http://schemas.bambulab.com/package/2021"')+'>'+
+ (portable?'<metadata name="Application">MeshMakery</metadata>':'<metadata name="Application">BambuStudio-01.09.07.52</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>')+'<metadata name="Designer">MeshMakery</metadata><metadata name="Title">'+esc(name)+'</metadata><metadata name="Description">Created by MeshMakery. Unsliced print project; verify your printer and filament profiles before slicing.'+(credits?' Map data: '+esc(credits)+'.':'')+'</metadata><resources>'+resources.join('')+'</resources><build>'+builds.join('')+'</build></model>';
  const config=xml+'<config>'+objects.join('')+plates.join('')+'<assemble>'+assemblies.join('')+'</assemble></config>';
  // Minimal project settings retain plate dimensions and filament slots without
  // prescribing a real printer/nozzle choice or process/temperature profile.
  const settings={name:'MeshMakery',from:'project',type:'project',version:'01.09.07.52',printer_technology:'FFF',printable_area:['0x0',bed[0]+'x0',bed[0]+'x'+bed[1],'0x'+bed[1]],printable_height:String(bed[2]),filament_colour:palette,extruder_colour:palette,filament_settings_id:palette.map(()=> 'Generic PLA'),filament_type:palette.map(()=> 'PLA')};
  const zip=new JSZip();
- zip.file('[Content_Types].xml',contentTypes);zip.file('_rels/.rels',modelRelationships);zip.file('3D/3dmodel.model',root);zip.file('Metadata/model_settings.config',config);zip.file('Metadata/project_settings.config',JSON.stringify(settings,null,2));
+ zip.file('[Content_Types].xml',contentTypes);zip.file('_rels/.rels',modelRelationships);zip.file('3D/3dmodel.model',root);if(!portable){zip.file('Metadata/model_settings.config',config);zip.file('Metadata/project_settings.config',JSON.stringify(settings,null,2));}
  return zip.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:5}});
 }
 
@@ -308,4 +308,17 @@ export function stlFromPrintPlan(groups,bed){
  for(const group of groups){const b=bounds(group);parts.push(...group.map(m=>moved(m,2,[x-b.min[0],-b.min[1],-b.min[2]])));x+=Math.max(b.size[0],bed[0])+4;}
  const n=parts.reduce((sum,m)=>sum+new DataView(m.buffer).getUint32(80,true),0),out=new ArrayBuffer(84+n*50),bytes=new Uint8Array(out);new DataView(out).setUint32(80,n,true);let at=84;
  for(const m of parts){const src=new Uint8Array(m.buffer,84);bytes.set(src,at);at+=src.length;}return out;
+}
+
+// Portable slicers get standard 3MF geometry, with separate files for independent beds.
+export async function exportSlicerPackage({target,...options}){
+ const targets=['bambu','orca','creality','prusa','cura','generic'];if(!targets.includes(target))throw Error('Unsupported slicer');
+ const groups=options.groups||printGroups(options.model,options.params||{},options.meshes,{mode:options.printMode,colors:options.colors,bed:options.bed});
+ if(!groups.length)throw Error('No printable geometry');
+ const name=(options.name||'MeshMakery').replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,70)||'MeshMakery';
+ if(['bambu','orca'].includes(target))return {data:await exportThreeMF({...options,groups}),name:name+'.3mf',type:'model/3mf',format:'3mf'};
+ const single=async group=>exportThreeMF({...options,groups:[group],portable:true});
+ if(groups.length===1)return {data:await single(groups[0]),name:name+'.3mf',type:'model/3mf',format:'3mf'};
+ const zip=new JSZip();for(const [i,g] of groups.entries())zip.file(name+'-plate-'+(i+1)+'.3mf',await single(g));
+ return {data:await zip.generateAsync({type:'uint8array'}),name:name+'-plates.zip',type:'application/zip',format:'zip'};
 }

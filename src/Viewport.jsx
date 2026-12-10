@@ -88,7 +88,9 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       // The build plate is a guide, not an occluding object. Keep it visible
       // from above; hide both its surface and grid when the camera is underneath.
       const above=camera.position.z>=-.18;
-      platform.visible=above;axes.visible=above&&!state.current?.multiplePlates;
+      platform.visible=true;axes.visible=above&&!state.current?.multiplePlates;
+      for(const obj of platform.children)if(obj.userData.bedSurface)obj.material.opacity=above?.34:.10;
+      for(const obj of platform.children)if(obj.userData.bedGrid)obj.material.opacity=above?.75:.22;
       // Labels are billboards, so depth testing alone can let their edges
       // obscure a model. Suppress a label when its screen rectangle intersects
       // a visible mesh's projected bounds. Lines remain depth-tested.
@@ -131,14 +133,14 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     const reference=dimensionReferencePlate(plates);
     s.platform.children.slice().forEach(m=>{s.platform.remove(m);dispose(m);});
     for(const plate of plates||[{center:[0,0,0]}]){
-    const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0x1d242e,side:THREE.FrontSide}));floor.position.z=-.18;s.platform.add(floor);
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0x435670,side:THREE.DoubleSide,transparent:true,opacity:.34,depthWrite:false}));floor.position.z=-.18;floor.userData.bedSurface=true;floor.renderOrder=2;s.platform.add(floor);
     const grid=[],border=[];
     for(let x=-w/2;x<=w/2;x+=step)grid.push(x,-d/2,-.08,x,d/2,-.08);
     for(let y=-d/2;y<=d/2;y+=step)grid.push(-w/2,y,-.08,w/2,y,-.08);
     const corners=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
     corners.forEach(([x,y],i)=>{const [a,b]=corners[(i+1)%4];border.push(x,y,-.08,a,b,-.08);});
-    const lines=(points,color)=>new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3)),new THREE.LineBasicMaterial({color}));
-    const g=lines(grid,0x384655),b=lines(border,0x778ca5);s.platform.add(g,b);
+    const lines=(points,color)=>new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3)),new THREE.LineBasicMaterial({color,transparent:true,opacity:.75,depthWrite:false}));
+    const g=lines(grid,0x52657b),b=lines(border,0x9aafc4);for(const line of [g,b]){line.userData.bedGrid=true;line.renderOrder=3;}s.platform.add(g,b);
     for(const obj of [floor,g,b]){obj.position.x=plate.center[0];obj.position.y=plate.center[1];}
     if(plates){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d');ctx.fillStyle='#242d3b';ctx.fillRect(0,0,256,64);ctx.font='bold 32px sans-serif';ctx.fillStyle='#dbe8f7';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(bedLabel+' '+(plate.index+1),128,32);const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),depthTest:false}));label.position.set(plate.center[0],plate.center[1]+(reference===plate?d*.53:-d*.53),Math.max(.5,Math.min(w,d)*.015));label.scale.set(w*.31,w*.0775,1);s.platform.add(label);}
     }

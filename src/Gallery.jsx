@@ -78,7 +78,7 @@ function FolderCard({section,entries,lang,t,onClick}){
  </button>;
 }
 export default function Gallery({lang,t,onOpen}){
-  const [initial]=useState(getBrowse),[query,setQuery]=useState(initial.query||''),[section,setSection]=useState(()=>resolveLibrarySection(initial.section)),[scope,setScope]=useState(initial.scope==='favorites'?'favorites':'folders'),[limit,setLimit]=useState(12),[preview,setPreview]=useState(null);
+  const [initial]=useState(getBrowse),[query,setQuery]=useState(initial.query||''),[section,setSection]=useState(()=>resolveLibrarySection(initial.section)),[scope,setScope]=useState(['favorites','folders','all'].includes(initial.scope)?initial.scope:'all'),[limit,setLimit]=useState(12),[preview,setPreview]=useState(null);
   const [favorites,setFavorites]=useState(()=>normalizeFavorites(readList('dahlan-favorites')));
   const resultsRef=useRef(null),queryRef=useRef(null),jumpPending=useRef(false);
   const searching=!!query.trim(),foldersView=!searching&&section==='all'&&scope==='folders';
@@ -93,11 +93,12 @@ export default function Gallery({lang,t,onOpen}){
   const selectSection=id=>{jumpPending.current=true;setSection(id);setScope('folders');setQuery('');if(section===id&&!searching){jumpPending.current=false;jump()}};
   const selectScope=id=>{jumpPending.current=true;setScope(id);setQuery('');setSection('all');if(section==='all'&&scope===id&&!searching){jumpPending.current=false;jump()}};
   const toggleFavorite=id=>setFavorites(old=>{const canonical=libraryId(id),next=old.includes(canonical)?old.filter(x=>x!==canonical):[...old,canonical];try{localStorage.setItem('dahlan-favorites',JSON.stringify(next))}catch{}return next;});
-  const currentSection=categories.find(s=>s.id===section),heading=searching?t.librarySearchResults:scope==='favorites'?t.libraryFavorites:currentSection?.[lang]||t.libraryFoldersTitle;
+  const currentSection=categories.find(s=>s.id===section),heading=searching?t.librarySearchResults:scope==='favorites'?t.libraryFavorites:currentSection?.[lang]||(scope==='all'?(lang==='ar'?'كل النماذج':'All models'):t.libraryFoldersTitle);
   const showPreview=(model,angle=0,params)=>setPreview({model,angle,params});
   const renderCard=e=><ModelCard key={e.id+':'+(e.openId||'')} entry={e} lang={lang} t={t} onOpen={onOpen} onPreview={showPreview} favorite={favorites.includes(e.id)} onFavorite={toggleFavorite} showFolder={!currentSection}/>;
   return <main className="gallery-page library-page">
     <div className="gallery-wrap">
+      {!searching&&section==='all'&&scope!=='favorites'&&<section className="studio-discovery"><div><span className="studio-kicker">MESHMAKERY STUDIO</span><h1>{lang==='ar'?'صمّمها. خصّصها. اطبعها.':'Design it. Make it yours.'}</h1><p>{lang==='ar'?'نماذج جاهزة للتخصيص وأدوات هندسية للطباعة ثلاثية الأبعاد، في مكان واحد.':'Customizable designs and practical 3D printing tools, in one workspace.'}</p></div><button className="hero-button" onClick={()=>{location.hash='/tools'}}>{lang==='ar'?'أدوات الطباعة':'Print tools'}<ArrowUpRight size={18}/></button></section>}
       <section className="catalog-toolbar">
         <div className="catalog-heading">
           {(!foldersView)&&<button className="tool folder-back" onClick={()=>selectScope('folders')} aria-label={t.libraryFolders} title={t.libraryFolders}><ChevronLeft size={20}/></button>}
@@ -108,6 +109,11 @@ export default function Gallery({lang,t,onOpen}){
           <button type="button" className={'tool favorites-access '+(scope==='favorites'?'active':'')} aria-pressed={scope==='favorites'} title={t.libraryFavorites} aria-label={t.libraryFavorites} onClick={()=>selectScope(scope==='favorites'?'folders':'favorites')}><Heart size={20} fill={scope==='favorites'?'currentColor':'none'}/></button>
         </div>
       </section>
+      <div className="studio-category-strip" role="group" aria-label={lang==='ar'?'تصفية النماذج':'Filter models'}>
+      <button className={section==='all'&&scope==='all'?'selected':''} onClick={()=>selectScope('all')}>{lang==='ar'?'كل النماذج':'All models'}</button>
+      <button className={foldersView?'selected':''} onClick={()=>selectScope('folders')}>{lang==='ar'?'الأقسام':'Categories'}</button>
+      {categories.map(c=><button key={c.id} className={section===c.id?'selected':''} onClick={()=>selectSection(c.id)}>{c[lang]}</button>)}
+      </div>
       <section ref={resultsRef} id="catalog" className="catalog-section library-results folder-library">
         {foldersView?<div className="library-folder-grid">{categories.map(s=><FolderCard key={s.id} section={s} entries={library.filter(e=>e.section===s.id)} lang={lang} t={t} onClick={()=>selectSection(s.id)}/>)}</div>:<>
           {currentSection&&<div className="folder-navigation"><div className="folder-breadcrumb"><button onClick={()=>selectScope('folders')}><FolderOpen size={16}/>{t.libraryFolders}</button><ChevronRight size={14}/><span>{currentSection[lang]}</span><a className="catalog-info-link" href={new URL(import.meta.env.BASE_URL+(lang==='en'?'en/':'')+'categories/'+currentSection.id+'/',location.href).href}>{lang==='ar'?'رابط التصنيف':'Category page'}</a></div><select aria-label={t.librarySwitchFolder} value={section} onChange={e=>selectSection(e.target.value)}>{categories.map(s=><option key={s.id} value={s.id}>{s[lang]}</option>)}</select></div>}

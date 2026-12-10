@@ -754,3 +754,19 @@ html[dir=rtl] .folder-back svg{transform:scaleX(-1)}
 .param.smart-name-setting .param-label{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere}
 .param.smart-name-setting .param-note{grid-column:1/-1;grid-row:2;display:block;white-space:normal;overflow-wrap:break-word;line-height:1.55;font-size:11px;color:var(--muted,#9aa8b9)}
 .param.smart-name-setting>:nth-child(2){grid-column:2;grid-row:1;justify-self:end;flex-shrink:0}
+
+/* MeshMakery studio: one focused workspace, visible live preview and quick print. */
+.studio-shell .workspace{grid-template-columns:minmax(0,1fr) minmax(330px,390px);gap:14px}
+.studio-shell .param:not(.range-param){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:6px 12px}
+.studio-shell .param-label{min-width:0;white-space:normal;overflow-wrap:break-word}
+.studio-shell .param:not(.range-param)>input,.studio-shell .param:not(.range-param)>select{min-width:0;width:100%;box-sizing:border-box}
+.studio-shell .param .param-note{grid-column:1/-1;white-space:normal;overflow-wrap:anywhere}
+.studio-shell .param .switch{justify-self:end;flex-shrink:0}
+.studio-shell .range-param .range-line{min-width:0;display:flex}
+.studio-shell .range-param input[type=range]{min-width:0;flex:1}
+.studio-updating{position:absolute;inset-inline-start:12px;top:12px;display:flex;align-items:center;gap:7px;background:#17202de8;border:1px solid #43516a;padding:7px 11px;border-radius:9px;z-index:2;color:#dfeaf7;font-size:12px;pointer-events:none}
+.studio-quick-print{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted,#9aa8b9)}.studio-quick-print .nav-button{background:#d94d18;color:#fff;border-color:#e85b24;min-height:36px}
+.studio-discovery{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:28px 0 22px;border-bottom:1px solid var(--line);margin-bottom:18px}.studio-discovery h1{font-size:clamp(24px,3vw,40px);line-height:1.2;margin:7px 0}.studio-discovery p{margin:8px 0;color:var(--muted,#9aa8b9);max-width:600px;line-height:1.65}.studio-kicker{font-size:11px;letter-spacing:.12em;color:#fa854b;font-weight:700}.studio-category-strip{display:flex;gap:7px;overflow-x:auto;padding:0 0 13px;scrollbar-width:thin}.studio-category-strip button{flex:none;border:1px solid var(--line,#354150);color:inherit;background:transparent;border-radius:8px;padding:9px 12px;cursor:pointer;white-space:nowrap}.studio-category-strip button.selected{color:#fff;background:#b83f14;border-color:#e56834}.studio-category-strip button:hover{border-color:#f07843}
+@media(max-width:810px){.studio-discovery{align-items:flex-start;flex-direction:column;padding:16px 0}.studio-discovery .hero-button{align-self:flex-start}.studio-shell .workspace{display:flex;flex-direction:column}.studio-quick-print>span{display:none}}
+
+.slicer-export{display:grid;gap:8px;padding:12px;border:1px solid var(--line,#39414e);border-radius:10px;margin:12px 0;min-width:0}.slicer-export>strong{display:flex;align-items:center;gap:8px}.slicer-export select,.slicer-export input{width:100%;min-width:0;background:#141922;color:inherit;border:1px solid #39414e;border-radius:7px;padding:9px}.slicer-export small{font-size:11px;line-height:1.55;color:var(--muted,#9aa8b9)}.slicer-export .nav-button{justify-content:center;min-height:36px}.slicer-setup{display:flex;justify-content:space-between;gap:8px;background:transparent;border:0;color:inherit;text-align:start;padding:8px 0;cursor:pointer}.slicer-export code{font-size:11px;overflow-wrap:anywhere;background:#11151a;padding:8px;border-radius:6px}.slicer-export a{color:#fb8c57}

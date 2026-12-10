@@ -6,6 +6,7 @@ import React,{useEffect,useMemo,useRef,useState,useCallback} from 'react';
 import {Box,Boxes,Braces,ChevronDown,ChevronRight,Code2,Download,FileUp,Globe2,Grid2X2,Layers3,Maximize2,RotateCcw,Rotate3D,SlidersHorizontal,Sparkles,Terminal,CheckCircle2,AlertTriangle,LoaderCircle,Square,Type,X,Eye,EyeOff,Lock,PackageOpen,Settings2,PanelTop,Printer,ArrowLeft,Ruler,Camera,Move} from 'lucide-react';
 import Viewport from './Viewport.jsx';
 import MonogramControls from './MonogramControls.jsx';
+import SlicerExport from './SlicerExport.jsx';
 import {activeOrnaments,ornamentId,ornamentPrefix} from './lib/monogram-controls.js';
 import ModelQuality from './ModelQuality.jsx';
 import {ProjectControls,ProjectsDialog,useProjectHistory,projectText} from './ProjectControls.jsx';
@@ -28,7 +29,7 @@ import {hasArabic} from './lib/arabic.js';
 import {expandFontParameter,englishFamilies} from './lib/font-options.js';
 import {normalizeAddressLetters,normalizeAddressDigits,validShortAddress} from './lib/address.js';
 import {binarySTL,meshDimensions} from './lib/mesh.js';
-import {exportThreeMF,makePrintPlan,stlFromPrintPlan} from './lib/three-mf.js';
+import {exportSlicerPackage,exportThreeMF,makePrintPlan,stlFromPrintPlan} from './lib/three-mf.js';
 import {sweepColorKeys,sweepColorField,sweepPartColors,sweepColorControlVisible,migrateSweepParams} from './lib/sweep-colors.js';
 import {egyptPlateColors} from './lib/egypt-plate.js';
 import {isRegionalPlate,serialLimit,normalizePlateNumbers,normalizePlateCode,validRegionalPlate} from './lib/regional-plates.js';
@@ -148,6 +149,8 @@ export default function App({initialProjectsOpen=false}={}){
   const geometryParams=model==='lab_sweep'?Object.fromEntries(Object.entries(params).filter(([key])=>!sweepColorKeys.includes(key))):params;
   const currentKey=JSON.stringify([model,source,geometryParams,mode,batchNames,fitEnabled,fitEnabled?assemblyGap:null,labInlay?printMode:null]);
   const currentExact=renderKey===currentKey?exact:null;
+  const lastPreview=useRef(null);if(currentExact)lastPreview.current={model,source,meshes:currentExact};
+  const retainedPreview=lastPreview.current?.model===model&&lastPreview.current?.source===source?lastPreview.current.meshes:null;
   const assembledExact=useMemo(()=>assemblyPreview(model,params,currentExact),[model,params,currentExact]);
   const originalDims=useMemo(()=>assembledExact?meshDimensions(assembledExact):dims,[assembledExact,dims]);
   const multiColor=(currentExact?new Set(currentExact.map(m=>m.part)).size:renderParts.length)>1&&(model!=='lab_sweep'||new Set(Object.values(colorMap).map(c=>c.toLowerCase())).size>1);
@@ -156,7 +159,7 @@ export default function App({initialProjectsOpen=false}={}){
   const printPlan=splitResult?.base===basePlan?splitResult.groups:basePlan;
   const effectivePreview=(batchNames.length||copies>1||splitResult?.base===basePlan)?'beds':previewMode;
   const platePreview=useMemo(()=>effectivePreview==='beds'?bedPreview(printPlan,bed,bedIndex):null,[effectivePreview,printPlan,bed,bedIndex]);
-  const previewExact=effectivePreview==='beds'?platePreview?.meshes||null:assembledExact;
+  const previewExact=effectivePreview==='beds'?platePreview?.meshes||null:assembledExact||retainedPreview;
   const canDragMonogram=model==='monogram'&&source===samples[model]&&!!currentExact&&effectivePreview==='assembled'&&!alternate&&!webglFail;
   const moveMonogramPart=(part,dx,dy)=>{const slot=ornamentId(part);const prefix=part==='Arabic_Name'?'name_offset':slot?ornamentPrefix(slot):null;if(!prefix)return;setRestoredSplit(null);setParams(p=>({...p,[prefix+'_x']:clamp(Math.round((Number(p[prefix+'_x']||0)+dx)*2)/2,-120,120),[prefix+'_y']:clamp(Math.round((Number(p[prefix+'_y']||0)+dy)*2)/2,-120,120)}));};
   const batchProject=batchNames.length>0||copies>1||splitResult?.base===basePlan;
@@ -219,6 +222,11 @@ export default function App({initialProjectsOpen=false}={}){
     const clean=cleanSettings(nextSource,settings||{});
     const nextParams={...(preset?applyAddressPreset(defaults(nextSource),preset.style):defaults(nextSource)),...(next==='lab_sweep'?migrateSweepParams(clean.params,clean.colors):clean.params)};
     setRestoredSplit(null);setSplitResult(null);setSideTab('customize');setModel(next);setSource(nextSource);setParams(nextParams);setColorsOverride(clean.colors);setBatchNames(clean.names);setCopies(clean.copies);setPrintMode(clean.printMode);setAssemblyGap(clean.fitClearance);setPreviewMode(defaultPreviewMode(next,nextParams));setBedIndex(-1);setVisibility({});setCollapsed({});setDims(null);setView({type:"iso"});setReset(n=>n+1);
+  }
+  async function makeSlicerFile(target){
+    if(!ready||busy||splitBusy)throw Error(lang==='ar'?'انتظر اكتمال النموذج':'Finish generating the model first');
+    const key=currentKey;const result=await exportSlicerPackage({target,model,params,meshes:exact,colors:colorMap,bed,name:selected.en,partLabel,printMode:effectivePrintMode,groups:printPlan});
+    if(key!==latest.current)throw Error(lang==='ar'?'تغير التصميم، أعد التصدير':'Design changed; export again');return result;
   }
   async function exportModel(multi){
     if(!ready||busy||splitBusy||(!multi&&batchProject))return;setBusy(true);setErr('');
@@ -341,11 +349,11 @@ export default function App({initialProjectsOpen=false}={}){
           </div>
           <div className="viewport-body">
             {webglFail?<SoftwarePreview showBedDimensions={showBedDimensions} plates={platePreview?.plates} onPlateSelect={i=>{setBedIndex(i);setView({type:"bed"})}} bedLabel={t.bedNumber} meshes={previewExact||[]} colors={colorMap} visibility={visibility} exploded={effectivePreview==='exploded'&&!webglFail} view={view} wire={wire} bed={bed} lang={lang}/>:<Viewport onDragPart={canDragMonogram&&monogramDrag?moveMonogramPart:undefined} showBedDimensions={showBedDimensions} plates={platePreview?.plates} onPlateSelect={i=>{setBedIndex(i);setView({type:"bed"})}} bedLabel={t.bedNumber} key={model==='lab_illusion'?'illusion':'studio'} model={previewKind} modelId={model} params={params} exact={previewExact} visibility={visibility} exploded={effectivePreview==='exploded'} measures={measure&&effectivePreview!=='exploded'&&!(platePreview?.plates.length>1)} bed={bed} colors={colorMap} wire={wire} rotate={rotate} reset={reset} view={view} onDimensions={setDims} onError={()=>setWebglFail(true)}/>}
-            {!currentExact&&(previewKind==='custom'||webglFail)&&<div className="center-notice"><Box size={34}/>{!addressValid?(isLab?t.labInvalid:isRegionalPlate(model)?t.regionalInvalid:t.invalid):status==='loading'?t.loading:isReadyModel?t.loading:t.modelPending}</div>}
+            {!currentExact&&previewExact&&<div className="studio-updating" role="status"><LoaderCircle size={15} className="spin"/>{lang==='ar'?'المعاينة السابقة · جارٍ تحديث التصميم':'Previous preview · updating design'}</div>}{!currentExact&&!previewExact&&(previewKind==='custom'||webglFail)&&<div className="center-notice"><Box size={34}/>{!addressValid?(isLab?t.labInvalid:isRegionalPlate(model)?t.regionalInvalid:t.invalid):status==='loading'?t.loading:isReadyModel?t.loading:t.modelPending}</div>}
             {status==='error'&&<div className="render-error"><AlertTriangle size={16}/>{t.error} · {t.renderRetry}</div>}
           </div>
           {model==='monogram'&&<small className="param-note" style={{padding:'6px 12px'}}>{lang==='ar'?'اسحب الاسم أو أي زينة بزر الماوس الأيسر في العرض المجمّع؛ اسحب الخلفية لتدوير المشهد. يطبّق التعديل عند الإفلات. تأكد من اتصال كل القطع قبل الطباعة.':'In assembled view, drag the name or each ornament with the left mouse button; drag elsewhere to orbit. Changes apply on release. Check that parts are connected before printing.'}</small>}<div className="part-picker"><span>{t.previewColors}</span><div className="part-list">{(currentExact?[...new Set(currentExact.map(m=>m.part))]:renderParts).map((part,i)=><div className="part-chip" key={part}><label title={t.partColor}><input type="color" aria-label={t.partColor+' '+partLabel(part)} value={colorMap[part]} onChange={e=>model==='lab_sweep'?changeSweepColor(part,e.target.value):setColorsOverride(c=>({...c,[part]:e.target.value}))}/></label><span>{partLabel(part)}</span>{currentExact&&<button aria-label={visibility[part]===false?t.on:t.off} title={t.viewParts} onClick={()=>setVisibility(v=>({...v,[part]:v[part]===false}))}>{visibility[part]===false?<EyeOff size={13}/>:<Eye size={13}/>}</button>}</div>)}</div></div>
-          <div className="viewport-footer"><div className="measurement"><Box size={15}/><span>{effectivePreview==='beds'&&bedIndex<0?(lang==='ar'?'مقاس كل سرير':'Bed size'):t.dimensions}</span><strong dir="ltr">{displayDims?displayDims.map(x=>x.toFixed(1)).join(' × ')+' mm':'—'}</strong></div><div className="footer-end"><span>{currentExact?totalTriangles.toLocaleString(lang):'—'} {t.triangles}</span>{onBed!==null&&<span className={'fit-status '+(onBed?'fits':'oversize')}>{onBed?<CheckCircle2 size={14}/>:<AlertTriangle size={14}/>} {onBed?t.fitsBed:t.exceedsBed}</span>}</div></div>
+          <div className="studio-quick-print"><button className="nav-button" type="button" onClick={()=>setSideTab('print')}><Printer size={16}/>{lang==='ar'?'جهّز للطباعة':'Prepare to print'}<ChevronRight size={16}/></button><span>{lang==='ar'?'الألوان · المقاسات · السلايسر':'Colors · dimensions · slicer'}</span></div><div className="viewport-footer"><div className="measurement"><Box size={15}/><span>{effectivePreview==='beds'&&bedIndex<0?(lang==='ar'?'مقاس كل سرير':'Bed size'):t.dimensions}</span><strong dir="ltr">{displayDims?displayDims.map(x=>x.toFixed(1)).join(' × ')+' mm':'—'}</strong></div><div className="footer-end"><span>{currentExact?totalTriangles.toLocaleString(lang):'—'} {t.triangles}</span>{onBed!==null&&<span className={'fit-status '+(onBed?'fits':'oversize')}>{onBed?<CheckCircle2 size={14}/>:<AlertTriangle size={14}/>} {onBed?t.fitsBed:t.exceedsBed}</span>}</div></div>
         </div>
       </section>
       <aside className="sidebar">
@@ -406,6 +414,7 @@ export default function App({initialProjectsOpen=false}={}){
 
           {multiColor&&<div className="print-mode"><label htmlFor="print-mode">{t.printMode}</label><select id="print-mode" value={printMode} disabled={busy} onChange={e=>setPrintMode(e.target.value)}><option value="ams">{t.printModeAms}</option><option value="separate">{t.printModeSeparate}</option></select><small>{printMode==='separate'?t.printModeSeparateHint:t.printModeAmsHint}</small>{fitEnabled&&<><label className="assembly-gap-label" htmlFor="assembly-gap">{t.fitClearanceLabel} <span dir="ltr">{assemblyGap.toFixed(2)} mm</span></label><input id="assembly-gap" type="range" min=".05" max=".4" step=".05" value={assemblyGap} disabled={busy} onChange={e=>setAssemblyGap(fitClearance(+e.target.value))}/><small>{t.fitSocketHint}</small></>}</div>}
           <ModelQuality model={model} plan={printPlan} ready={ready&&sideTab==='print'} onBed={onBed} colorCount={new Set(Object.values(colorMap).map(c=>c.toLowerCase())).size} lang={lang}/>
+          <SlicerExport lang={lang} ready={ready&&!busy&&!splitBusy} plateCount={printPlateCount} makeFile={makeSlicerFile} download={download}/>
           <div className="export-actions">
           <button className="export-button primary" disabled={!ready||busy||splitBusy} onClick={()=>exportModel(true)} title={t.multi}><div className="export-icon"><Layers3 size={20}/></div><div><strong>3MF</strong><small>{printPlateCount>1?t.multiPlates.replace("{count}",String(printPlateCount)):t.multiShort}</small></div><ChevronRight size={17}/></button>
           <button className="export-button secondary stl-download" title={t.single} disabled={!ready||busy||splitBusy||batchProject} onClick={()=>exportModel(false)}><div className="export-icon"><Download size={20}/></div><div><strong>STL</strong><small>{t.singleShort}</small></div>{busy?<LoaderCircle className="spin" size={17}/>:<ChevronRight size={17}/>}</button>
