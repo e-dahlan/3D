@@ -17,6 +17,7 @@ export function cleanParams(source,incoming={}){
    if(['label','second_text'].includes(p.name)&&typeof v==='string'){const name=normalizeIllusionName(v).trim();if(name)result[p.name]=name;continue;}
    if(p.name==='font_name'&&!englishFamilies.includes(String(v).split(':')[0]))continue;
   }
+  if(/^badge_[123]_image$/.test(p.name)){if(decodeGrid(v))result[p.name]=v;continue;}
   if(p.hidden&&!['image_data','export_part','audio_data','map_data','wheel_turns','crazy_layout'].includes(p.name))continue;
   if(p.name==='crazy_layout'){if(decodeCrazyLayout(v))result[p.name]=v;continue;}
   if(p.name==='audio_data'){if(decodeAudioData(v))result[p.name]=v;continue;}
@@ -39,7 +40,7 @@ export function cleanSettings(source,settings={}){
  return {params:cleanParams(source,settings.params||{}),colors,names,copies,printMode:settings.printMode==='separate'?'separate':'ams',fitClearance:fitClearance(settings.fitClearance)};
 }
 export function settingsHash(id,settings){
- const p={...settings.params};delete p.image_data;delete p.wifi_password;delete p.audio_data;delete p.map_data;delete p.secret_word;delete p.wheel_turns;
+ const p={...settings.params};for(const k of Object.keys(p))if(/^badge_[123]_image$/.test(k))delete p[k];delete p.image_data;delete p.wifi_password;delete p.audio_data;delete p.map_data;delete p.secret_word;delete p.wheel_turns;
  return '#/model/'+id+'?settings='+encodeURIComponent(JSON.stringify({...settings,params:p}));
 }
 export function readHashSettings(hash){

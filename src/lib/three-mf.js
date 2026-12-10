@@ -133,6 +133,11 @@ export function printGroups(model,params,meshes,{mode='ams',colors={},bed=[256,2
    return [flat.map(m=>moved(m,2,[0,0,-z]))];
   }
  }
+ if(model==='business_station'){
+  const groups=[meshes.filter(m=>m.part==='part_1'),meshes.filter(m=>['Card','part_2'].includes(m.part)),...Array.from({length:3},(_,i)=>meshes.filter(m=>m.part==='Badge_'+(i+1)||m.part==='Logo_'+(i+1)))].filter(g=>g.length);
+  if(mode==='separate'){const byColor=new Map();for(const m of groups.flat()){const c=rgba(colors[m.part]);if(!byColor.has(c))byColor.set(c,[]);byColor.get(c).push([m]);}return [...byColor.values()].flatMap(gs=>packAssemblies(gs,bed));}
+  return packAssemblies(groups,bed);
+ }
  if(['clicker_studio','flex_name','mechanical_joint','mesh_mount','puzzle_tiles'].includes(model)){
   const pieces=meshes.flatMap(m=>splitIndependentMesh(m).map(p=>[p]));
   if(mode==='separate'){const byColor=new Map();for(const g of pieces){const c=rgba(colors[g[0].part]);if(!byColor.has(c))byColor.set(c,[]);byColor.get(c).push(g);}return [...byColor.values()].flatMap(gs=>packAssemblies(gs,bed));}

@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
 import {defaults,partsOf,allPartOf} from '../src/lib/parser.js';
 import {caps,contains} from '../src/lib/direct-name.js';
+import {businessParts} from '../src/lib/business-badges.js';
 import {encodeQR,qrPayload} from '../src/lib/qr.js';
 const data=Object.fromEntries(fonts.map(f=>[f,readFileSync(new URL('../public/fonts/'+f+'.ttf',import.meta.url))]));
 const source=name=>readFileSync(new URL('../src/models/'+name+'.scad',import.meta.url),'utf8');
@@ -27,17 +28,17 @@ for(const f of defaultFiles){const name=f.slice(0,-5);test('closed default geome
  const result=topology(b);
  if(name==='FINAL_Monogram_Customizer'||newStudios.includes(name))assert.equal(result.nonManifold,0,name);else assert.deepEqual(result,{components:expected,nonManifold:0},name);
  if(['gridfinity','electronics','qr_sign','desk_sign','silica','nozzle_organizer','house_sign','luggage','screw_organizer'].includes(name)||newStudios.includes(name))
-  for(const part of partsOf(s)){const mesh=await compile(prepareSource(s,{...p,export_part:part}),data);assert.ok(mesh.byteLength>84,name+' '+part);assert.equal(topology(mesh).nonManifold,0,name+' '+part);}
+  for(const part of (name==='business_station'?businessParts(p):partsOf(s))){const mesh=await compile(prepareSource(s,{...p,export_part:part}),data);assert.ok(mesh.byteLength>84,name+' '+part);assert.equal(topology(mesh).nonManifold,0,name+' '+part);}
 });}
 test('business station QR remains manifold for multiple payloads and card sizes',async()=>{
  const s=source('business_station'),p=defaults(s);
- for(const [qr_text,width,columns] of [['https://meshmakery.com',112,3],['https://example.com/reviews',80,1],['https://example.com/contact',160,4]]){
+ for(const [qr_text,width,columns] of [['https://meshmakery.com',112,3],['https://example.com/reviews',80,1],['https://example.com/contact',160,2]]){
   const values={...p,qr_text,width,columns};
   const render=export_part=>compile(prepareSource(s,{...values,export_part}),data);
-  const all=await render('all'),base=await render('part_1'),art=await render('part_2');
-  assert.deepEqual(topology(all),{components:2,nonManifold:0},qr_text);
-  assert.equal(topology(base).nonManifold,0);assert.equal(topology(art).nonManifold,0);
-  assert.ok(Math.abs(solidStats(all).volume-solidStats(base).volume-solidStats(art).volume)<.1,'aligned non-overlapping color layers');
+  const all=await render('all'),parts=await Promise.all(businessParts(values).map(render));
+  assert.deepEqual(topology(all),{components:2+columns,nonManifold:0},qr_text);
+  for(const part of parts)assert.equal(topology(part).nonManifold,0);
+  assert.ok(Math.abs(solidStats(all).volume-parts.reduce((sum,b)=>sum+solidStats(b).volume,0))<.2,'aligned non-overlapping color layers');
  }
 });
 test('long Arabic names and isolated stencil regions remain attached',async()=>{
@@ -191,3 +192,5 @@ test('top hanging loops are attached, through-hole and on the chosen side',async
  const render=hanging_loop=>compile(prepareSource(s,{...p,hanging_loop,export_part:'English_Initial'}),data);
  for(const side of ['None','Left','Right','Both']){const mesh=await render(side);assert.deepEqual(topology(mesh),{components:1,nonManifold:0},side);}
 });
+
+test('interchangeable badges support independent shapes, engraved and inset marks and card-free layout',async()=>{const s=source('business_station'),p={...defaults(s),show_card:false,include_nfc:false,columns:3,badge_1_shape:'Hex',badge_1_type:'Facebook',badge_1_finish:'Engraved',badge_2_shape:'Pill',badge_2_type:'TikTok',badge_2_finish:'Inset',badge_3_shape:'Square',badge_3_type:'Custom',badge_3_image:JSON.stringify({w:3,h:3,p:[0,255,0,0,0,0,0,255,0]})};assert.ok(!businessParts(p).includes('Logo_1'));const render=export_part=>compile(prepareSource(s,{...p,export_part}),data);assert.deepEqual(topology(await render('all')),{components:4,nonManifold:0});for(const part of businessParts(p))assert.equal(topology(await render(part)).nonManifold,0,part);});

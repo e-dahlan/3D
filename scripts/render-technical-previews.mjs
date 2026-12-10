@@ -6,6 +6,7 @@ import {catalog} from '../src/models/catalog-meta.js';
 import {stylesFor,actionPhotoForPreset} from '../src/models/visual-styles.js';
 import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
 import {defaults,partsOf,allPartOf} from '../src/lib/parser.js';
+import {businessParts} from '../src/lib/business-badges.js';
 import {assemblyPreview} from '../src/lib/assembly-preview.js';
 import {raster,studioPartColor} from './render-refreshed-previews.mjs';
 export async function renderTechnicalPreviews(){
@@ -17,7 +18,7 @@ export async function renderTechnicalPreviews(){
   for(const p of presets){
    console.log('Rendering studio preview',m.id,p.key);
    const params={...base,...p.params},meshes=[];
-   try{for(const [i,part] of (parts.length?parts:['unified']).entries()){
+   try{for(const [i,part] of (m.id==='business_station'?businessParts(params):parts.length?parts:['unified']).entries()){
      const buffer=await compile(prepareSource(source,{...params,...(part==='unified'?(allPartOf(source)?{export_part:allPartOf(source)}:{}):{export_part:part})}),fontData);
      meshes.push({part,buffer,color:studioPartColor(m.id,params,part,i)});
    }}catch(error){throw new Error('Studio preview failed for '+m.id+' '+p.key+': '+error.message,{cause:error});}

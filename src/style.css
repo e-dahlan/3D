@@ -814,3 +814,5 @@ html[dir=rtl] .folder-back svg{transform:scaleX(-1)}
 .unified-library-card .card-favorite,.unified-library-card .photo-expand{background:#202831db;border-color:#ffffff26}
 .unified-library-card .shape-count{background:#202831e6}
 @media(max-width:760px){.library-page .library-grid{gap:10px}.unified-library-card .library-variants{padding:7px 8px 0;gap:5px}.unified-library-card .library-variant{flex-basis:60px;width:60px}.unified-library-card .library-variant span{font-size:9px;min-height:30px}.unified-library-card .card-copy{padding:9px}.unified-library-card .card-copy h3{font-size:13px}.unified-library-card .card-copy p{font-size:11px}.unified-library-card .card-action{min-height:34px}}
+
+.business-badge-card{border:1px solid #414b5b;border-radius:9px;margin:10px 0;padding:8px;min-width:0}.business-badge-card>summary{display:flex;align-items:center;gap:7px;cursor:pointer;font-weight:600;font-size:13px;padding:5px}.business-badge-swatch{width:17px;height:17px;border-radius:50%;border:1px solid #ffffff55}.business-upload{display:grid;gap:7px;padding:8px 0;min-width:0}.business-upload input{max-width:100%}.business-upload small{font-size:11px;line-height:1.5}

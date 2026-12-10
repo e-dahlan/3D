@@ -6,6 +6,7 @@ import {allFontFiles,englishFamilies} from './font-options.js';
 import {encodeQR,qrPayload} from './qr.js';
 import {stencilBridges,latticePosts} from './stencil-bridges.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
+import {badgeImageCode} from './business-badges.js';
 import {derivedLabData,normalizeIllusionName} from './lab-data.js';
 import {calligraphyLayout} from './calligraphy-layout.js';
 import {hangingLoops,hangingLoopCode} from './monogram-hanging.js';
@@ -69,7 +70,8 @@ export function prepareSource(source,values,mode='auto'){
     }
     for(const i of [...new Set(insertions)].sort((a,b)=>b-a))result=result.slice(0,i)+', direction="rtl"'+result.slice(i);
   }
-  if(result.includes('/* D3_QR_BEGIN */'))result=result.replace(/\/\* D3_QR_BEGIN \*\/[\s\S]*?\/\* D3_QR_END \*\//,()=> 'qr_matrix='+JSON.stringify(encodeQR(qrPayload(effective)))+';');
+  if(result.includes('/* D3_BADGE_IMAGES_BEGIN */'))result=result.replace(/\/\* D3_BADGE_IMAGES_BEGIN \*\/[\s\S]*?\/\* D3_BADGE_IMAGES_END \*\//,()=>badgeImageCode(effective));
+  if(result.includes('/* D3_QR_BEGIN */'))result=result.replace(/\/\* D3_QR_BEGIN \*\/[\s\S]*?\/\* D3_QR_END \*\//,()=> 'qr_matrix='+JSON.stringify(encodeQR(qrPayload(result.includes('// D3_BUSINESS_BADGES')&&(effective.show_card===false||effective.show_qr===false)?{qr_text:'https://meshmakery.com'}:effective)))+';');
   if(result.includes('/* D3_LITHOPHANE_BEGIN */'))result=result.replace(/\/\* D3_LITHOPHANE_BEGIN \*\/[\s\S]*?\/\* D3_LITHOPHANE_END \*\//,()=>lithophaneCode(effective));
   if(result.includes('/* D3_MASK_BEGIN */'))result=result.replace(/\/\* D3_MASK_BEGIN \*\/[\s\S]*?\/\* D3_MASK_END \*\//,()=>imageMaskCode(effective));
   return result;

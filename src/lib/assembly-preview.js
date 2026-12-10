@@ -1,4 +1,5 @@
 import {bounds,splitIndependentMesh} from './three-mf.js';
+import {businessLayout} from './business-badges.js';
 // Show the freestanding name in its print-ready orientation by default; the
 // assembled view remains available to inspect how it stands on the table.
 export function defaultPreviewMode(model,params){
@@ -32,9 +33,10 @@ export function assemblyPreview(model,params,meshes){
   return meshes.map(m=>m.part==='part_1'?rigid(m,[0,0,h],true):m.part==='part_2'?rigid(m,[0,d+8,h+10.5],true):m);
  }
  if(model==='business_station'){
-  const d=Math.max(+params.depth,+params.tag_diameter+30),h=+params.height,cardLower=d/2+6,slot=d/2-9;
-  const place=m=>transform(m,([x,y,z])=>[x,-z,y],[0,slot+1.2,h-4-cardLower]);
-  return shells(meshes).map(m=>m.part==='part_2'||center(m)[1]>d/2+1?place(m):m);
+  const l=businessLayout(params);
+  // Card faces the front; caps sit on the shallow shelf over each NFC pocket.
+  const place=m=>transform(m,([x,y,z])=>[x,-z,y],[0,l.slot+1.2,l.height-3.5-l.cardLower]);
+  return meshes.map(m=>['Card','part_2'].includes(m.part)?place(m):/^(Badge|Logo)_\d+$/.test(m.part)?rigid(m,[0,l.badgeY-l.capY,l.height-.8]):m);
  }
  if(model==='puzzle_tiles'){
   const count=+params.columns,cols=count===4?2:Math.min(3,count),rows=Math.ceil(count/cols),bd=rows*(+params.width+7)+24;
