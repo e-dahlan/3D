@@ -123,13 +123,72 @@ decoration_3_y = 18; // [-120:0.5:120]
 // Rotation | دوران الزينة 3
 decoration_3_rotation = 0; // [-180:1:180]
 
-/* [9. Multi-Color Export - تصدير الأجزاء للطباعة الملونة] */
-export_part = "All"; // [All:Assembled model (المجسم مجمّع), English_Initial:Main letter (الحرف الكبير), Arabic_Name:Full name (الاسم الكامل), Decor_1:Decoration 1 (الزينة 1), Decor_2:Decoration 2 (الزينة 2), Decor_3:Decoration 3 (الزينة 3), Side_By_Side_SnapFit:Separate parts (قطع منفصلة)]
+/* [Decoration 4] */
+decoration_4_type = "None"; // [None:None (بدون), Butterfly:Butterfly (فراشة), Heart:Heart (قلب), Star:Star (نجمة), Moon:Moon (هلال), Flower:Flower (زهرة), Crown:Crown (تاج)]
+decoration_4_size = 12; // [4:1:35]
+decoration_4_x = 0; // [-120:0.5:120]
+decoration_4_y = 18; // [-120:0.5:120]
+decoration_4_rotation = 0; // [-180:1:180]
 
-// Snap-fit clearance when printing Side-by-Side (mm) | خلوص التركيب عند الطباعة المنفصلة (مم)
-snap_fit_tolerance = 0.16; // [0.08:0.02:0.35]
+/* [Decoration 5] */
+decoration_5_type = "None"; // [None:None (بدون), Butterfly:Butterfly (فراشة), Heart:Heart (قلب), Star:Star (نجمة), Moon:Moon (هلال), Flower:Flower (زهرة), Crown:Crown (تاج)]
+decoration_5_size = 12; // [4:1:35]
+decoration_5_x = 0; // [-120:0.5:120]
+decoration_5_y = 18; // [-120:0.5:120]
+decoration_5_rotation = 0; // [-180:1:180]
+
+/* [Decoration 6] */
+decoration_6_type = "None"; // [None:None (بدون), Butterfly:Butterfly (فراشة), Heart:Heart (قلب), Star:Star (نجمة), Moon:Moon (هلال), Flower:Flower (زهرة), Crown:Crown (تاج)]
+decoration_6_size = 12; // [4:1:35]
+decoration_6_x = 0; // [-120:0.5:120]
+decoration_6_y = 18; // [-120:0.5:120]
+decoration_6_rotation = 0; // [-180:1:180]
+
+/* [Decoration 7] */
+decoration_7_type = "None"; // [None:None (بدون), Butterfly:Butterfly (فراشة), Heart:Heart (قلب), Star:Star (نجمة), Moon:Moon (هلال), Flower:Flower (زهرة), Crown:Crown (تاج)]
+decoration_7_size = 12; // [4:1:35]
+decoration_7_x = 0; // [-120:0.5:120]
+decoration_7_y = 18; // [-120:0.5:120]
+decoration_7_rotation = 0; // [-180:1:180]
+
+/* [Decoration 8] */
+decoration_8_type = "None"; // [None:None (بدون), Butterfly:Butterfly (فراشة), Heart:Heart (قلب), Star:Star (نجمة), Moon:Moon (هلال), Flower:Flower (زهرة), Crown:Crown (تاج)]
+decoration_8_size = 12; // [4:1:35]
+decoration_8_x = 0; // [-120:0.5:120]
+decoration_8_y = 18; // [-120:0.5:120]
+decoration_8_rotation = 0; // [-180:1:180]
+
+/* [Decoration 9] */
+decoration_9_type = "None"; // [None:None (بدون), Butterfly:Butterfly (فراشة), Heart:Heart (قلب), Star:Star (نجمة), Moon:Moon (هلال), Flower:Flower (زهرة), Crown:Crown (تاج)]
+decoration_9_size = 12; // [4:1:35]
+decoration_9_x = 0; // [-120:0.5:120]
+decoration_9_y = 18; // [-120:0.5:120]
+decoration_9_rotation = 0; // [-180:1:180]
+
+/* [Decoration 10] */
+decoration_10_type = "None"; // [None:None (بدون), Butterfly:Butterfly (فراشة), Heart:Heart (قلب), Star:Star (نجمة), Moon:Moon (هلال), Flower:Flower (زهرة), Crown:Crown (تاج)]
+decoration_10_size = 12; // [4:1:35]
+decoration_10_x = 0; // [-120:0.5:120]
+decoration_10_y = 18; // [-120:0.5:120]
+decoration_10_rotation = 0; // [-180:1:180]
+
+/* [Decoration 11] */
+decoration_11_type = "None"; // [None:None (بدون), Butterfly:Butterfly (فراشة), Heart:Heart (قلب), Star:Star (نجمة), Moon:Moon (هلال), Flower:Flower (زهرة), Crown:Crown (تاج)]
+decoration_11_size = 12; // [4:1:35]
+decoration_11_x = 0; // [-120:0.5:120]
+decoration_11_y = 18; // [-120:0.5:120]
+decoration_11_rotation = 0; // [-180:1:180]
+
+/* [Decoration 12] */
+decoration_12_type = "None"; // [None:None (بدون), Butterfly:Butterfly (فراشة), Heart:Heart (قلب), Star:Star (نجمة), Moon:Moon (هلال), Flower:Flower (زهرة), Crown:Crown (تاج)]
+decoration_12_size = 12; // [4:1:35]
+decoration_12_x = 0; // [-120:0.5:120]
+decoration_12_y = 18; // [-120:0.5:120]
+decoration_12_rotation = 0; // [-180:1:180]
 
 /* [Hidden] */
+export_part = "All"; // [All, English_Initial, Arabic_Name, Decor_1, Decor_2, Decor_3, Decor_4, Decor_5, Decor_6, Decor_7, Decor_8, Decor_9, Decor_10, Decor_11, Decor_12]
+snap_fit_tolerance = 0.16;
 $fn = 72;
 full_initial_font = str(initial_font, ":style=Bold");
 full_arabic_font = str(arabic_font, ":style=Bold");
@@ -329,11 +388,11 @@ module ornament_2d(kind) {
     }
 }
 module raw_decoration_2d(i) {
-    kinds=[decoration_type,decoration_2_type,decoration_3_type];
-    sizes=[decoration_size,decoration_2_size,decoration_3_size];
-    xs=[decoration_x,decoration_2_x,decoration_3_x];
-    ys=[decoration_y,decoration_2_y,decoration_3_y];
-    angles=[decoration_rotation,decoration_2_rotation,decoration_3_rotation];
+    kinds=[decoration_type,decoration_2_type,decoration_3_type,decoration_4_type,decoration_5_type,decoration_6_type,decoration_7_type,decoration_8_type,decoration_9_type,decoration_10_type,decoration_11_type,decoration_12_type];
+    sizes=[decoration_size,decoration_2_size,decoration_3_size,decoration_4_size,decoration_5_size,decoration_6_size,decoration_7_size,decoration_8_size,decoration_9_size,decoration_10_size,decoration_11_size,decoration_12_size];
+    xs=[decoration_x,decoration_2_x,decoration_3_x,decoration_4_x,decoration_5_x,decoration_6_x,decoration_7_x,decoration_8_x,decoration_9_x,decoration_10_x,decoration_11_x,decoration_12_x];
+    ys=[decoration_y,decoration_2_y,decoration_3_y,decoration_4_y,decoration_5_y,decoration_6_y,decoration_7_y,decoration_8_y,decoration_9_y,decoration_10_y,decoration_11_y,decoration_12_y];
+    angles=[decoration_rotation,decoration_2_rotation,decoration_3_rotation,decoration_4_rotation,decoration_5_rotation,decoration_6_rotation,decoration_7_rotation,decoration_8_rotation,decoration_9_rotation,decoration_10_rotation,decoration_11_rotation,decoration_12_rotation];
     if(kinds[i-1]!="None")
         translate([initial_center_x+xs[i-1],optical_center_y+ys[i-1]])
         rotate(angles[i-1]) scale(sizes[i-1]) ornament_2d(kinds[i-1]);
@@ -346,7 +405,7 @@ module decoration_2d(i) {
         if(i>1) for(j=[1:i-1]) offset(delta=.02) raw_decoration_2d(j);
     }
 }
-module foreground_2d() { union(){ placed_name_2d(); for(i=[1:3]) decoration_2d(i); } }
+module foreground_2d() { union(){ placed_name_2d(); for(i=[1:12]) decoration_2d(i); } }
 module name_backing_2d() {
     if(show_name_backing) offset(r=name_outline) placed_name_2d();
 }
@@ -406,12 +465,11 @@ module apply_standing_base_cut() {
 // ============================================================================
 
 // The installed positions are shared by preview, STL and 3MF.
-module snap_position() {translate([max(initial_size*1.35,initial_width*1.8)+15,0,-name_back_z])children();}
 if (export_part == "All") {
     apply_standing_base_cut() union(){
         build_english_initial_3d();
         build_arabic_name_3d();
-        for(i=[1:3]) decoration_solid_3d(i);
+        for(i=[1:12]) decoration_solid_3d(i);
     }
 } else if (export_part == "English_Initial") {
     apply_standing_base_cut() build_english_initial_3d();
@@ -423,10 +481,22 @@ if (export_part == "All") {
     apply_standing_base_cut() decoration_solid_3d(2);
 } else if (export_part == "Decor_3") {
     apply_standing_base_cut() decoration_solid_3d(3);
-} else if (export_part == "Side_By_Side_SnapFit" || export_part == "SnapFit_Initial" || export_part == "SnapFit_Name" || export_part == "SnapFit_Decor_1" || export_part == "SnapFit_Decor_2" || export_part == "SnapFit_Decor_3") {
-    if(export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Initial") apply_standing_base_cut() build_english_initial_3d();
-    if(export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Name") snap_position() apply_standing_base_cut() build_arabic_name_3d();
-    if(export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Decor_1") snap_position() apply_standing_base_cut() decoration_solid_3d(1);
-    if(export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Decor_2") snap_position() apply_standing_base_cut() decoration_solid_3d(2);
-    if(export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Decor_3") snap_position() apply_standing_base_cut() decoration_solid_3d(3);
+} else if (export_part == "Decor_4") {
+    apply_standing_base_cut() decoration_solid_3d(4);
+} else if (export_part == "Decor_5") {
+    apply_standing_base_cut() decoration_solid_3d(5);
+} else if (export_part == "Decor_6") {
+    apply_standing_base_cut() decoration_solid_3d(6);
+} else if (export_part == "Decor_7") {
+    apply_standing_base_cut() decoration_solid_3d(7);
+} else if (export_part == "Decor_8") {
+    apply_standing_base_cut() decoration_solid_3d(8);
+} else if (export_part == "Decor_9") {
+    apply_standing_base_cut() decoration_solid_3d(9);
+} else if (export_part == "Decor_10") {
+    apply_standing_base_cut() decoration_solid_3d(10);
+} else if (export_part == "Decor_11") {
+    apply_standing_base_cut() decoration_solid_3d(11);
+} else if (export_part == "Decor_12") {
+    apply_standing_base_cut() decoration_solid_3d(12);
 }

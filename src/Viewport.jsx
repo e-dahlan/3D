@@ -38,7 +38,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       if(!dragPick.current||e.button!==0||drag)return;
       group.updateMatrixWorld(true);camera.updateMatrixWorld();
       const hit=rayAt(e).intersectObjects(group.children.filter(m=>m.visible),false)[0];
-      if(!hit||!(/^(Arabic_Name|Decor_[123])$/.test(hit.object.name)))return;
+      if(!hit||!(/^(Arabic_Name|Decor_(?:[1-9]|1[0-2]))$/.test(hit.object.name)))return;
       const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-hit.point.z);
       const start=rayAt(e).ray.intersectPlane(plane,new THREE.Vector3());if(!start)return;
       e.preventDefault();e.stopImmediatePropagation();controls.enabled=false;

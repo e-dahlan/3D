@@ -162,3 +162,10 @@ test('direct monogram supports independent mixed decorations, offsets and option
  const backed=solidStats(await render({export_part:'English_Initial'})),plain=solidStats(await render({export_part:'English_Initial',show_name_backing:false}));
  assert.ok(backed.volume>=plain.volume,'optional backing changes main letter geometry');
 });
+
+test('monogram supports four flowers and two crowns as separate exportable ornaments',async()=>{
+ const s=source('FINAL_Monogram_Customizer'),p={...defaults(s),initial_letter:'B',arabic_name:'',decoration_type:'Flower',decoration_2_type:'Flower',decoration_3_type:'Flower',decoration_4_type:'Flower',decoration_5_type:'Crown',decoration_6_type:'Crown',decoration_12_type:'Heart'};
+ for(const [i,x,y] of [[1,-22,20],[2,-8,20],[3,8,20],[4,22,20],[5,-12,-15],[6,12,-15],[12,0,0]]){const k=i===1?'decoration':'decoration_'+i;p[k+'_x']=x;p[k+'_y']=y;p[k+'_size']=8;}
+ assert.ok(partsOf(s).includes('Decor_12'));
+ for(const i of [1,4,5,6,12]){const b=await compile(prepareSource(s,{...p,export_part:'Decor_'+i}),data);assert.equal(topology(b).nonManifold,0,'ornament '+i);}
+});

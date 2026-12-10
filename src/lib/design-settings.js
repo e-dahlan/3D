@@ -11,6 +11,7 @@ export function cleanParams(source,incoming={}){
  for(const p of parseCustomizer(source)){
   if(!Object.hasOwn(incoming,p.name))continue;
   const v=incoming[p.name];
+  if(source.includes('// D3_MONOGRAM_DIRECT')&&p.name==='export_part'){result[p.name]='All';continue;}
   if(source.includes('illusion_pairs=[')){
    if(['label','second_text'].includes(p.name)&&typeof v==='string'){const name=normalizeIllusionName(v).trim();if(name)result[p.name]=name;continue;}
    if(p.name==='font_name'&&!englishFamilies.includes(String(v).split(':')[0]))continue;
