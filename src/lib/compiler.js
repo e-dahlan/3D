@@ -157,7 +157,11 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
       }
     }else layout=directNameLayout(await compile(probe,fontData,log));
     if(supported&&smart&&layout.wordWidth)log('Smart composition: '+layout.wordWidth.toFixed(2)+' mm, tilt '+(layout.actualAngle??0)+'°, segments adjusted '+(layout.markShifts||[]).filter(p=>Math.hypot(...p)>.001).length);
-    if(supported&&smart&&layout.scale<.35)log('Smart fit reduced the name substantially; use a larger initial or wider font for fine details.');
+    if(supported&&smart&&layout.initialWidth&&layout.wordWidth){
+      const percent=100*layout.wordWidth/layout.initialWidth;
+      log('Automatic name width: '+percent.toFixed(1)+'% of initial width (target 50–75%).');
+      if(percent<50)log('This initial/font cannot reach the target with full contour support in the searched layouts; choose a wider or bolder initial for larger text.');
+    }
     source=source.replace(/name_shift\s*=\s*\[0,0\];\s*\/\/ D3_DIRECT_NAME_SHIFT/,'name_shift='+JSON.stringify(layout.shift)+';')
       .replace(/name_layout_scale\s*=\s*1;\s*\/\/ D3_NAME_LAYOUT_SCALE/,'name_layout_scale='+(layout.scale??1)+';')
       .replace(/name_layout_angle\s*=\s*0;\s*\/\/ D3_NAME_LAYOUT_ANGLE/,'name_layout_angle='+(layout.angle??0)+';')
