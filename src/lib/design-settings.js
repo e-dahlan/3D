@@ -8,6 +8,7 @@ export function cleanParams(source,incoming={}){
  if(source.includes('// D3_MONOGRAM_DIRECT')&&Object.hasOwn(incoming,'smart_name_position')){
   incoming={...incoming};delete incoming.name_offset_x;delete incoming.name_offset_y;
  }
+ if(source.includes('// D3_MONOGRAM_DIRECT')&&source.includes('hanging_loop =')&&!Object.hasOwn(incoming,'hanging_loop')&&incoming.base_style==='Hanging_Loop')incoming={...incoming,hanging_loop:'Both'};
  for(const p of parseCustomizer(source)){
   if(!Object.hasOwn(incoming,p.name))continue;
   const v=incoming[p.name];

@@ -64,16 +64,12 @@ test('physically separate unified STL shells are split, color layers are not',as
  assert.deepEqual(a.settings.filament_colour,['#FF0000']);
  assert.equal(printGroups('plaque',{},[{part:'part_1',buffer},{part:'part_2',buffer}]).length,1);
 });
-test('snap-fit mode exports independent pieces, preserving source sockets',async()=>{
+test('monogram color parts use aligned geometry and normal 3MF export without legacy snap-fit',async()=>{
  const s=source('FINAL_Monogram_Customizer'),p=defaults(s),meshes=[];
- for(const part of ['SnapFit_Initial','SnapFit_Name']){
-  const buffer=await compile(prepareSource(s,{...p,export_part:part}),data);meshes.push({part,buffer});
- }
- const groups=printGroups('monogram',{export_part:'Side_By_Side_SnapFit'},meshes);
- assert.equal(groups.length,2);assert.ok(groups.every(g=>g.length===1));
- assert.equal(groups[0][0].buffer,meshes[0].buffer);assert.equal(groups[1][0].buffer,meshes[1].buffer);
- const a=await readArchive(await exportThreeMF({model:'monogram',params:{export_part:'Side_By_Side_SnapFit'},meshes,colors:{SnapFit_Initial:'#1B9AAA',SnapFit_Name:'#F8F9FA'}}));
- assert.equal((a.conf.match(/<plate>/g)||[]).length,groups.length);
+ for(const part of ['English_Initial','Arabic_Name'])meshes.push({part,buffer:await compile(prepareSource(s,{...p,export_part:part}),data)});
+ const groups=printGroups('monogram',p,meshes);assert.equal(groups.length,1);assert.equal(groups[0].length,2);
+ const a=await readArchive(await exportThreeMF({model:'monogram',params:p,meshes,colors:{English_Initial:'#1B9AAA',Arabic_Name:'#F8F9FA'}}));
+ assert.equal((a.conf.match(/<plate>/g)||[]).length,1);
  assert.deepEqual(a.settings.filament_colour,['#1B9AAA','#F8F9FA']);
 });
 test('Geographic mainland SVG is retained proportionally and Egyptian input preserves Arabic digits and all 6 categories',()=>{

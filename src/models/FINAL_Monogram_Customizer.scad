@@ -61,12 +61,9 @@ show_name_backing = true;
 // Backing outline width (mm) | سماكة حدود خلفية الاسم (مم)
 name_outline = 1.1; // [0.6:0.1:3.0]
 
-/* [4. Base & Hanging Options - القاعدة والتعليق] */
-// How the monogram stands or hangs | طريقة وقوف أو تعليق المجسم
-base_style = "Auto_Flat_Bottom"; // [Auto_Flat_Bottom:Auto Flat Standing Bottom (قاعدة سفلية مسطحة للوقوف), Architectural_Pedestal:Architectural Display Pedestal (قاعدة عرض مكتبية هندسية), Hanging_Loop:Top Hanging Loop (حلقة تعليق علوية بدون قص)]
-
-// Bottom flat trim amount when Auto_Flat_Bottom is active (mm) | مقدار التسطيح السفلي للوقوف بثبات (مم)
-bottom_flat_cut = 0.4; // [0.0:0.1:3.0]
+/* [4. Top hanging loop - حلقة التعليق العلوية] */
+// Top hanging loop | حلقة التعليق العلوية
+hanging_loop = "None"; // [None:None (بدون), Left:Top left (أعلى اليسار), Right:Top right (أعلى اليمين), Both:Both sides (الجهتين)]
 
 /* [5. Foreground Style & Joint Welding - نمط البروز ولحام الحروف] */
 // Foreground Name Style | نمط بروز الاسم العربي
@@ -281,46 +278,16 @@ module decorative_frame_2d() {
     }
 }
 
-module pedestal_or_loop_2d() {
-    lowest_y = (frame_style == "None")
-        ? letter_bot_y
-        : (frame_style == "Hexagon_Crest") ? optical_center_y - (frame_outer_d * 1.12 / 2) * cos(30)
-        : (frame_style == "Octagon_Royal") ? optical_center_y - (frame_outer_d * 1.06 / 2) * cos(22.5)
-        : optical_center_y - frame_outer_d / 2;
-
-    highest_y = (frame_style == "None")
-        ? letter_top_y
-        : (frame_style == "Hexagon_Crest") ? optical_center_y + (frame_outer_d * 1.12 / 2) * cos(30)
-        : (frame_style == "Octagon_Royal") ? optical_center_y + (frame_outer_d * 1.06 / 2) * cos(22.5)
-        : optical_center_y + frame_outer_d / 2;
-
-    if (base_style == "Architectural_Pedestal") {
-        ped_w = (frame_style == "None") ? initial_size * 0.78 : frame_outer_d * 0.76;
-        translate([0, lowest_y - 1.2]) {
-            hull() {
-                translate([-ped_w * 0.42, 0]) circle(r = 2.5);
-                translate([ ped_w * 0.42, 0]) circle(r = 2.5);
-            }
-            translate([0, -3.5]) hull() {
-                translate([-ped_w * 0.50, 0]) circle(r = 3.0);
-                translate([ ped_w * 0.50, 0]) circle(r = 3.0);
-            }
-        }
-    } else if (base_style == "Hanging_Loop") {
-        translate([0, highest_y + 3.8]) difference() {
-            circle(d = 11.5);
-            circle(d = 5.0);
-        }
-    }
+module hanging_loops_2d() {
+    // D3_MONOGRAM_HANGING_GEOMETRY
 }
-
 module big_initial_2d() {
     union() {
         if (initial_boldness > 0) offset(r = initial_boldness / 2) raw_initial_2d();
         else raw_initial_2d();
         
         decorative_frame_2d();
-        pedestal_or_loop_2d();
+        hanging_loops_2d();
     }
 }
 
@@ -414,8 +381,6 @@ module core_2d() {
    big_initial_2d();
    // Join optional frame and initial with two short decorative rails.
    if(frame_style!="None") { translate([0,optical_center_y]) square([frame_outer_d*.94,3],center=true); translate([0,optical_center_y]) square([3,frame_outer_d*.94],center=true); }
-   // A narrow pedestal across the bottom supports any disconnected initial glyph.
-   if(base_style=="Hanging_Loop") hull(){ translate([0,letter_top_y+3]) circle(r=2); intersection(){raw_initial_2d();translate([0,letter_top_y-initial_size*.09])square([initial_size*2,initial_size*.18],center=true);}}
  }
 }
 
@@ -442,22 +407,13 @@ module build_english_initial_3d() {
     }
 }
 module build_arabic_name_3d() { name_solid_3d(); }
+// A tiny fixed cut gives the original letter a flat foot, without a pedestal.
 module apply_standing_base_cut() {
-    if (base_style == "Auto_Flat_Bottom" && bottom_flat_cut > 0) {
-        lowest_y = (frame_style == "None")
-            ? letter_bot_y
-            : (frame_style == "Hexagon_Crest") ? optical_center_y - (frame_outer_d * 1.12 / 2) * cos(30)
-            : (frame_style == "Octagon_Royal") ? optical_center_y - (frame_outer_d * 1.06 / 2) * cos(22.5)
-            : optical_center_y - frame_outer_d / 2;
-        trim = (frame_style == "None") ? bottom_flat_cut : bottom_flat_cut + 1.2;
-        difference() {
-            children();
-            translate([-500, lowest_y - 40, -1])
-                cube([1000, 40 + trim, initial_thickness + effective_protrusion + 5]);
-        }
-    } else {
+    if(hanging_loop=="None" && frame_style=="None") difference(){
         children();
-    }
+        translate([-500,letter_bot_y-40,-1])
+            cube([1000,40.4,initial_thickness+effective_protrusion+5]);
+    } else children();
 }
 
 // ============================================================================

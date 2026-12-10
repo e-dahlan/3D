@@ -19,7 +19,8 @@ export default function MonogramControls({params,parsed,lang,renderControl,onPat
  {field('initial_letter',tr('Main letter','الحرف الكبير'),tr('English letter only (A–Z).','حرف إنجليزي واحد فقط (A–Z).'))}
  {field('initial_font',tr('Letter font','خط الحرف'))}{field('initial_size',tr('Letter size (mm)','حجم الحرف (مم)'))}{field('initial_thickness',tr('Letter thickness (mm)','سماكة الحرف (مم)'))}
  {color('English_Initial',tr('Letter color','لون الحرف'))}
- {details('letter',tr('More letter settings','إعدادات الحرف الإضافية'),<>{field('initial_boldness',tr('Stroke thickness','سماكة حدود الحرف'))}{field('base_style',tr('Standing / hanging','الوقوف أو التعليق'))}{params.base_style==='Auto_Flat_Bottom'&&field('bottom_flat_cut',tr('Bottom flattening (mm)','تسطيح الأسفل (مم)'))}</>)}
+ {field('hanging_loop',tr('Top hanging loop','حلقة التعليق العلوية'))}
+ {details('letter',tr('More letter settings','إعدادات الحرف الإضافية'),field('initial_boldness',tr('Stroke thickness','سماكة حدود الحرف')))}
  </div></section>
  <section className="parameter-group">{heading(Type,tr('2. Full name','2. الاسم الكامل'))}<div className="mono-fields">
  {field('arabic_name',tr('Full name','الاسم الكامل'))}{field('name_language',tr('Language','اللغة'))}{field(arabic?'arabic_font':'english_font',tr('Name font','خط الاسم'))}{field('name_width_percent',tr('Name width (%)','عرض الاسم (%)'))}{color('Arabic_Name',tr('Name color','لون الاسم'))}

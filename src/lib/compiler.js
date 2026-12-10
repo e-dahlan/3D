@@ -8,9 +8,11 @@ import {stencilBridges,latticePosts} from './stencil-bridges.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
 import {derivedLabData,normalizeIllusionName} from './lab-data.js';
 import {calligraphyLayout} from './calligraphy-layout.js';
+import {hangingLoops,hangingLoopCode} from './monogram-hanging.js';
 import {directNameLayout,supportedNameLayout,decorMonogramLayout,caps,removeCollapsedFaces} from './direct-name.js';
 export const fonts=allFontFiles;
 const monogramLayouts=new WeakMap();
+const hangingCache=new WeakMap();
 // Commercial system fonts are not distributed. Open substitutes are bundled.
 export const fontAliases={'Georgia':'DejaVu Serif','Times New Roman':'Liberation Serif','Arial':'Liberation Sans','Traditional Arabic':'Amiri','Tahoma':'Cairo'};
 export const config='<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>/fonts</dir><cachedir>/tmp/font-cache</cachedir></fontconfig>'.replace('</fontconfig>',Object.entries(fontAliases).map(([name,family])=>'<alias binding="strong"><family>'+name+'</family><prefer><family>'+family+'</family></prefer></alias>').join('')+'</fontconfig>');
@@ -141,6 +143,22 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
       const letter=JSON.parse(value).toUpperCase().match(/[A-Z]/)?.[0]||'A';
       return 'initial_letter='+JSON.stringify(letter)+';';
     });
+    const loopMarker='// D3_MONOGRAM_HANGING_GEOMETRY';
+    const hanging=source.match(/\bhanging_loop\s*=\s*"([^"]+)"/)?.[1]||'None';
+    const part=source.match(/\bexport_part\s*=\s*"([^"]+)"/)?.[1]||'All';
+    if(hanging!=='None'&&['All','English_Initial'].includes(part)&&source.includes(loopMarker)){
+      // Probe only the single initial, and only when a loop is requested.
+      // Other color parts never pay this cost.
+      const key=['initial_letter','initial_font','initial_size','initial_boldness'].map(k=>source.match(new RegExp('\\b'+k+'\\s*=\\s*([^;]+);'))?.[1]).join('|');
+      let cache=hangingCache.get(fontData);if(!cache){cache=new Map();hangingCache.set(fontData,cache);}
+      let glyphs=cache.get(key);
+      if(!glyphs){
+        const probe=source.slice(0,source.indexOf('// The installed positions are shared')).replace('// D3_MONOGRAM_DIRECT','').replace(loopMarker,'')+'\nlinear_extrude(1) if(initial_boldness>0) offset(r=initial_boldness/2) raw_initial_2d(); else raw_initial_2d();';
+        glyphs=caps(await compile(probe,fontData,log),1);
+        if(cache.size>=8)cache.delete(cache.keys().next().value);cache.set(key,glyphs);
+      }
+      source=source.replace(loopMarker,()=>hangingLoopCode(hangingLoops(glyphs,hanging)));
+    }else source=source.replace(loopMarker,'');
   }
   const directScene='// D3_DIRECT_NAME_SCENE';
   const directName=source.includes(directScene);

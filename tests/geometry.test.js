@@ -169,3 +169,9 @@ test('monogram supports four flowers and two crowns as separate exportable ornam
  assert.ok(partsOf(s).includes('Decor_12'));
  for(const i of [1,4,5,6,12]){const b=await compile(prepareSource(s,{...p,export_part:'Decor_'+i}),data);assert.equal(topology(b).nonManifold,0,'ornament '+i);}
 });
+
+test('top hanging loops are attached, through-hole and on the chosen side',async()=>{
+ const s=source('FINAL_Monogram_Customizer'),p={...defaults(s),initial_letter:'B',arabic_name:'',show_name_backing:false};
+ const render=hanging_loop=>compile(prepareSource(s,{...p,hanging_loop,export_part:'English_Initial'}),data);
+ for(const side of ['None','Left','Right','Both']){const mesh=await render(side);assert.deepEqual(topology(mesh),{components:1,nonManifold:0},side);}
+});
