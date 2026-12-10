@@ -40,14 +40,17 @@ test('named export parts, uppercase All and fontconfig option parsing',()=>{
  assert.equal(p.find(p=>p.name==='initial_letter')?.value,'K');
  assert.equal(p.find(p=>p.name==='arabic_font_preset')?.type,'select');
  assert.equal(allPartOf(s),'All');assert.deepEqual(partsOf(s),['English_Initial','Arabic_Name']);
- assert.deepEqual(partsOf(sample('FINAL_Monogram_Customizer')),['English_Initial','Arabic_Name']);
+ const monogram=sample('FINAL_Monogram_Customizer');assert.deepEqual(partsOf(monogram),['English_Initial','Arabic_Name',...Array.from({length:12},(_,i)=>'Decor_'+(i+1))]);
+ assert.equal(parseCustomizer(monogram).find(p=>p.name==='export_part').hidden,true);
 });
 test('all nine supplied templates generate actual unified and separated STL meshes',async()=>{
  for(const name of ['Arabic_Cake_Topper_Generator','Arabic_Calligraphy_Bookmark_Generator','Car_Parking_Phone_Plate_Generator','Coffee_Cocoa_Stencil_Generator','Custom_Name_Generator','Dual_Name_Keychain_Generator','FINAL_Monogram_Customizer','Saudi_License_Plate_Generator','Snap_On_Cable_Label_Generator']){
   const s=sample(name),p=defaults(s),parts=partsOf(s);
   const b=await compile(prepareSource(s,{...p,export_part:allPartOf(s)}),data);stlCount(b);
-  for(const part of parts){const result=await compile(prepareSource(s,{...p,export_part:part}),data,()=>{},name==='Saudi_License_Plate_Generator');if(result)stlCount(result);else assert.ok(['Strip_Color','Emblem_Color'].includes(part));}
-  if(name==='FINAL_Monogram_Customizer')stlCount(await compile(prepareSource(s,{...p,export_part:'Side_By_Side_SnapFit'}),data));
+  for(const part of parts){const optionalOrnament=name==='FINAL_Monogram_Customizer'&&/^Decor_\d+$/.test(part);
+   if(optionalOrnament)continue; // Dedicated geometry tests enable and compile repeated ornaments.
+   const result=await compile(prepareSource(s,{...p,export_part:part}),data,()=>{},name==='Saudi_License_Plate_Generator');if(result)stlCount(result);else assert.ok(['Strip_Color','Emblem_Color'].includes(part));}
+  if(name==='FINAL_Monogram_Customizer'){const off=await compile(prepareSource(s,{...p,export_part:'Decor_1'}),data,()=>{},true);assert.equal(off,null);}
  }
 });
 test('printer presets and exact STL geometry dimensions, including non-square bed and oversize detection',async()=>{
