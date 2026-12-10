@@ -20,7 +20,7 @@ const crc=b=>{let c=0xffffffff;for(const x of b){c^=x;for(let k=0;k<8;k++)c=(c>>
 function chunk(type,data){const t=Buffer.from(type),n=Buffer.alloc(4),c=Buffer.alloc(4);n.writeUInt32BE(data.length);c.writeUInt32BE(crc(Buffer.concat([t,data])));return Buffer.concat([n,t,data,c]);}
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>a.map(v=>v/(Math.hypot(...a)||1));
 function rgb(c){return /^#[0-9a-f]{6}$/i.test(c||'')?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):[130,150,165]}
-function color(id,p,part,i){
+export function studioPartColor(id,p,part,i){
  if(id==='lab_sweep')return sweepPartColors(p)[part];
  const fallback={English_Initial:'#168F90',Arabic_Name:'#F7EEE4',Base_Tag:'#26364A',Raised_Text:'#F5C878'};
  return p[part+'_color']||({part_1:p.base_color,part_2:p.rim_color||p.text_color,part_3:p.part_3_color,unified:p.base_color||p.body_color||p.text_color,body:p.base_color,decor:p.text_color,art:p.text_color})[part]||fallback[part]||p[i===0?'base_color':'text_color']||['#536E75','#D9AD67','#F4E9D4','#557E70'][i%4];
@@ -31,7 +31,7 @@ export function floorShadowPoint(p,floor,light){
  const h=Math.max(0,p[2]-floor),k=h/Math.max(.001,light[2]);
  return [p[0]-light[0]*k,p[1]-light[1]*k,floor];
 }
-function raster(meshes,id,params,angle=0,action=false){
+export function raster(meshes,id,params,angle=0,action=false){
  const W=800,H=600,depth=new Float32Array(W*H);depth.fill(-Infinity);
  const pixels=Buffer.alloc(H*(1+W*3)),box=bounds(meshes),center=box.min.map((n,i)=>n+box.size[i]/2);
  const {view,right,up}=studioCamera(id,params,angle);
@@ -104,7 +104,7 @@ export async function renderRefreshedPreviews(){
    const params={...base,...group[0][1].params},parts=partsOf(source),meshes=[];
    for(const [i,part] of (parts.length?parts:['unified']).entries()){
     const buffer=await compile(prepareSource(source,{...params,export_part:part==='unified'?allPartOf(source):part}),fontData,()=>{},true);
-    if(buffer)meshes.push({part,buffer,color:color(id,params,part,i)});
+    if(buffer)meshes.push({part,buffer,color:studioPartColor(id,params,part,i)});
    }
    if(!meshes.length)throw Error('No geometry for '+id);
    for(const [path,j] of group){const dest='dist/'+path;await mkdir(dirname(dest),{recursive:true});await writeFile(dest,raster(assemblyPreview(id,params,meshes),id,params,j.angle,j.action));outputs.add(path);}

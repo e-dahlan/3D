@@ -39,9 +39,11 @@ module housing(){difference(){union(){linear_extrude(height)rr(w,d,5);if(add_hol
  // Open underside for switch access and wiring.
  translate([0,0,-.1])linear_extrude(1.8)rr(w-3.2,d-3.2,3);
 }}
-module cap(i){difference(){union(){linear_extrude(2)rr(pitch-2,pitch-2,3);translate([0,0,1.8])cylinder(h=5,d=7);}
- translate([0,0,3])linear_extrude(4.1)union(){square([stem_width,stem_slot],center=true);square([stem_slot,stem_width],center=true);}
- if(i<len(label))translate([0,0,-.01])linear_extrude(.65)text(label[i],size=7,font="Liberation Sans:style=Bold",halign="center",valign="center");
+// Face-down print layout: the plate is supported by the bed, not a large bridge.
+// A tapered keycap has a broad shoulder and a real female cross socket.
+module cap(i){difference(){union(){linear_extrude(4,scale=1.10)rr((pitch-2)/1.10,(pitch-2)/1.10,3);translate([0,0,3.8])cylinder(h=4.2,d=7.6);}
+ translate([0,0,4.7])linear_extrude(3.5)union(){square([stem_width,stem_slot],center=true);square([stem_slot,stem_width],center=true);}
+ if(i<len(label))translate([0,0,-.01])linear_extrude(.65)mirror([0,1,0])text(label[i],size=7,font="Liberation Sans:style=Bold",halign="center",valign="center");
 }}
-if(export_part=="all"||export_part=="part_1")color(base_color)housing();
+if(export_part=="all"||export_part=="part_1")color(base_color)translate([0,0,height])rotate([180,0,0])housing();
 if(export_part=="all"||export_part=="part_2")color(text_color)for(y=[0:rows-1],x=[0:columns-1])translate([(x-(columns-1)/2)*pitch,d+8+(y-(rows-1)/2)*pitch,0])cap(y*columns+x);

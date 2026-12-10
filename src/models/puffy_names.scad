@@ -3,7 +3,7 @@
 // Name | الاسم
 label="كيمو";
 // Font | الخط
-font_name="Cairo:style=Bold"; // [Cairo:style=Bold, Amiri:style=Bold, Liberation Sans:style=Bold, Lobster:style=Regular]
+font_name="Lalezar:style=Regular"; // [Lalezar:style=Regular, Cairo:style=Bold, Amiri:style=Bold, Liberation Sans:style=Bold, Lobster:style=Regular]
 // Surface | شكل السطح
 surface="Bubble"; // [Bubble:Bubble (بالون), Pillow:Pillow (وسادة), Faceted:Faceted (مضلّع), Ripple:Ripple (متموج)]
 /* [Dimensions] */
@@ -23,10 +23,25 @@ module ff_fit_label(value,family,size,max_w,max_h,direction="ltr"){text(value,fo
 /* FF_TEXT_END */
 
 module letters(){ff_fit_label(label,font_name,100,width-2*inflation,height-2*inflation,direction="rtl" /* AUTO_DIRECTION */);}
-function bulge(t)=surface=="Faceted"?1-abs(2*t-1):surface=="Pillow"?pow(sin(180*t),.55):surface=="Ripple"?sin(180*t)*(.85+.15*cos(t*720)):sin(180*t);
-steps=surface=="Faceted"?8:24;
+// Round the actual glyph contours in three dimensions. Unlike the former
+// stacked-ring approximation, the cap is a continuous rounded surface.
+// A thin flat back provides a stable print face.
+dome=thickness*(surface=="Pillow"?.80:.68);
+resolution=surface=="Faceted"?8:24;
+module rounded_letters(){
+ intersection(){
+  minkowski(){
+   translate([0,0,thickness-dome-.08])linear_extrude(.08)letters();
+   scale([inflation,inflation,dome])sphere(r=1,$fn=resolution);
+  }
+  translate([-width,-height,0])cube([2*width,2*height,thickness+.05]);
+ }
+}
 union(){
- if(join_backing)linear_extrude(1.4)offset(r=inflation+.65)letters();
- for(i=[0:steps-1])let(t=i/steps,z=i*thickness/steps)
- translate([0,0,z])linear_extrude(thickness/steps+.03)offset(r=max(.12,inflation*bulge(t)))letters();
+ if(join_backing)linear_extrude(min(1.4,thickness*.35))offset(r=inflation+.35)letters();
+ if(surface=="Ripple"){
+  layers=30;
+  for(i=[0:layers-1])let(t=i/layers,r=inflation*(.70+.28*sin(180*t)+.12*sin(t*1080)))
+   translate([0,0,i*thickness/layers])linear_extrude(thickness/layers+.02)offset(r=max(.1,r))letters();
+ }else rounded_letters();
 }

@@ -1,5 +1,5 @@
 // Gallery-only camera: leave print geometry and export orientation unchanged.
-const flatFaces=new Set(['keychain','dual','monogram','name','house_sign','luggage','name_magnet','national_address','office_sign','qr_sign','standalone_name','lightbox','lab_family','lab_heritage']);
+const flatFaces=new Set(['keychain','dual','monogram','name','house_sign','luggage','name_magnet','national_address','office_sign','qr_sign','standalone_name','lightbox','lab_family','lab_heritage','puffy_names','name_garland','puzzle_tiles','flex_name','clicker_studio']);
 const unit=a=>a.map(v=>v/(Math.hypot(...a)||1));
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export function studioCamera(id,params={},angle=0){

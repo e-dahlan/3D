@@ -8,23 +8,23 @@ export const newStudios=[
     "group": "keychains",
     "original": true,
     "technicalPreview": true,
-    "thumbnail": "thumbnails/clicker_studio.svg",
+    "thumbnail": "previews/studios/clicker_studio.png",
     "photos": [
-      "thumbnails/clicker_studio.svg"
+      "previews/studios/clicker_studio.png"
     ]
   },
   {
     "id": "puffy_names",
     "en": "Puffy lettering",
     "ar": "الأسماء المنتفخة",
-    "descEn": "Rounded, pillow, faceted and ripple relief profiles with a flat printable back.",
+    "descEn": "Rounded, pillow, faceted and ripple lettering with a flat printable back.",
     "descAr": "أسماء بسطح دائري أو وسادة أو أوجه هندسية أو تموجات، وخلفية مسطحة للطباعة.",
     "group": "names",
     "original": true,
     "technicalPreview": true,
-    "thumbnail": "thumbnails/puffy_names.svg",
+    "thumbnail": "previews/studios/puffy_names.png",
     "photos": [
-      "thumbnails/puffy_names.svg"
+      "previews/studios/puffy_names.png"
     ]
   },
   {
@@ -36,9 +36,9 @@ export const newStudios=[
     "group": "gifts",
     "original": true,
     "technicalPreview": true,
-    "thumbnail": "thumbnails/name_garland.svg",
+    "thumbnail": "previews/studios/name_garland.png",
     "photos": [
-      "thumbnails/name_garland.svg"
+      "previews/studios/name_garland.png"
     ]
   },
   {
@@ -50,23 +50,23 @@ export const newStudios=[
     "group": "desk",
     "original": true,
     "technicalPreview": true,
-    "thumbnail": "thumbnails/business_station.svg",
+    "thumbnail": "previews/studios/business_station.png",
     "photos": [
-      "thumbnails/business_station.svg"
+      "previews/studios/business_station.png"
     ]
   },
   {
     "id": "coffee_station",
     "en": "Coffee station",
     "ar": "منظم ركن القهوة",
-    "descEn": "Measured espresso and accessory recesses, plus a separate catch tray.",
+    "descEn": "Exact cup and tamper diameters, adaptive tray dimensions and separate catch tray.",
     "descAr": "تجاويف بمقاسات محددة لأدوات القهوة مع صينية تجميع منفصلة.",
     "group": "kitchen",
     "original": true,
     "technicalPreview": true,
-    "thumbnail": "thumbnails/coffee_station.svg",
+    "thumbnail": "previews/studios/coffee_station.png",
     "photos": [
-      "thumbnails/coffee_station.svg"
+      "previews/studios/coffee_station.png"
     ]
   },
   {
@@ -78,9 +78,9 @@ export const newStudios=[
     "group": "puzzles",
     "original": true,
     "technicalPreview": true,
-    "thumbnail": "thumbnails/puzzle_tiles.svg",
+    "thumbnail": "previews/studios/puzzle_tiles.png",
     "photos": [
-      "thumbnails/puzzle_tiles.svg"
+      "previews/studios/puzzle_tiles.png"
     ]
   },
   {
@@ -92,9 +92,9 @@ export const newStudios=[
     "group": "tools",
     "original": true,
     "technicalPreview": true,
-    "thumbnail": "thumbnails/mesh_mount.svg",
+    "thumbnail": "previews/studios/mesh_mount.png",
     "photos": [
-      "thumbnails/mesh_mount.svg"
+      "previews/studios/mesh_mount.png"
     ]
   },
   {
@@ -106,9 +106,9 @@ export const newStudios=[
     "group": "gifts",
     "original": true,
     "technicalPreview": true,
-    "thumbnail": "thumbnails/sculptural_vase.svg",
+    "thumbnail": "previews/studios/sculptural_vase.png",
     "photos": [
-      "thumbnails/sculptural_vase.svg"
+      "previews/studios/sculptural_vase.png"
     ]
   },
   {
@@ -120,9 +120,9 @@ export const newStudios=[
     "group": "keychains",
     "original": true,
     "technicalPreview": true,
-    "thumbnail": "thumbnails/flex_name.svg",
+    "thumbnail": "previews/studios/flex_name.png",
     "photos": [
-      "thumbnails/flex_name.svg"
+      "previews/studios/flex_name.png"
     ]
   },
   {
@@ -134,9 +134,9 @@ export const newStudios=[
     "group": "tools",
     "original": true,
     "technicalPreview": true,
-    "thumbnail": "thumbnails/mechanical_joint.svg",
+    "thumbnail": "previews/studios/mechanical_joint.png",
     "photos": [
-      "thumbnails/mechanical_joint.svg"
+      "previews/studios/mechanical_joint.png"
     ]
   }
 ];
