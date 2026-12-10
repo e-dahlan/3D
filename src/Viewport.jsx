@@ -4,7 +4,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {meshFrom,dispose} from './lib/mesh.js';
 import {procedural} from './lib/preview.js';
 import {bedDimensionGuides,dimensionReferencePlate,rectanglesOverlap} from './lib/bed-dimensions.js';
-export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,showBedDimensions=true,bedLabel="Bed",onPlateSelect,onMeasurePoint,pickedPoints,riskMap=null,onPaintFace,onDragPart}){
+export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,showBedDimensions=true,bedLabel="Bed",onPlateSelect,onMeasurePoint,pickedPoints,riskMap=null,onPaintFace,onDragPart,captureRef}){
   const host=useRef(),state=useRef(),callback=useRef(onDimensions);callback.current=onDimensions;
   const cameraDirection=useRef([1,-1,1.18]);cameraDirection.current=['parking','desk_sign'].includes(modelId)?[.30,1,.75]:[1,-1,1.18];
   const dragPick=useRef(onDragPart);dragPick.current=onDragPart;
@@ -82,6 +82,11 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(...direction).normalize().multiplyScalar(d));camera.near=Math.max(uploaded?1e-7:.03,d/3000);if(uploaded){camera.far=Math.max(15000,d*100,Math.max(...bed)*10);controls.maxDistance=camera.far*.8;}camera.updateProjectionMatrix();controls.update();
     };
     state.current={renderer,camera,controls,group,platform,axes,dimensionGroup,cutGroup,pickGroup,fit,model:null};
+    if(captureRef)captureRef.current=callback=>{
+      const objects=[platform,axes,dimensionGroup,cutGroup,pickGroup],visible=objects.map(o=>o.visible),oldColor=renderer.getClearColor(new THREE.Color()),alpha=renderer.getClearAlpha();
+      objects.forEach(o=>o.visible=false);renderer.setClearColor(0xe8edf2,1);renderer.render(scene,camera);
+      try{renderer.domElement.toBlob(callback,'image/png');}finally{objects.forEach((o,i)=>o.visible=visible[i]);renderer.setClearColor(oldColor,alpha);}
+    };
     const resize=()=>{const w=node.clientWidth,h=node.clientHeight;if(!w||!h)return;renderer.setSize(w,h);aspect=w/h;updateFrustum();};
     const ro=new ResizeObserver(resize);ro.observe(node);resize();fit();
     let frame;const draw=()=>{frame=requestAnimationFrame(draw);controls.update();
@@ -125,7 +130,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
         }
       }
       renderer.render(scene,camera);};draw();
-    return()=>{cancelAnimationFrame(frame);ro.disconnect();controls.dispose();group.children.forEach(dispose);platform.children.forEach(dispose);dimensionGroup.children.forEach(dispose);cutGroup.children.forEach(dispose);pickGroup.children.forEach(dispose);axes.geometry.dispose();axes.material.dispose();renderer.domElement.removeEventListener('webglcontextlost',lost);renderer.domElement.removeEventListener('pointerdown',pickDown);renderer.domElement.removeEventListener('pointerup',pickUp);canvas.removeEventListener('pointerdown',dragDown,true);canvas.removeEventListener('pointermove',dragMove,true);canvas.removeEventListener('pointerup',dragEnd,true);canvas.removeEventListener('pointercancel',dragEnd,true);canvas.removeEventListener('lostpointercapture',dragEnd,true);renderer.dispose();renderer.domElement.remove();state.current=null;};
+    return()=>{if(captureRef)captureRef.current=null;cancelAnimationFrame(frame);ro.disconnect();controls.dispose();group.children.forEach(dispose);platform.children.forEach(dispose);dimensionGroup.children.forEach(dispose);cutGroup.children.forEach(dispose);pickGroup.children.forEach(dispose);axes.geometry.dispose();axes.material.dispose();renderer.domElement.removeEventListener('webglcontextlost',lost);renderer.domElement.removeEventListener('pointerdown',pickDown);renderer.domElement.removeEventListener('pointerup',pickUp);canvas.removeEventListener('pointerdown',dragDown,true);canvas.removeEventListener('pointermove',dragMove,true);canvas.removeEventListener('pointerup',dragEnd,true);canvas.removeEventListener('pointercancel',dragEnd,true);canvas.removeEventListener('lostpointercapture',dragEnd,true);renderer.dispose();renderer.domElement.remove();state.current=null;};
   },[]);
   useEffect(()=>{
     const s=state.current;if(!s)return;

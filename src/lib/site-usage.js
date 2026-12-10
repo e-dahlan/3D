@@ -1,7 +1,7 @@
 // Explicit opt-in, no identifiers, filenames, text, URLs or uploaded models.
 import {catalog} from '../models/catalog-meta.js';
 export const CONSENT='dahlan-usage-consent-v1',COUNTS='dahlan-local-usage-v1';
-const ids=new Set(catalog.map(m=>m.id)),tools=new Set(['split','size','inspect','geometry','calibration','costCalc','filamentCalc']),exportsSet=new Set(['stl','3mf','zip']);
+const ids=new Set(catalog.map(m=>m.id)),tools=new Set(['split','size','inspect','geometry','calibration','costCalc','filamentCalc','formats']),exportsSet=new Set(['stl','3mf','zip']);
 export function validEvent(kind,key){return typeof key==='string'&&(kind==='page'&&['library','tools'].includes(key)||kind==='model'&&ids.has(key)||kind==='tool'&&tools.has(key)||kind==='export'&&exportsSet.has(key));}
 export function readConsent(storage){try{return (storage||localStorage).getItem(CONSENT)==='yes'}catch{return false}}
 export function readUsage(storage){try{const d=JSON.parse((storage||localStorage).getItem(COUNTS)||'{}');return Object.fromEntries(Object.entries(d).filter(([k,n])=>{const [a,b,...extra]=k.split(':');return !extra.length&&validEvent(a,b)&&Number.isSafeInteger(n)&&n>=0&&n<=1e9}));}catch{return {}}}

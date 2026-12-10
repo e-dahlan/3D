@@ -49,6 +49,31 @@ export async function geometryOperation(data,fonts={},progress=()=>{}){
   const before=signedVolume(buffer),after=signedVolume(out);if(after<=0||after>=before)throw Error('no-cavity');
   return {buffer:out,step:cavity.step,removed:100*(1-after/before),section:hollowSection(buffer,cavity.buffer),repaired};
  }
+ if(operation==='mold'){
+  const wall=+data.wall,box=bounds([{buffer}]);if(!valid(wall,2,25))throw Error('invalid-values');
+  const lo=box.min.map((n,i)=>n-wall),size=[box.size[0]+2*wall,box.size[1]+2*wall,box.size[2]+wall-.05];
+  if(size.some((n,i)=>n>data.bed[i]+.01))throw Error('bed-fit');
+  progress(35);
+  const code='translate('+JSON.stringify(lo.map(n=>-n))+')difference(){translate('+JSON.stringify(lo)+')cube('+JSON.stringify(size)+');import("source.stl");}';
+  return {buffer:await checkedCSG(code,fonts,{'source.stl':buffer}),repaired};
+ }
+ if(operation==='container'){
+  const wall=+data.wall,clear=+data.containerClearance,cut=+data.cutPercent,box=bounds([{buffer}]);
+  if(!valid(wall,1,12)||!valid(clear,.1,.8)||!valid(cut,45,85))throw Error('invalid-values');
+  const z=box.min[2]+box.size[2]*cut/100,lip=Math.min(3,wall*1.5),lo=box.min.map(n=>n-2),xy=[box.size[0]+4,box.size[1]+4];
+  const cavity=cavityMesh(buffer,wall,progress);
+  const cb=bounds([{buffer:cavity.buffer}]);if(z<=cb.min[2]+lip+.3||z>=cb.max[2]-.3)throw Error('no-cavity');
+  const lower='translate('+JSON.stringify(lo)+')cube('+JSON.stringify([...xy,z-lo[2]])+');';
+  const upper='translate('+JSON.stringify([lo[0],lo[1],z])+')cube('+JSON.stringify([...xy,box.max[2]-z+2])+');';
+  const profile='module profile(){intersection(){projection(cut=true)translate([0,0,'+(-z)+'])import("cavity.stl");projection(cut=true)translate([0,0,'+(-z+lip)+'])import("cavity.stl");}}';
+  const bodyCode='difference(){intersection(){import("source.stl");'+lower+'}import("cavity.stl");}';
+  const lidCode=profile+'union(){intersection(){import("source.stl");'+upper+'}translate([0,0,'+(z-lip)+'])linear_extrude('+(lip+.15)+')difference(){offset(delta='+(-clear)+')profile();offset(delta='+(-clear-Math.max(.8,wall*.65))+')profile();}}';
+  const inputs={'source.stl':buffer,'cavity.stl':cavity.buffer};
+  progress(80);const body=await checkedCSG(bodyCode,fonts,inputs),lid=await checkedCSG(lidCode,fonts,inputs);
+  const ground=(b,part)=>{const a=bounds([{buffer:b}]);return [moved({buffer:b,part},2,[-(a.min[0]+a.max[0])/2,-(a.min[1]+a.max[1])/2,-a.min[2]])]};
+  const groups=[ground(body,'body'),ground(lid,'lid')];if(groups.some(g=>bounds(g).size.some((n,i)=>n>data.bed[i]+.01)))throw Error('bed-fit');
+  return {groups,repaired};
+ }
  if(operation==='merge'){
   let {second,offset}=data;if(!second||!Array.isArray(offset)||offset.length!==3||!offset.every(n=>valid(n,-2000,2000)))throw Error('invalid-values');const secondPrepared=prepareClosed(second);second=secondPrepared.buffer;
   if(triangleCount(buffer)+triangleCount(second)>350000)throw Error('mesh-limit');progress(35);
@@ -56,7 +81,7 @@ export async function geometryOperation(data,fonts={},progress=()=>{}){
   const output=await checkedCSG(mode+'(){import("source.stl");translate('+JSON.stringify(offset)+')import("second.stl");}',fonts,{'source.stl':buffer,'second.stl':second});
   return {buffer:output,components:independentSolids(output).length,repaired:repaired||secondPrepared.repaired};
  }
- if(operation==='mark'){
+ if(operation==='mark'||operation==='texture'){
   let {side='z+',u=50,v=50,width=20,height=10,depth=.8,mode='raise',label='',logo,threshold=128,invert=false,autoFit=false}=data;
   if(!['x+','x-','y+','y-','z+','z-'].includes(side)||!valid(u,0,100)||!valid(v,0,100)||!valid(width,1,500)||!valid(height,1,500)||!valid(depth,.2,15)||!['raise','engrave'].includes(mode))throw Error('invalid-values');
   const axis='xyz'.indexOf(side[0]),sign=side[1]==='+'?1:-1,axes=axis===1?[0,2]:[(axis+1)%3,(axis+2)%3],box=bounds([{buffer}]),X=[0,0,0],Y=[0,0,0],N=[0,0,0];
@@ -85,6 +110,12 @@ export async function geometryOperation(data,fonts={},progress=()=>{}){
    const scale=Math.min(width/grid.w,height/grid.h),w=grid.w*scale,h=grid.h*scale,rects=[];
    for(let y=0;y<grid.h;y++)for(let x=0;x<grid.w;){const filled=i=>invert?grid.p[y*grid.w+i]>=threshold:grid.p[y*grid.w+i]<threshold;if(!filled(x)){x++;continue;}let end=x+1;while(end<grid.w&&filled(end))end++;const pad=scale*.025,lo=Math.max(-w/2,x*scale-w/2-pad),hi=Math.min(w/2,end*scale-w/2+pad),bottom=Math.max(-h/2,h/2-(y+1)*scale-pad),top=Math.min(h/2,h/2-y*scale+pad);rects.push('translate(['+lo+','+bottom+'])square(['+(hi-lo)+','+(top-bottom)+']);');x=end;}
    if(!rects.length)throw Error('empty-art');art='union(){'+rects.join('')+'}';
+  }else if(operation==='texture'){
+   const pitch=+data.texturePitch,pattern=data.texturePattern;
+   if(!valid(pitch,2,25)||!['dots','ribs','diamonds'].includes(pattern)||width*height/(pitch*pitch)>2500)throw Error('invalid-values');
+   const nx=Math.max(1,Math.floor(width/pitch)),ny=Math.max(1,Math.floor(height/pitch)),x=(nx-1)*pitch/2,y=(ny-1)*pitch/2;
+   art=pattern==='ribs'?'for(i=[0:'+(nx-1)+'])translate([i*'+pitch+'-'+x+',0])square(['+(pitch*.30)+','+(height*.94)+'],center=true);':
+      'for(i=[0:'+(nx-1)+'],j=[0:'+(ny-1)+'])translate([i*'+pitch+'-'+x+',j*'+pitch+'-'+y+'])'+(pattern==='dots'?'circle(d='+(pitch*.48)+',$fn=24);':'rotate(45)square(['+(pitch*.38)+','+(pitch*.38)+'],center=true);');
   }else{
    const text=String(label).trim().slice(0,90);if(!text)throw Error('empty-art');prefix=fittedTextModule([text]);art='d3_fit('+JSON.stringify(preprocess(text,'native'))+',"Liberation Sans:style=Bold",'+height+','+width+','+height+');';
   }

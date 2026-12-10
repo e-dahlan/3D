@@ -24,6 +24,7 @@ export function prepareSource(source,values,mode='auto'){
     if(!englishFamilies.includes(String(values.font_name||'').split(':')[0]))values.font_name='Noto Sans Mono:style=Black';
     delete values.arabic_font;delete values.connect_arabic_dots;
   }
+  if(source.includes('count=layout=="Letters"')&&hasArabic(values.label||''))values={...values,layout:'Word'};
   const arabic=Object.values(values).some(hasArabic);
   const useVisual=mode==='visual'&&!source.includes('// D3_NATIVE_MODEL');
   const effective={...values};
