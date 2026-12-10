@@ -13,3 +13,11 @@ import {catalog} from '../src/models/catalog-meta.js';
 import {visualStyles,actionPhotoForPreset} from '../src/models/visual-styles.js';
 import {isRefreshed} from '../src/models/refreshed-previews.js';
 for(const path of new Set([...catalog.flatMap(m=>[m.thumbnail,m.actionPhoto,...(m.photos||[])]),...Object.entries(visualStyles).flatMap(([id,ps])=>ps.flatMap(p=>[p.photo,actionPhotoForPreset(id,p)]))].filter(isRefreshed))){const b=await readFile(root+'/'+path);assert.equal(b.subarray(1,4).toString(),'PNG',path);assert.ok(b.length>1500,path);}
+
+// Verify that the real technical renders replaced source placeholder diagrams.
+for(const model of catalog.filter(m=>m.technicalPreview)){
+ const svg=await readFile(root+'/'+model.thumbnail,'utf8');
+ assert.match(svg,/<polygon points=/,model.id+' compiled technical preview');
+ assert.doesNotMatch(svg,/NaN|Infinity|DESIGN DIAGRAM/,model.id+' valid projected geometry');
+}
+console.log('PASS compiled technical previews');
