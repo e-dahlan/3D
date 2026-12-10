@@ -20,4 +20,4 @@ export function namePreset(style,name,font,initial,baseColor,textColor){
  else {p.font_name=font;if(style==='desk_sign'||style==='office_sign')p.sub_text='';}
  return p;
 }
-export const batchField=model=>({keychain:'label',dual:'main_name',monogram:'arabic_name',name:'arabic_name',topper:'bottom_line',desk_sign:'main_name',house_sign:'label',office_sign:'main_name',lightbox:'label',wax_stamp:'label',name_magnet:'label',standalone_name:'label',calligraphy_name:'main_name',luggage:'main_name'})[model];
+export const batchField=model=>({puffy_names:'label',name_garland:'label',flex_name:'label',clicker_studio:'label',business_station:'label',puzzle_tiles:'label',keychain:'label',dual:'main_name',monogram:'arabic_name',name:'arabic_name',topper:'bottom_line',desk_sign:'main_name',house_sign:'label',office_sign:'main_name',lightbox:'label',wax_stamp:'label',name_magnet:'label',standalone_name:'label',calligraphy_name:'main_name',luggage:'main_name'})[model];

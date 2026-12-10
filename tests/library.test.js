@@ -11,12 +11,12 @@ const server=await createServer({server:{middlewareMode:true},appType:'custom',c
 const {catalog,samples}=await server.ssrLoadModule('/src/models/catalog.js');
 await server.close();
 const library=buildLibrary(catalog);
-test('Every public source remains reachable exactly once through 52 library cards',()=>{
- assert.equal(catalog.length,64);assert.equal(library.length,52);
+test('Every public source remains reachable exactly once through 62 library cards',()=>{
+ assert.equal(catalog.length,74);assert.equal(library.length,62);
  const publicModels=catalog.filter(m=>isPublicModel(m.id));
  assert.equal(library.flatMap(e=>e.variants).length,publicModels.length);
  assert.deepEqual(library.flatMap(e=>e.variants.map(v=>v.id)).sort(),publicModels.map(m=>m.id).sort());
- assert.equal(new Set(library.map(e=>e.id)).size,52);
+ assert.equal(new Set(library.map(e=>e.id)).size,62);
  assert.ok(librarySections.every(s=>library.some(e=>e.section===s.id)));
 });
 test('Country plates remain distinct models and address presets stay unified',()=>{
@@ -42,7 +42,7 @@ test('Country-specific decorative examples survive every plate style without ove
 });
 test('Folder navigation classifies every model exactly once and preserves country favorites',()=>{
  assert.equal(librarySections.length,12);
- assert.equal(new Set(librarySections.flatMap(s=>s.ids)).size,52);
+ assert.equal(new Set(librarySections.flatMap(s=>s.ids)).size,62);
  assert.ok(catalog.every(m=>m.group===sectionFor(m.id).id));
  assert.ok(catalog.every(m=>!m.isNew&&!m.experimental));
  assert.equal(resolveLibrarySection('lab'),'puzzles');
@@ -59,7 +59,7 @@ test('Folder navigation classifies every model exactly once and preserves countr
  assert.deepEqual(normalizeFavorites(['plate','qatar_plate','keychain','dual']),['plate','qatar_plate','keychain']);
  assert.equal(filterLibrary(library,'','cars').length,8);
  assert.equal(filterLibrary(library,'ميداليات','keychains').length,2);
- assert.equal(filterLibrary(library,'','names').length,5);
+ assert.equal(filterLibrary(library,'','names').length,6);
  assert.ok(filterLibrary(library,'desk accessories').some(e=>e.id==='desk_sign'));
 });
 test('Arabic and English search finds variants without duplicate cards',()=>{

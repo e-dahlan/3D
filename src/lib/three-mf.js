@@ -133,6 +133,11 @@ export function printGroups(model,params,meshes,{mode='ams',colors={},bed=[256,2
    return [flat.map(m=>moved(m,2,[0,0,-z]))];
   }
  }
+ if(['clicker_studio','flex_name','mechanical_joint','mesh_mount','puzzle_tiles'].includes(model)){
+  const pieces=meshes.flatMap(m=>splitIndependentMesh(m).map(p=>[p]));
+  if(mode==='separate'){const byColor=new Map();for(const g of pieces){const c=rgba(colors[g[0].part]);if(!byColor.has(c))byColor.set(c,[]);byColor.get(c).push(g);}return [...byColor.values()].flatMap(gs=>packAssemblies(gs,bed));}
+  return packAssemblies(pieces,bed);
+ }
  if(LAB_MECHANICAL.has(model)){
   const physical=meshes.flatMap(m=>splitIndependentMesh(m).map(p=>{
    const angle=(model==='lab_rose'&&p.part==='petals'||model==='lab_maze'&&p.part==='maze_cap')?180:model==='lab_shadow'&&p.part==='mask'?-90:0;

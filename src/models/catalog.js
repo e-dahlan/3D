@@ -1,3 +1,13 @@
+import clicker_studio from './clicker_studio.scad?raw';
+import puffy_names from './puffy_names.scad?raw';
+import name_garland from './name_garland.scad?raw';
+import business_station from './business_station.scad?raw';
+import coffee_station from './coffee_station.scad?raw';
+import puzzle_tiles from './puzzle_tiles.scad?raw';
+import mesh_mount from './mesh_mount.scad?raw';
+import sculptural_vase from './sculptural_vase.scad?raw';
+import flex_name from './flex_name.scad?raw';
+import mechanical_joint from './mechanical_joint.scad?raw';
 import {labSamples} from './lab-models.js';
 import keychain from './keychain.scad?raw';
 import bin from './bin.scad?raw';
@@ -37,5 +47,5 @@ import kuwaitPlate from './kuwait_plate.scad?raw';
 import jordanPlate from './jordan_plate.scad?raw';
 import egyptPlate from './egypt_plate.scad?raw';
 
-export const samples={...labSamples,...studioSamples,keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool,national_address:nationalAddress,egypt_plate:egyptPlate,uae_plate:uaePlate,bahrain_plate:bahrainPlate,qatar_plate:qatarPlate,kuwait_plate:kuwaitPlate,jordan_plate:jordanPlate};
+export const samples={clicker_studio,puffy_names,name_garland,business_station,coffee_station,puzzle_tiles,mesh_mount,sculptural_vase,flex_name,mechanical_joint,...labSamples,...studioSamples,keychain,bin,dual,monogram,name,stencil,topper,cable,plate,bookmark,parking,basket,drawer,gridfinity,battery,electronics,rack_shelf,nozzle_organizer,silica,desk_sign,house_sign,qr_sign,luggage,phone_stand,wire_guide,screw_organizer,cookie_tool,national_address:nationalAddress,egypt_plate:egyptPlate,uae_plate:uaePlate,bahrain_plate:bahrainPlate,qatar_plate:qatarPlate,kuwait_plate:kuwaitPlate,jordan_plate:jordanPlate};
 export {catalog,modelGroups} from './catalog-meta.js';

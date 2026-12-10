@@ -2,10 +2,12 @@ import {refreshedPhoto} from './refreshed-previews.js';
 import {librarySections,sectionFor} from './library.js';
 import {labModels} from './lab-meta.js';
 import {studioModels} from './studio-meta.js';
+import {newStudios} from './new-studios-meta.js';
 import {readyModels} from './ready.js';
 import {nationalAddressModel} from './national-address-presets.js';
 export const catalog=[
   ...labModels,
+  ...newStudios,
   ...studioModels,
 {"id":"hose_adapter","en":"Hose diameter adapter","ar":"محول أقطار الخراطيم","descEn":"Two measured inside diameters, smooth transition and optional outer retention ribs.","descAr":"قطران داخليان مقاسان، انتقال تدريجي وحلقات تثبيت خارجية اختيارية.","original":true,"technicalPreview":true,"thumbnail":"thumbnails/hose_adapter.svg","photos":["thumbnails/hose_adapter.svg"]},
 {"id":"panel_grommet","en":"Panel cable grommet","ar":"حلقة حماية فتحة الأسلاك","descEn":"Measured panel opening, flange, insertion length and cable clearance.","descAr":"قطر فتحة اللوح وحافة واقية وطول إدخال وخلوص قابل للتخصيص.","original":true,"technicalPreview":true,"thumbnail":"thumbnails/panel_grommet.svg","photos":["thumbnails/panel_grommet.svg"]},
