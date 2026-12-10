@@ -264,6 +264,7 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
  const span=Math.max(box[2]-box[0],box[3]-box[1],1),{groups,body}=movableMarks(glyphs);
  const polygons=glyphs.map(contourPolygon),canEdit=polygons.every(Boolean),editable=groups.length>0&&canEdit;
  const rigidIds=glyphs.map((_,i)=>i),bodyIds=editable?body:rigidIds;
+ const markExtra=editable?2*Math.max(...groups.map(g=>g.height))*.30:0;
  const angles=[requestedTilt,12,18,6,0,-6,-12,-18,24,-24,30,-30,36,-36,42,-42].filter((v,i,a)=>a.indexOf(v)===i);
  const variants=angles.flatMap(angle=>[1,.90,.82].map(ratio=>{
   const delta=angle-requestedTilt,rad=delta*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
@@ -273,7 +274,8 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
   const local=glyphs.map(g=>transformShape(g,p=>linear([p[0]-origin[0],p[1]-origin[1]])));
   const localBox=bounds(local.flatMap(g=>g.points));
   const sampled=bodyIds.flatMap(i=>{const a=local[i].points;return a.filter((_,j)=>j%Math.max(1,Math.floor(a.length/14))===0);});
-  return {angle,delta,ratio,rot,linear,local,localBox,sampled};
+  const bodyBox=bounds(bodyIds.flatMap(i=>local[i].points));
+  return {angle,delta,ratio,rot,linear,local,localBox,bodyBox,sampled};
  }));
  // Keep recognizable glyph spacing. Move detached marks as groups (e.g. the
  // two dots of ya), on the same side of their original parent, by small amounts.
@@ -309,6 +311,9 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
    const anglePenalty=Math.max(0,Math.abs(variant.angle)-20)*.0015+(1-variant.ratio)*.25;
    const b=variant.localBox;
    if((b[2]-b[0])*scale>width-2*margin||(b[3]-b[1])*scale>height-2*margin)continue;
+   if((variant.bodyBox[2]-variant.bodyBox[0])*scale>width*maxFraction+1e-6)continue;
+   const upperWidth=Math.min(width*maxFraction,((b[2]-b[0])+markExtra)*scale);
+   const upperSizeQuality=sizeQuality(upperWidth);
    for(const center of candidates){
     const vertical=(center[1]-box[1])/height,horizontal=(center[0]-box[0])/width;
     const isCentral=vertical>=.24&&vertical<=.76;
@@ -317,9 +322,7 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
     const baseScore=centerPenalty+edgePenalty+anglePenalty;
     // The score alone is not comparable across different compression ratios.
     // Prune only if even the optimistic quality cannot beat either candidate.
-    const extra=editable?2*Math.max(...groups.map(g=>g.height))*.30*scale:0;
-    const upperWidth=Math.min(width*maxFraction,(b[2]-b[0])*scale+extra);
-    const upperQuality=sizeQuality(upperWidth)-baseScore*.45;
+    const upperQuality=upperSizeQuality-baseScore*.45;
     if(best&&upperQuality<=best.quality&&(!isCentral||central&&upperQuality<=central.quality))continue;
     if(center[0]+b[0]*scale<box[0]-step||center[0]+b[2]*scale>box[2]+step||center[1]+b[1]*scale<box[1]-step||center[1]+b[3]*scale>box[3]+step)continue;
     const move=p=>[center[0]+p[0]*scale,center[1]+p[1]*scale];
@@ -343,7 +346,9 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
  // Explore larger sizes first, then moderate reductions. Prefer an upper-middle
  // composition when it retains at least 82% of the best readable scale.
  let best=null,central=null,largest=0;
+ const maxRigidWidth=Math.max(...variants.map(v=>v.localBox[2]-v.localBox[0]+markExtra));
  for(let scale=startScale;scale>=startScale*.025;scale*=.91){
+  if(best&&maxRigidWidth*scale<best.wordWidth*.82)break;
   if(largest&&scale<largest*.70&&best.wordWidth>=width*minFraction)break;
   if(largest&&scale<largest*.55)break;
   const found=search(scale);
