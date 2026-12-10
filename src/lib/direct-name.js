@@ -226,6 +226,13 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
  const box=bounds(core.flatMap(c=>c.points)),nb=bounds(glyphs.flatMap(g=>g.points));
  const origin=[(nb[0]+nb[2])/2,(nb[1]+nb[3])/2],mid=[(box[0]+box[2])/2,(box[1]+box[3])/2];
  const width=box[2]-box[0],height=box[3]-box[1];
+ // Automatic name sizing is based on the actual initial's width in mm,
+ // not on a fixed multiplier of the user's font size.
+ const rawWidth=Math.max(.01,nb[2]-nb[0]),rawHeight=Math.max(.01,nb[3]-nb[1]);
+ const minFraction=.50,maxFraction=.75;
+ const sizeQuality=w=>{const f=w/width;return (f>=minFraction?2:0)+f;};
+ const withinLimit=w=>w<=width*maxFraction+1e-6;
+ const startScale=Math.min(width/rawWidth*1.05,height/rawHeight*1.40);
  const target=[box[0]+width*.48,box[1]+height*.57];
  const allEdges=core.flatMap(c=>c.edges),clear=p=>core.some(c=>contains(p,c))&&allEdges.every(([a,b])=>sq(p,projection(p,a,b))>=margin*margin);
  const exact=g=>{
@@ -310,7 +317,9 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
     const baseScore=centerPenalty+edgePenalty+anglePenalty;
     // The score alone is not comparable across different compression ratios.
     // Prune only if even the optimistic quality cannot beat either candidate.
-    const upperQuality=scale*Math.sqrt(variant.ratio)-baseScore*.60;
+    const extra=editable?2*Math.max(...groups.map(g=>g.height))*.30*scale:0;
+    const upperWidth=Math.min(width*maxFraction,(b[2]-b[0])*scale+extra);
+    const upperQuality=sizeQuality(upperWidth)-baseScore*.45;
     if(best&&upperQuality<=best.quality&&(!isCentral||central&&upperQuality<=central.quality))continue;
     if(center[0]+b[0]*scale<box[0]-step||center[0]+b[2]*scale>box[2]+step||center[1]+b[1]*scale<box[1]-step||center[1]+b[3]*scale>box[3]+step)continue;
     const move=p=>[center[0]+p[0]*scale,center[1]+p[1]*scale];
@@ -322,7 +331,8 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
     const originalRot=variant.linear(origin),shift=[center[0]-originalRot[0]*scale,center[1]-originalRot[1]*scale];
     const actualBox=bounds(adjusted.moved.flatMap(g=>g.points)),wordWidth=actualBox[2]-actualBox[0],wordHeight=actualBox[3]-actualBox[1];
     const candidate={score,shift,scale,ratio:variant.ratio,angle:variant.delta,actualAngle:variant.angle,markShifts:adjusted.shifts,center,wordWidth,wordHeight,links:''};
-    const quality=scale*Math.sqrt(variant.ratio)-score*.60;
+    if(!withinLimit(wordWidth))continue;
+    const quality=sizeQuality(wordWidth)-score*.45;
     candidate.quality=quality;
     if(!best||quality>best.quality)best=candidate;
     if(isCentral&&(!central||quality>central.quality))central=candidate;
@@ -333,15 +343,20 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
  // Explore larger sizes first, then moderate reductions. Prefer an upper-middle
  // composition when it retains at least 82% of the best readable scale.
  let best=null,central=null,largest=0;
- for(let scale=1.30;scale>=.04;scale*=.91){
-  if(largest&&scale<largest*.70)break;
+ for(let scale=startScale;scale>=startScale*.025;scale*=.91){
+  if(largest&&scale<largest*.70&&best.wordWidth>=width*minFraction)break;
+  if(largest&&scale<largest*.55)break;
   const found=search(scale);
   if(found.best){if(!largest)largest=scale;if(!best||found.best.quality>best.quality)best=found.best;}
   if(found.central&&(!central||found.central.quality>central.quality))central=found.central;
  }
- if(central&&best&&central.scale*Math.sqrt(central.ratio)>=best.scale*Math.sqrt(best.ratio)*.82)best=central;
+ if(central&&best&&central.wordWidth>=best.wordWidth*.82&&
+    (best.wordWidth<width*minFraction||central.wordWidth>=width*minFraction))best=central;
  if(!best){
-  const old=smartNameFit(core,glyphs,{margin});return {...old,angle:0};
+  const limit=Math.min(1,width*maxFraction/rawWidth);
+  const reduced=glyphs.map(g=>transformShape(g,p=>p.map(v=>v*limit)));
+  const old=smartNameFit(core,reduced,{margin});
+  return {...old,scale:old.scale*limit,angle:0,ratio:1,wordWidth:rawWidth*limit*old.scale,wordHeight:rawHeight*limit*old.scale,initialWidth:width};
  }
  // An Arabic word is not necessarily one rigid silhouette: ا د ر و and
  // other disconnected segments can be raised/lowered a little, without
@@ -350,8 +365,8 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
  // fit leaves the word noticeably small. Exact contour containment remains
  // mandatory for every component; never extend the English initial.
  if(canEdit&&bodyIds.length>1&&best.wordWidth<width*.65){
-  const rigid=best,rawWidth=Math.max(.01,nb[2]-nb[0]),rawHeight=Math.max(.01,nb[3]-nb[1]);
-  const goal=Math.min(width*.68,rawWidth*1.45);
+  const rigid=best;
+  const goal=width*.72;
   const bodyGroups=new Map(bodyIds.map(i=>[i,groups.filter(g=>g.anchor===i).flatMap(g=>g.ids)]));
   // Candidates cover the middle and upper-middle strokes. Rank centrally,
   // without locking to a particular English character or a corner.
@@ -367,8 +382,8 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
   }));
   // Search from the desired size down, not up from the smallest valid text.
   let flexible=null,successfulScale=0;
-  const start=Math.min(1.45,Math.max(rigid.scale*1.12,goal/rawWidth*1.12));
-  const minScale=Math.max(.12,rigid.scale*.94);
+  const start=Math.min(startScale,Math.max(rigid.scale*1.12,goal/rawWidth*1.30));
+  const minScale=Math.max(startScale*.025,rigid.scale*.82);
   for(let scale=start;scale>=minScale;scale*=.93){
    if(successfulScale&&scale<successfulScale*.87)break;
    // Large strokes constrain placement first. The order does not depend on
@@ -407,10 +422,10 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
      const adjusted=tryMarks(moved,variant,scale,shifts);if(!adjusted)continue;
      const actualBox=bounds(adjusted.moved.flatMap(g=>g.points)),wordWidth=actualBox[2]-actualBox[0],wordHeight=actualBox[3]-actualBox[1];
      const cy=(actualBox[1]+actualBox[3])/2,relativeY=(cy-box[1])/height;
-     if(relativeY<.25||relativeY>.76||wordWidth<rigid.wordWidth*1.07)continue;
+     if(relativeY<.25||relativeY>.76||!withinLimit(wordWidth)||wordWidth<rigid.wordWidth*1.04)continue;
      const normalizedPenalty=penalty/Math.max(1,bodyIds.length);
      // Reward readable width and height, not just a numerical scale factor.
-     const quality=wordWidth/width+wordHeight/height*.30-Math.abs(relativeY-.56)*.35-(1-variant.ratio)*.13-normalizedPenalty*.12-adjusted.penalty*.012-Math.max(0,Math.abs(variant.angle)-25)*.001;
+     const quality=sizeQuality(wordWidth)+wordHeight/height*.20-Math.abs(relativeY-.56)*.35-(1-variant.ratio)*.13-normalizedPenalty*.12-adjusted.penalty*.012-Math.max(0,Math.abs(variant.angle)-25)*.001;
      if(flexible&&quality<=flexible.flexQuality)continue;
      const p=variant.linear(origin),shift=[center[0]-p[0]*scale,center[1]-p[1]*scale];
      flexible={shift,scale,ratio:variant.ratio,angle:variant.delta,actualAngle:variant.angle,center,wordWidth,wordHeight,markShifts:adjusted.shifts,links:'',flexQuality:quality};
@@ -431,5 +446,5 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
    return 'polygon(points=['+points.map(point).join(',')+'],paths='+JSON.stringify(poly.paths)+');';
   }).join('\n');
  }
- return best;
+ return {...best,initialWidth:width};
 }
