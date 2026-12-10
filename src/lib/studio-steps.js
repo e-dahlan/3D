@@ -1,0 +1,27 @@
+// Keep every visible parameter reachable exactly once. Classify by its role,
+// not the SCAD file's legacy group headings or an English-only label.
+const advanced=/^(?:snap_fit_tolerance|export_part|render_quality|terms_agreement|clearance|.*_clearance|.*_tolerance|.*_embed_depth|.*_thickening|.*_boldness|.*_weld|fuse_.*|frame_fit_scale|bottom_flat_cut|.*_wall_threshold|.*_samples|.*_offset_[xyz]|.*_tilt_angle)$/;
+const primarySizes=/^(?:width|height|depth|diameter|length|size|font_size|text_size|initial_size|initial_thickness|thickness|name_width_percent|custom_width_mm|stand_height|stand_thickness)$/;
+export function parameterSteps(params){
+ const result={design:[],dimensions:[],colors:[],advanced:[]};
+ for(const p of params){
+  if(p.hidden)continue;
+  if(p.type==='color')result.colors.push(p);
+  else if(advanced.test(p.name)||/advanced|متقدم|expert|engineering|joint welding/i.test(p.section||''))result.advanced.push(p);
+  else if(['range','number'].includes(p.type)&&!primarySizes.test(p.name))result.dimensions.push(p);
+  else result.design.push(p);
+ }
+ return result;
+}
+export const studioPresets={
+ clicker_studio:[['Single','زر واحد',{columns:1,rows:1}],['Mini row','صف صغير',{columns:4,rows:1}],['Six keys','ستة أزرار',{columns:3,rows:2}]],
+ puffy_names:[['Balloon','بالون',{surface:'Bubble'}],['Pillow','وسادة',{surface:'Pillow'}],['Faceted','مضلّع',{surface:'Faceted'}],['Ripple','تموج',{surface:'Ripple'}]],
+ name_garland:[['Letters','حروف',{layout:'Letters'}],['Whole name','اسم كامل',{layout:'Word'}]],
+ business_station:[['Single NFC','شريحة واحدة',{columns:1,width:90}],['Three NFC','ثلاث شرائح',{columns:3,width:112}],['Wide counter','ستاند عريض',{columns:4,width:150}]],
+ coffee_station:[['Espresso','إسبريسو',{width:184,depth:114,cup_diameter:74,tamper_diameter:58}],['Compact','مدمج',{width:150,depth:95,cup_diameter:60,tamper_diameter:51}],['Wide','واسع',{width:205,depth:140,cup_diameter:90,tamper_diameter:64}]],
+ puzzle_tiles:[['Three shapes','ثلاثة أشكال',{columns:3}],['Four shapes','أربعة أشكال',{columns:4}],['Six shapes','ستة أشكال',{columns:6}]],
+ mesh_mount:[['Small rail','سكة صغيرة',{width:70,depth:25,hook_length:20}],['Desk rail','سكة مكتبية',{width:120,depth:28,hook_length:25}],['Long rail','سكة طويلة',{width:180,depth:32,hook_length:35}]],
+ sculptural_vase:[['Twisted','ملتفة',{surface:'Wave',twist:35,ribs:12,wave_depth:3}],['Fluted','محززة',{surface:'Fluted',twist:0,ribs:16,wave_depth:4}],['Faceted','مضلّعة',{surface:'Faceted',twist:20,ribs:8,wave_depth:0}]],
+ flex_name:[['Compact links','قطع صغيرة',{width:20,height:17,thickness:5}],['Large links','قطع كبيرة',{width:30,height:26,thickness:7}]],
+ mechanical_joint:[['Small','صغير',{width:24,height:30,pin_diameter:3}],['Standard','متوسط',{width:34,height:42,pin_diameter:4}],['Large','كبير',{width:46,height:60,pin_diameter:5}]]
+};

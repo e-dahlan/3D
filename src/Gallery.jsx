@@ -81,6 +81,7 @@ export default function Gallery({lang,t,onOpen}){
   const [initial]=useState(getBrowse),[query,setQuery]=useState(initial.query||''),[section,setSection]=useState(()=>resolveLibrarySection(initial.section)),[scope,setScope]=useState(['favorites','folders','all'].includes(initial.scope)?initial.scope:'all'),[limit,setLimit]=useState(12),[preview,setPreview]=useState(null);
   const [favorites,setFavorites]=useState(()=>normalizeFavorites(readList('dahlan-favorites')));
   const resultsRef=useRef(null),queryRef=useRef(null),jumpPending=useRef(false);
+  const recent=readList('dahlan-recent-models').map(id=>catalogModel(id)).filter(Boolean).slice(0,5);
   const searching=!!query.trim(),foldersView=!searching&&section==='all'&&scope==='folders';
   const sectionList=[...librarySections,...(library.some(e=>e.section==='other')?[{id:'other',ar:t.libraryOther,en:t.libraryOther,descAr:'',descEn:'',cover:library.find(e=>e.section==='other').id}]:[])];
   const categories=sectionList.filter(s=>library.some(e=>e.section===s.id));
@@ -99,6 +100,7 @@ export default function Gallery({lang,t,onOpen}){
   return <main className="gallery-page library-page">
     <div className="gallery-wrap">
       {!searching&&section==='all'&&scope!=='favorites'&&<section className="studio-discovery"><div><span className="studio-kicker">MESHMAKERY STUDIO</span><h1>{lang==='ar'?'صمّمها. خصّصها. اطبعها.':'Design it. Make it yours.'}</h1><p>{lang==='ar'?'نماذج جاهزة للتخصيص وأدوات هندسية للطباعة ثلاثية الأبعاد، في مكان واحد.':'Customizable designs and practical 3D printing tools, in one workspace.'}</p></div><button className="hero-button" onClick={()=>{location.hash='/tools'}}>{lang==='ar'?'أدوات الطباعة':'Print tools'}<ArrowUpRight size={18}/></button></section>}
+      {recent.length>0&&!searching&&section==='all'&&scope!=='favorites'&&<section className="studio-recent"><div><strong>{lang==='ar'?'تابع التصميم':'Continue designing'}</strong><small>{lang==='ar'?'آخر نماذج فتحتها على هذا الجهاز':'Recently opened on this device'}</small></div><div className="studio-recent-items">{recent.map(m=><button key={m.id} type="button" onClick={()=>onOpen(m.id)}><Photo path={m.thumbnail} alt=""/><span>{titleOf(m,lang)}</span><ChevronRight size={15}/></button>)}</div></section>}
       <section className="catalog-toolbar">
         <div className="catalog-heading">
           {(!foldersView)&&<button className="tool folder-back" onClick={()=>selectScope('folders')} aria-label={t.libraryFolders} title={t.libraryFolders}><ChevronLeft size={20}/></button>}
