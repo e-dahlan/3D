@@ -73,10 +73,10 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       const center=box.isEmpty()?new THREE.Vector3():box.getCenter(new THREE.Vector3());
       const size=box.isEmpty()?new THREE.Vector3(80,80,40):box.getSize(new THREE.Vector3());
       let d=Math.max(size.length(),uploaded?.001:24)*1.65/Math.min(1,aspect);
-      if(wholeBed&&!box.isEmpty()){
+      if(!box.isEmpty()){
         const dir=new THREE.Vector3(...direction).normalize(),right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,0,1),dir).normalize(),up=new THREE.Vector3().crossVectors(dir,right),tan=Math.tan(39*Math.PI/360);
         let needed=0;for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){const p=new THREE.Vector3(x,y,z).sub(center);needed=Math.max(needed,p.dot(dir)+Math.max(Math.abs(p.dot(right))/(tan*aspect),Math.abs(p.dot(up))/tan));}
-        d=Math.max(24,needed*1.13);
+        d=Math.max(uploaded?.001:12,needed*(wholeBed?1.08:1.12));
       }
       if(orthographic){orthoHeight=Math.max(size.length(),24)*1.12/Math.min(1,aspect);camera.zoom=1;updateFrustum();}
       controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(...direction).normalize().multiplyScalar(d));camera.near=Math.max(uploaded?1e-7:.03,d/3000);if(uploaded){camera.far=Math.max(15000,d*100,Math.max(...bed)*10);controls.maxDistance=camera.far*.8;}camera.updateProjectionMatrix();controls.update();
@@ -87,7 +87,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       objects.forEach(o=>o.visible=false);renderer.setClearColor(0xe8edf2,1);renderer.render(scene,camera);
       try{renderer.domElement.toBlob(callback,'image/png');}finally{objects.forEach((o,i)=>o.visible=visible[i]);renderer.setClearColor(oldColor,alpha);}
     };
-    const resize=()=>{const w=node.clientWidth,h=node.clientHeight;if(!w||!h)return;renderer.setSize(w,h);aspect=w/h;updateFrustum();};
+    const resize=()=>{const w=node.clientWidth,h=node.clientHeight;if(!w||!h)return;const before=aspect;renderer.setSize(w,h);aspect=w/h;updateFrustum();if(state.current?.fitted&&aspect<before*.8){const delta=camera.position.clone().sub(controls.target);if(!orthographic)camera.position.copy(controls.target).addScaledVector(delta,before/aspect);controls.update();}};
     const ro=new ResizeObserver(resize);ro.observe(node);resize();fit();
     let frame;const draw=()=>{frame=requestAnimationFrame(draw);controls.update();
       // The build plate is a guide, not an occluding object. Keep it visible
