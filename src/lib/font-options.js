@@ -9,6 +9,7 @@ export const extraFonts=[
  {family:'Mada',file:'Mada',arabic:true},
  {family:'Lalezar',file:'Lalezar-Regular',arabic:true},
  {family:'Baloo Bhaijaan 2',file:'BalooBhaijaan2',arabic:true},
+ {family:'Lobster',file:'Lobster-Regular',arabic:false},
  {family:'Montserrat',file:'Montserrat',arabic:false},
  {family:'Poppins',file:'Poppins-Bold',arabic:false},
  {family:'Oswald',file:'Oswald',arabic:false},
