@@ -56,7 +56,7 @@ function solidStats(buffer){
 }
 test('monograms embed Arabic name directly into the unextended English letter and export nonoverlapping color parts',async()=>{
  for(const file of ['Custom_Name_Generator','FINAL_Monogram_Customizer']){
-  const s=source(file),p=defaults(s);
+  const s=source(file),p={...defaults(s),...(file==='FINAL_Monogram_Customizer'?{composition_style:'Classic'}:{})};
   const render=changes=>compile(prepareSource(s,{...p,...changes}),data);
   const blank=solidStats(await render({arabic_name:'',export_part:'English_Initial'}));
   const initial=solidStats(await render({export_part:'English_Initial'}));
@@ -151,7 +151,7 @@ test('five regional souvenir models have aligned, sealed color parts, flush and 
 });
 
 test('actual E and إدريس using bundled fonts have supported name contours and connected unified mesh',async(t)=>{
- const s=source('FINAL_Monogram_Customizer'),p={...defaults(s),initial_letter:'E',arabic_name:'إدريس',initial_font:'Georgia',arabic_font:'Cairo',smart_name_position:true};
+ const s=source('FINAL_Monogram_Customizer'),p={...defaults(s),composition_style:'Classic',initial_letter:'E',arabic_name:'إدريس',initial_font:'Georgia',arabic_font:'Cairo',smart_name_position:true};
  const render=changes=>compile(prepareSource(s,{...p,...changes}),data,m=>{if(String(m).includes('Smart composition:'))t.diagnostic(String(m));});
  const base=await render({arabic_name:'',export_part:'English_Initial'}),detail=await render({export_part:'Arabic_Name'}),full=await render({export_part:'All'});
  const core=caps(base,p.initial_thickness),name=caps(detail,p.initial_thickness+p.name_protrusion);
@@ -165,4 +165,17 @@ test('actual E and إدريس using bundled fonts have supported name contours a
  // Keep the actual name at least as legible as the former 30.35 mm corner placement,
  // or accept a modest width tradeoff only for a truly central composition.
  assert.ok(relativeY>=.24&&relativeY<=.76&&nameWidth>=36,'readable central placement must not regress below the previous 36.14 mm result');
+});
+
+
+test('decorative monogram produces sealed standing geometry and nonoverlapping color parts',async()=>{
+ const s=source('FINAL_Monogram_Customizer');
+ for(const preset of [{initial_letter:'B',arabic_name:'Bellamy',decoration_type:'Butterfly'},{initial_letter:'A',arabic_name:'Ava',decoration_type:'Heart'},{initial_letter:'K',arabic_name:'كيمو',decoration_type:'None'}]){
+  const p={...defaults(s),...preset,composition_style:'Decorative',smart_name_position:true};
+  const render=export_part=>compile(prepareSource(s,{...p,export_part}),data);
+  const all=await render('All'),base=await render('English_Initial'),detail=await render('Arabic_Name');
+  assert.deepEqual(topology(all),{components:1,nonManifold:0},preset.arabic_name);
+  assert.equal(topology(base).nonManifold,0);assert.equal(topology(detail).nonManifold,0);
+  assert.ok(Math.abs(solidStats(all).volume-solidStats(base).volume-solidStats(detail).volume)<.2,'color volumes');
+ }
 });
