@@ -453,3 +453,94 @@ export function adaptiveNameFit(core,glyphs,{margin=.35,requestedTilt=0}={}){
  }
  return {...best,initialWidth:width};
 }
+
+
+// Decorative monograms allow the face to cross counters in the initial.
+// The background material follows the actual name silhouette all the way
+// down to the bed; only small rounded joins connect detached contours.
+export function decorMonogramLayout(core,glyphs,{smart=true,requestedTilt=0,fraction=.72,outline=1.1,decor='None',count=2,decorSize=12,position='Auto'}={}){
+ if(!core.length)throw Error('No initial geometry');
+ const b=bounds(core.flatMap(g=>g.points)),w=b[2]-b[0],h=b[3]-b[1],cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
+ const inside=p=>core.some(g=>contains(p,g));
+ const distance=(a,c)=>{
+  if(a.box[2]>=c.box[0]&&c.box[2]>=a.box[0]&&a.box[3]>=c.box[1]&&c.box[3]>=a.box[1]&&
+   (a.points.some(p=>contains(p,c))||c.points.some(p=>contains(p,a))||a.edges.some(([p,q])=>c.edges.some(([x,y])=>edgesCross(p,q,x,y)))))return {d:0};
+  return nearest(a,c);
+ };
+ let layout={shift:[0,0],scale:1,angle:0,ratio:1,links:'',decorGeometry:'',initialWidth:w,wordWidth:0};
+ let placed=glyphs;
+ if(glyphs.length){
+  const n=bounds(glyphs.flatMap(g=>g.points)),origin=[(n[0]+n[2])/2,(n[1]+n[3])/2];
+  const clamp=(v,a,c)=>Math.max(a,Math.min(c,v));
+  if(smart){
+   // A short bounded search ranks large readable compositions by how
+   // naturally the silhouette attaches to solid strokes of the initial.
+   const step=Math.max(.6,Math.max(w,h)/75),nx=Math.ceil(w/step)+1,ny=Math.ceil(h/step)+1;
+   const grid=new Float32Array(nx*ny);
+   for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const p=[b[0]+x*step,b[1]+y*step];grid[y*nx+x]=inside(p)?0:Math.sqrt(Math.min(...core.map(g=>edgeDistance(p,g))));}
+   const approx=p=>{const x=Math.round((p[0]-b[0])/step),y=Math.round((p[1]-b[1])/step);return x>=0&&x<nx&&y>=0&&y<ny?grid[y*nx+x]:Math.hypot(p[0]-clamp(p[0],b[0],b[2]),p[1]-clamp(p[1],b[1],b[3]))+step;};
+   let best=null;
+   for(const f of [...new Set([clamp(fraction,.50,.75),.75,.65,.55,.50])]){
+    for(const angle of [0,8,-8,15,-15,23,-23]){
+     const rad=(angle-requestedTilt)*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad),rot=p=>[c*p[0]-s*p[1],s*p[0]+c*p[1]];
+     const local=glyphs.map(g=>transformShape(g,p=>rot([p[0]-origin[0],p[1]-origin[1]])));
+     const bb=bounds(local.flatMap(g=>g.points)),scale=w*f/Math.max(.001,bb[2]-bb[0]);
+     if((bb[3]-bb[1])*scale>h*.85)continue;
+     const samples=local.map(g=>g.points.filter((_,i)=>i%Math.max(1,Math.floor(g.points.length/20))===0));
+     for(const y of [.53,.46,.60,.39,.67,.32,.74])for(const x of [.5,.43,.57,.36,.64]){
+      const center=[b[0]+w*x,b[1]+h*y],move=p=>[center[0]+p[0]*scale,center[1]+p[1]*scale];
+      if(center[1]+bb[1]*scale<b[1]+outline||center[1]+bb[3]*scale>b[3]+h*.06)continue;
+      let gap=0,touch=0;
+      for(const ps of samples){let d=Infinity;for(const p of ps){const a=approx(move(p));d=Math.min(d,a);if(a<=outline+step)touch++;}gap+=Math.max(0,d-outline);}
+      const score=f*4-Math.abs(f-fraction)*2-gap/Math.max(w,1)*1.5+Math.min(touch,24)*.015-Math.abs(y-.53)*.9-Math.abs(x-.5)*.6-Math.abs(angle)*.003;
+      if(!best||score>best.score){const ro=rot(origin);best={score,scale,angle:angle-requestedTilt,actualAngle:angle,shift:[center[0]-ro[0]*scale,center[1]-ro[1]*scale],ratio:1};}
+     }
+    }
+   }
+   if(!best){
+    const scale=Math.min(w*.75/Math.max(.01,n[2]-n[0]),h*.72/Math.max(.01,n[3]-n[1]));
+    best={scale,angle:0,actualAngle:requestedTilt,shift:[cx-origin[0]*scale,cy-origin[1]*scale],ratio:1};
+   }
+   layout={...layout,...best};
+   const rad=layout.angle*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
+   placed=glyphs.map(g=>transformShape(g,([x,y])=>[(c*x-s*y)*layout.scale+layout.shift[0],(s*x+c*y)*layout.scale+layout.shift[1]]));
+  }
+  const nb=bounds(placed.flatMap(g=>g.points));layout.wordWidth=nb[2]-nb[0];
+  // Join the name's backing silhouette to the initial, preserving the face.
+  // A positive overlap of the rounded connector is required at both ends.
+  const attached=core.map(g=>({g,pad:0})),pending=[...placed],links=[];
+  while(pending.length){
+   let best={d:Infinity},index=-1,other=null;
+   for(let i=0;i<pending.length;i++)for(const a of attached){
+    const p=distance(pending[i],a.g);if(p.d<best.d){best=p;index=i;other=a;}
+   }
+   if(index<0)break;
+   if(Math.sqrt(best.d)>=outline+(other?.pad||0)-.10&&best.a&&best.b){
+    const radius=Math.max(.65,outline*.75);
+    links.push('hull(){translate('+point(best.a)+')circle(r='+radius+',$fn=24);translate('+point(best.b)+')circle(r='+radius+',$fn=24);}');
+   }
+   attached.push({g:pending.splice(index,1)[0],pad:outline});
+  }
+  layout.links=links.join('\n');
+ }
+ // Each ornament is seated in real initial material and avoids the name.
+ // Fall back to a smaller ornament; never emit an unattached one.
+ if(decor!=='None'){
+  const chosen=[],edges=core.flatMap(g=>g.edges);
+  const targets=position==='Top'?[[.25,.83],[.75,.83],[.5,.70]]:position==='Bottom'?[[.75,.17],[.25,.17],[.5,.30]]:position==='Left'?[[.20,.77],[.20,.23],[.35,.50]]:position==='Right'?[[.80,.77],[.80,.23],[.65,.50]]:[[.24,.83],[.76,.17],[.76,.83]];
+  const candidates=[];for(let y=1;y<30;y++)for(let x=1;x<30;x++){const p=[b[0]+w*x/30,b[1]+h*y/30];if(inside(p))candidates.push({p,clear:Math.sqrt(Math.min(...edges.map(([a,c])=>sq(p,projection(p,a,c))))),nameClear:placed.length?Math.sqrt(Math.min(...placed.map(g=>contains(p,g)?0:edgeDistance(p,g)))):Infinity});}
+  for(let i=0;i<Math.min(3,Math.max(0,count));i++){
+   const t=targets[i%targets.length],target=[b[0]+w*t[0],b[1]+h*t[1]];let best=null;
+   for(const c of candidates){
+    const radius=Math.min(decorSize/2,c.clear-.25,c.nameClear-outline-.6,...chosen.map(a=>Math.sqrt(sq(a.p,c.p))-a.r-.8));
+    if(radius<2)continue;
+    const score=radius/(decorSize/2)*2-Math.sqrt(sq(c.p,target))/Math.max(w,h)*1.3;
+    if(!best||score>best.score)best={p:c.p,r:radius,score};
+   }
+   if(best)chosen.push(best);
+  }
+  layout.decorGeometry=chosen.map(c=>'translate('+point(c.p)+') scale('+Number((c.r*2).toFixed(4))+') ornament_2d();').join('\n');
+  layout.decorCount=chosen.length;
+ }
+ return layout;
+}
