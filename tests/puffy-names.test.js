@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import JSZip from 'jszip';
+import {compile,prepareSource} from '../src/lib/compiler.js';
+import {defaults,partsOf} from '../src/lib/parser.js';
+import {fontFilesForParams} from '../src/lib/font-options.js';
+import {bounds,indexedMesh,makePrintPlan,splitIndependentMesh,exportThreeMF} from '../src/lib/three-mf.js';
+import {inspectTopology} from '../src/lib/print-analysis.js';
+const source=fs.readFileSync('src/models/puffy_names.scad','utf8'),base=defaults(source);
+const fontCache=new Map();
+function fonts(params){const names=fontFilesForParams(params),k=names.join('|');if(!fontCache.has(k))fontCache.set(k,Object.fromEntries(names.map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')])));return fontCache.get(k);}
+async function render(p,part='all'){const params={...base,...p,export_part:part};return compile(prepareSource(source,params),fonts(params));}
+function check(buffer,p,connected=true){
+ const b=bounds([{buffer}]);
+ assert.ok(b.size[0]>0&&b.size[0]<=p.width+.08);
+ assert.ok(b.size[1]>0&&b.size[1]<=(p.auto_height?200:p.height)+.08);
+ assert.ok(Math.abs(b.min[2])<.01&&Math.abs(b.size[2]-p.thickness)<.08);
+ assert.equal(inspectTopology([[{buffer}]],500000)?.closed,true);
+ if(connected)assert.equal(splitIndependentMesh({buffer}).length,1);
+}
+test('four distinct inflated fronts are printable, with bounded dimensions and connected Arabic glyphs',async()=>{
+ const counts=[];
+ for(const surface of ['Bubble','Pillow','Faceted','Ripple']){
+  const p={...base,surface};const b=await render(p);check(b,p);counts.push(indexedMesh(b).triangles.length);
+ }
+ assert.ok(new Set(counts).size>=3);
+});
+test('smart connections preserve Arabic shaping and mixed/Latin names at boundary sizes',async()=>{
+ for(const patch of [{label:'فاطمة',font_name:'Cairo:style=Bold',width:35,height:15,auto_height:false,thickness:3,inflation:6},{label:'KIMO',font_name:'Liberation Sans:style=Bold',join_mode:'Silhouette'},{label:'نور 2030',width:150}]){
+  const p={...base,...patch};check(await render(p),p);
+ }
+ const p={...base,label:'I I',font_name:'Liberation Sans:style=Bold',inflation:.5,join_mode:'Individual'};
+ const b=await render(p);check(b,p,false);assert.ok(splitIndependentMesh({buffer:b}).length>1);
+});
+test('two color regions share an aligned flat interface, have no positive overlap and can use one or two beds',async()=>{
+ const p={...base,color_mode:'Two',label:'KIMO',font_name:'Liberation Sans:style=Bold'};
+ assert.deepEqual(partsOf(source),['part_1','part_2']);
+ const a=await render(p,'part_1'),b=await render(p,'part_2'),meshes=[{part:'part_1',buffer:a},{part:'part_2',buffer:b}];
+ assert.ok(Math.abs(bounds([meshes[0]]).max[2]-bounds([meshes[1]]).min[2])<.01);
+ for(const m of meshes)assert.equal(inspectTopology([[m]],500000)?.closed,true);
+ const hit=await compile('intersection(){import("/a.stl");import("/b.stl");}',{},()=>{},true,{'a.stl':a,'b.stl':b});assert.equal(hit,null);
+ const opts={colors:{part_1:p.base_color,part_2:p.text_color},bed:[215,215,245]};
+ assert.equal(makePrintPlan('puffy_names',p,meshes,{...opts,mode:'ams'}).length,1);
+ const beds=makePrintPlan('puffy_names',p,meshes,{...opts,mode:'separate'});assert.equal(beds.length,2);assert.ok(beds.every(g=>Math.abs(bounds(g).min[2])<.01));
+ for(const printMode of ['ams','separate']){
+  const zip=await JSZip.loadAsync(await exportThreeMF({model:'puffy_names',params:p,meshes,...opts,printMode}));
+  const settings=JSON.parse(await zip.file('Metadata/project_settings.config').async('string'));
+  const config=await zip.file('Metadata/model_settings.config').async('string');
+  assert.deepEqual(settings.filament_colour,[p.base_color.toUpperCase(),p.text_color.toUpperCase()]);
+  assert.equal((config.match(/<plate>/g)||[]).length,printMode==='ams'?1:2);
+ }
+});

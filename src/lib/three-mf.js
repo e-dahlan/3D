@@ -159,6 +159,11 @@ export function printGroups(model,params,meshes,{mode='ams',colors={},bed=[256,2
   for(const mesh of meshes){const c=rgba(colors[mesh.part]);if(!groups.has(c))groups.set(c,[]);const p=sweepPrintOrientation(model,params,mesh);groups.get(c).push(...colorClusters(p).map(x=>x.meshes));}
   return [...groups.values()].flatMap(gs=>packAssemblies(gs,bed));
  }
+ if(model==='puffy_names'){
+  // Preserve the original glyph arrangement and flat Z contact for both colors.
+  if(mode==='separate'&&meshes.length>1){const byColor=new Map();for(const m of meshes){const c=rgba(colors[m.part]);if(!byColor.has(c))byColor.set(c,[]);byColor.get(c).push(m);}return [...byColor.values()].flatMap(g=>packAssemblies(g.map(m=>[m]),bed));}
+  return meshes.length?[meshes]:[];
+ }
  if(mode==='separate'&&meshes.length>1){
   const groups=new Map();
   for(const mesh of meshes){

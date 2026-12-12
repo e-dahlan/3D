@@ -5,6 +5,7 @@ import {fittedTextModule} from './text-fit.js';
 import {allFontFiles,englishFamilies} from './font-options.js';
 import {encodeQR,qrPayload} from './qr.js';
 import {stencilBridges,latticePosts} from './stencil-bridges.js';
+import {puffyLayout} from './puffy-layout.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
 import {badgeImageCode} from './business-badges.js';
 import {derivedLabData,normalizeIllusionName} from './lab-data.js';
@@ -77,6 +78,18 @@ export function prepareSource(source,values,mode='auto'){
   return result;
 }
 export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFiles={}){
+  const puffyScene='// D3_PUFFY_SCENE';
+  if(source.includes(puffyScene)){
+    const probe=source.slice(0,source.indexOf(puffyScene))+'\nlinear_extrude(1)puffy_raw();';
+    const number=(name,fallback)=>Number(source.match(new RegExp('\\b'+name+'\\s*=\\s*([\\d.]+)'))?.[1]??fallback);
+    const layout=puffyLayout(await compile(probe,fontData,log),{
+      bridgeWidth:number('bridge_width',1.8),inflation:number('inflation',2.5),
+      connect:!/\bjoin_mode\s*=\s*"Individual"/.test(source),
+      preserve:!/\bpreserve_openings\s*=\s*false/.test(source)
+    });
+    source=source.replace('// D3_PUFFY_HOLES',()=>layout.holes)
+      .replace('// D3_PUFFY_LINKS',()=>layout.links).replace(puffyScene,'');
+  }
   const shadowScene='// LAB_SHADOW_SCENE';
   if(source.includes(shadowScene)&&!source.includes('export_part="stand";')){
     const probe=source.slice(0,source.indexOf(shadowScene)).replace('// LAB_STENCIL_BRIDGES','')+'\nlinear_extrude(1)mask2d();';
