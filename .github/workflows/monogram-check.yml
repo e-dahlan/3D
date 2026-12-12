@@ -22,7 +22,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node --test tests/monogram-resize.test.js tests/monogram-controls.test.js
+      - run: node --test tests/monogram-resize.test.js tests/monogram-controls.test.js tests/monogram-quality.test.js
       - run: npm run build
       - run: npm install --no-save --package-lock=false playwright@1.51.1
       - name: Browser direct resizing

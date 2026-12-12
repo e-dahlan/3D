@@ -13,3 +13,5 @@
 
 .mono-rotate-handle{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border:2px solid #ffad72;border-radius:50%;color:#ffad72;background:#18212a;box-shadow:0 1px 5px #0008;pointer-events:auto;touch-action:none;padding:0;cursor:grab;font-size:19px;line-height:20px;text-align:center;}
 .mono-rotate-handle:active{cursor:grabbing;}.mono-rotate-handle:hover,.mono-rotate-handle:focus-visible{background:#ffad72;color:#18212a;outline:2px solid #fff9;outline-offset:2px;}.mono-ornament.mono-selected{border-color:#ffad72;}
+
+.mono-fieldset{margin:0;padding:0;border:0;min-width:0;width:100%;}.mono-fieldset:disabled{opacity:.55;}.mono-step-title{font-weight:650;font-size:13px;margin-top:12px;padding-bottom:6px;border-bottom:1px solid rgba(150,165,190,.18);}.mono-edit-actions{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0;}.mono-edit-actions button{font-size:11px;}.mono-edit-actions button[aria-pressed=true]{border-color:#ffad72;color:#ffad72;}.mono-check{display:flex;align-items:center;gap:8px;font-size:12px;}.mono-fieldset>input:not([type=checkbox]),.mono-fieldset>select{width:100%;min-width:0;}

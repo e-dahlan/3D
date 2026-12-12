@@ -32,6 +32,10 @@ initial_thickness = 16; // [8:1:30]
 
 // Extra boldness on the English initial (mm) | زيادة عرض وسماكة حواف الحرف الإنجليزي (مم)
 initial_boldness = 1.2; // [0.0:0.1:3.0]
+// Letter edge finish | تشطيب حواف الحرف
+edge_finish = "Flat"; // [Flat:Original | أصلي, Chamfer:Chamfer | شطفة, Fillet:Rounded | تدوير]
+// Edge radius (mm) | مقدار تنعيم الحواف (مم)
+edge_radius = 0.5; // [0.2:0.1:1.0]
 
 // Decorative Frame embracing the entire letter | الإطار الزخرفي المحيط بالحرف بالكامل
 frame_style = "None"; // [None:1. None - Pure Letter (بدون إطار - الحرف فقط), Classic_Circle:2. Classic Monogram Circle (إطار دائري كلاسيكي), Double_Luxury_Ring:3. Double Royal Ring (إطار ملكي مزدوج الحلقات), Hexagon_Crest:4. Architectural Hexagon (إطار سداسي هندسي), Octagon_Royal:5. Royal Octagon (إطار ثماني فاخر), Modern_Squircle:6. Modern Squircle Frame (إطار مربع منحني للحروف العريضة), Heraldic_Shield:7. Royal Crest Shield (درع ملكي كلاسيكي), Islamic_Arch:8. Islamic Arch Frame (قوس إسلامي معماري)]
@@ -186,6 +190,43 @@ decoration_12_rotation = 0; // [-180:1:180]
 /* [Hidden] */
 // Uniform on-canvas scaling; independent of the original name width setting.
 name_drag_scale = 1; // [0.25:0.01:3]
+name_locked = false;
+decoration_locked = false;
+decoration_mirror_x = false;
+decoration_mirror_y = false;
+decoration_2_locked = false;
+decoration_2_mirror_x = false;
+decoration_2_mirror_y = false;
+decoration_3_locked = false;
+decoration_3_mirror_x = false;
+decoration_3_mirror_y = false;
+decoration_4_locked = false;
+decoration_4_mirror_x = false;
+decoration_4_mirror_y = false;
+decoration_5_locked = false;
+decoration_5_mirror_x = false;
+decoration_5_mirror_y = false;
+decoration_6_locked = false;
+decoration_6_mirror_x = false;
+decoration_6_mirror_y = false;
+decoration_7_locked = false;
+decoration_7_mirror_x = false;
+decoration_7_mirror_y = false;
+decoration_8_locked = false;
+decoration_8_mirror_x = false;
+decoration_8_mirror_y = false;
+decoration_9_locked = false;
+decoration_9_mirror_x = false;
+decoration_9_mirror_y = false;
+decoration_10_locked = false;
+decoration_10_mirror_x = false;
+decoration_10_mirror_y = false;
+decoration_11_locked = false;
+decoration_11_mirror_x = false;
+decoration_11_mirror_y = false;
+decoration_12_locked = false;
+decoration_12_mirror_x = false;
+decoration_12_mirror_y = false;
 export_part = "All"; // [All, English_Initial, Arabic_Name, Decor_1, Decor_2, Decor_3, Decor_4, Decor_5, Decor_6, Decor_7, Decor_8, Decor_9, Decor_10, Decor_11, Decor_12]
 snap_fit_tolerance = 0.16;
 $fn = 72;
@@ -363,9 +404,11 @@ module raw_decoration_2d(i) {
     xs=[decoration_x,decoration_2_x,decoration_3_x,decoration_4_x,decoration_5_x,decoration_6_x,decoration_7_x,decoration_8_x,decoration_9_x,decoration_10_x,decoration_11_x,decoration_12_x];
     ys=[decoration_y,decoration_2_y,decoration_3_y,decoration_4_y,decoration_5_y,decoration_6_y,decoration_7_y,decoration_8_y,decoration_9_y,decoration_10_y,decoration_11_y,decoration_12_y];
     angles=[decoration_rotation,decoration_2_rotation,decoration_3_rotation,decoration_4_rotation,decoration_5_rotation,decoration_6_rotation,decoration_7_rotation,decoration_8_rotation,decoration_9_rotation,decoration_10_rotation,decoration_11_rotation,decoration_12_rotation];
+    mx=[decoration_mirror_x,decoration_2_mirror_x,decoration_3_mirror_x,decoration_4_mirror_x,decoration_5_mirror_x,decoration_6_mirror_x,decoration_7_mirror_x,decoration_8_mirror_x,decoration_9_mirror_x,decoration_10_mirror_x,decoration_11_mirror_x,decoration_12_mirror_x];
+    my=[decoration_mirror_y,decoration_2_mirror_y,decoration_3_mirror_y,decoration_4_mirror_y,decoration_5_mirror_y,decoration_6_mirror_y,decoration_7_mirror_y,decoration_8_mirror_y,decoration_9_mirror_y,decoration_10_mirror_y,decoration_11_mirror_y,decoration_12_mirror_y];
     if(kinds[i-1]!="None")
         translate([initial_center_x+xs[i-1],optical_center_y+ys[i-1]])
-        rotate(angles[i-1]) scale(sizes[i-1]) ornament_2d(kinds[i-1]);
+        rotate(angles[i-1]) scale([sizes[i-1]*(mx[i-1]?-1:1),sizes[i-1]*(my[i-1]?-1:1)]) ornament_2d(kinds[i-1]);
 }
 // Keep disjoint color volumes even when the user overlaps ornaments.
 module decoration_2d(i) {
@@ -400,11 +443,23 @@ module face_solid_3d(clearance=0) {
 }
 module name_solid_3d(clearance=0) { face_solid_3d(clearance) placed_name_2d(); }
 module decoration_solid_3d(i) { face_solid_3d() decoration_2d(i); }
+// Optional edge treatment affects only the letter and its backing. Default
+// flat geometry remains identical. Keep the edge radius small at thin details.
+module letter_outline_2d(){union(){core_2d();name_backing_2d();}}
+module finished_letter_3d(){
+    rr=min(edge_radius,initial_thickness/5,show_name_backing?name_outline*.45:1);
+    if(edge_finish=="Flat") linear_extrude(height=initial_thickness,convexity=10) letter_outline_2d();
+    else minkowski(){
+        translate([0,0,rr]) linear_extrude(initial_thickness-2*rr,convexity=10)
+            offset(delta=-rr) letter_outline_2d();
+        if(edge_finish=="Chamfer") rotate_extrude($fn=16)
+            polygon([[0,-rr],[rr,0],[0,rr]]);
+        else sphere(r=rr,$fn=16);
+    }
+}
 module build_english_initial_3d() {
     difference(){
-        linear_extrude(height=initial_thickness,convexity=10) union(){
-            core_2d(); name_backing_2d();
-        }
+        finished_letter_3d();
         if(export_part!="All")
             face_solid_3d((export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Initial")?snap_fit_tolerance:0) foreground_2d();
     }

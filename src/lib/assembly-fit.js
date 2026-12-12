@@ -121,7 +121,12 @@ export function assemblySource(model,source,clearance=.15){
   break;
  case 'bin':case 'gridfinity':s=ringScene(s,model);break;
  case 'name':s=replace(s,'name_solid_3d();\n    }\n}', 'name_solid_3d(d3_clearance);\n    }\n}');break;
- case 'monogram':s=replace(s,'(export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Initial")?snap_fit_tolerance:0', 'd3_clearance');break;
+ case 'monogram':
+  s=replace(s,'(export_part=="Side_By_Side_SnapFit"||export_part=="SnapFit_Initial")?snap_fit_tolerance:0', 'd3_clearance');
+  // A short enlarged entry helps start each insert. Keep the full-depth
+  // socket and its floor, and do not change AMS or ordinary STL.
+  s=replace(s,'if(export_part!="All")\n            face_solid_3d(d3_clearance) foreground_2d();','if(export_part!="All"){face_solid_3d(d3_clearance) foreground_2d();translate([0,0,initial_thickness-.28])linear_extrude(.30)offset(delta=d3_clearance+.10)foreground_2d();}');
+  break;
  case 'name_magnet':
   s=replace(s,'offset(delta=name_surface=="Inlay"?assembly_clearance:0)art();','offset(delta=name_surface=="Inlay"?d3_clearance:0)art();if(name_surface=="Raised")d3_socket(thickness,d3_depth(thickness))art();');
   s=replace(s,'if(name_surface=="Raised")translate([0,0,thickness-(export_part=="all"?.05:0)])linear_extrude(text_height+(export_part=="all"?.05:0))art();','if(name_surface=="Raised")union(){d3_layer(thickness,text_height)art();d3_peg(thickness,d3_depth(thickness))art();}');

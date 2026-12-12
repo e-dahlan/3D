@@ -18,7 +18,7 @@ export function cleanParams(source,incoming={}){
    if(p.name==='font_name'&&!englishFamilies.includes(String(v).split(':')[0]))continue;
   }
   if(/^badge_[123]_image$/.test(p.name)){if(decodeGrid(v))result[p.name]=v;continue;}
-  if(p.hidden&&!['image_data','export_part','audio_data','map_data','wheel_turns','crazy_layout'].includes(p.name))continue;
+  if(p.hidden&&!['image_data','export_part','audio_data','map_data','wheel_turns','crazy_layout','name_drag_scale','name_locked'].includes(p.name)&&!/^decoration(?:_\d+)?_(?:mirror_[xy]|locked)$/.test(p.name))continue;
   if(p.name==='crazy_layout'){if(decodeCrazyLayout(v))result[p.name]=v;continue;}
   if(p.name==='audio_data'){if(decodeAudioData(v))result[p.name]=v;continue;}
   if(p.name==='map_data'){if(decodeMapData(v))result[p.name]=v;continue;}
