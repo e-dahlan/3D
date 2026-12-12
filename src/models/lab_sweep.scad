@@ -185,6 +185,10 @@ module sweep_edit_profiles(){
  for(i=[0:n-1])if(lines[i][0]!="")translate([0,0,2+idx(i)*2])linear_extrude(.6)line_profile(i);
  for(i=[0:3])if(symbol_types[i]!="none")translate([0,0,8+i*2])linear_extrude(.6)icon_profile(i);
 }
+max_sweep_radius=max(.1,radius+high-low);
+sagitta_step=max(.5,2*acos(max(-1,min(1,1-.035/max_sweep_radius))));
+arc_segments=max(faces_segment,min(120,ceil(sweep_angle/sagitta_step)));
+sweep_facets=max(24,ceil(arc_segments*360/sweep_angle));
 module circular_letters(){
  // Transform planar text coordinates (x,y) to cylindrical (radius,axis),
  // revolve through the requested angle, then return to printer coordinates.
@@ -192,7 +196,7 @@ module circular_letters(){
  multmatrix([[0,0,1,0],[sign,0,0,0],[0,1,0,0],[0,0,0,1]])
  // Target a sagitta below .035 mm along the largest swept radius,
  // while retaining manual quality control and a bounded runtime.
- rotate_extrude(angle=sweep_angle,$fn=max(24,ceil(max(faces_segment,min(120,ceil(sweep_angle/max(.5,2*acos(max(-1,min(1,1-.035/max(.1,radius+high-low))))))))*360/sweep_angle)),convexity=12)
+ rotate_extrude(angle=sweep_angle,$fn=sweep_facets,convexity=12)
  translate([radius-sign*pivot,0])scale([sign,1])rotate(90)mirror([0,1])glyphs();
 }
 module outline(){

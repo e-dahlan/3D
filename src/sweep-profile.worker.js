@@ -1,0 +1,13 @@
+import {compile,prepareSource} from './lib/compiler.js';
+import {fontFilesForParams} from './lib/font-options.js';
+import {sweepProfileSource,splitSweepProfiles} from './lib/sweep-edit.js';
+self.onmessage=async({data:{source,params,base}})=>{
+ try{
+  const fonts=Object.fromEntries(await Promise.all(fontFilesForParams(params).map(async f=>{
+   const r=await fetch(new URL('fonts/'+f+'.ttf',base));if(!r.ok)throw Error('Font unavailable: '+f);return [f,new Uint8Array(await r.arrayBuffer())];
+  })));
+  const b=await compile(prepareSource(sweepProfileSource(source),params,'native'),fonts);
+  const meshes=splitSweepProfiles(b);
+  self.postMessage({meshes},meshes.map(m=>m.buffer));
+ }catch(e){self.postMessage({error:String(e.message||e)});}
+};
