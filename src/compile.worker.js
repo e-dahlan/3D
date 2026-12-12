@@ -1,9 +1,10 @@
 import {compile,prepareSource} from './lib/compiler.js';
 import {fontFilesForParams} from './lib/font-options.js';
+import {puffyFontFiles} from './lib/puffy-preset.js';
 import {assemblySource,fitPrintRotation} from './lib/assembly-fit.js';
 import {allPartOf,isAlternateAssembly} from './lib/parser.js';
 const cachedFonts=new Map();
-const loadFonts=(base,params)=>Promise.all(fontFilesForParams(params).map(async n=>{
+const loadFonts=(base,params,model)=>Promise.all((model==='puffy_names'?puffyFontFiles(params):fontFilesForParams(params)).map(async n=>{
   if(cachedFonts.has(n))return [n,cachedFonts.get(n)];
   const r=await fetch(new URL('fonts/'+n+'.ttf',base));if(!r.ok)throw new Error('Font load failed: '+n);
   const bytes=new Uint8Array(await r.arrayBuffer());cachedFonts.set(n,bytes);return [n,bytes];
@@ -11,7 +12,7 @@ const loadFonts=(base,params)=>Promise.all(fontFilesForParams(params).map(async 
 self.onmessage=async({data})=>{
   const {source,params,parts,base,mode,variants,model,fit}=data;
   try{
-    const fontData=await loadFonts(base,params);
+    const fontData=await loadFonts(base,params,model);
     const out=[];
     for(const [copyIndex,settings] of (variants?.length?variants:[params]).entries())for(const part of parts){
       self.postMessage({type:'progress',part});

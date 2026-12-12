@@ -67,7 +67,7 @@ module puffy_foot(){
 // A bounded stack of 2D offset profiles replaces expensive 3D Minkowski sums.
  // The resulting solid follows the glyph contours, without scaling letter positions.
  // Adjacent slices overlap internally, while the bottom and top remain exact.
- steps=surface=="Faceted"?max(4,ceil(cap_h/1.0)):max(12,min(48,ceil(cap_h/.32)));
+ steps=surface=="Faceted"?max(4,min(16,ceil(cap_h/1.0))):max(10,min(28,ceil(cap_h/.48)));
  function profile_r(t)=surface=="Pillow"?.60+.40*sqrt(max(0,1-t*t)):
   surface=="Faceted"?1-.94*t:
   sqrt(max(0,1-t*t));

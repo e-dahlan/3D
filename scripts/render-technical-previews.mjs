@@ -7,6 +7,7 @@ import {stylesFor,actionPhotoForPreset} from '../src/models/visual-styles.js';
 import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
 import {defaults,partsOf,allPartOf} from '../src/lib/parser.js';
 import {businessParts} from '../src/lib/business-badges.js';
+import {puffyPresetPath,puffyFontFiles} from '../src/lib/puffy-preset.js';
 import {assemblyPreview} from '../src/lib/assembly-preview.js';
 import {raster,studioPartColor} from './render-refreshed-previews.mjs';
 export async function renderTechnicalPreviews(){
@@ -26,7 +27,11 @@ export async function renderTechnicalPreviews(){
    console.log('Rendering studio preview',m.id,p.key);
    const params={...base,...p.params},meshes=[];
    try{for(const [i,part] of (m.id==='business_station'?businessParts(params):m.id==='puffy_names'&&params.color_mode!=='Two'?['unified']:parts.length?parts:['unified']).entries()){
-     const buffer=await compile(prepareSource(source,{...params,...(part==='unified'?(allPartOf(source)?{export_part:allPartOf(source)}:{}):{export_part:part})}),fontData);
+     const selectedFonts=m.id==='puffy_names'?Object.fromEntries(puffyFontFiles(params).map(f=>[f,fontData[f]])):fontData;
+     const buffer=await compile(prepareSource(source,{...params,...(part==='unified'?(allPartOf(source)?{export_part:allPartOf(source)}:{}):{export_part:part})}),selectedFonts);
+     if(m.id==='puffy_names'&&part==='unified'){
+      const path='dist/'+puffyPresetPath(params.surface);await mkdir(dirname(path),{recursive:true});await writeFile(path,Buffer.from(buffer));
+     }
      meshes.push({part,buffer,color:studioPartColor(m.id,params,part,i)});
    }}catch(error){throw new Error('Studio preview failed for '+m.id+' '+p.key+': '+error.message,{cause:error});}
    if(!meshes.length)throw Error('No preview geometry '+m.id);

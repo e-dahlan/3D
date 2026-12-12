@@ -28,6 +28,7 @@ import {cleanSettings,settingsHash,readHashSettings} from './lib/design-settings
 import {printers,dimensionsFor,fitsBed} from './lib/printers.js';
 import PrinterPicker from './PrinterPicker.jsx';
 import {parseCustomizer,defaults,partsOf,isAlternateAssembly} from './lib/parser.js';
+import {puffyPresetFor,validatePresetSTL} from './lib/puffy-preset.js';
 import {hasArabic} from './lib/arabic.js';
 import {expandFontParameter,englishFamilies} from './lib/font-options.js';
 import {normalizeAddressLetters,normalizeAddressDigits,validShortAddress} from './lib/address.js';
@@ -76,6 +77,7 @@ function Control({p,value,change,t,lang,model,params={}}){
   if(model==='monogram'&&p.name==='initial_letter')return <input dir="ltr" lang="en" aria-label={label} maxLength={1} autoCapitalize="characters" value={value} onChange={e=>change(e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,1))}/>;
   if(p.name==='family_members')return <div className="lab-family-editor"><textarea dir="auto" aria-label={label} rows={7} maxLength={1000} value={value} onChange={e=>change(e.target.value)}/><small>{lang==='ar'?'كل سطر: الاسم | اسم الوالد. اكتب اسم الجذر وحده. حتى 18 فردًا؛ استخدم أسماء مميزة.':'One line: name | parent. Root name alone. Up to 18 unique names.'}</small></div>;
   if(model==='lab_illusion'&&['label','second_text'].includes(p.name))return <input dir="ltr" lang="en" aria-label={label} maxLength={65} value={value} onChange={e=>change(normalizeIllusionName(e.target.value))}/>;
+  if(model==='puffy_names'&&p.name==='label')return <input dir="auto" aria-label={label} maxLength={48} value={value} onChange={e=>change(e.target.value)}/>;
   if(model==='lab_crazy'&&p.name==='label')return <input dir="auto" aria-label={label} maxLength={65} value={value} onChange={e=>change(e.target.value)}/>;
   if(p.name==='secret_word')return <input dir="auto" type="text" aria-label={label} value={value} onChange={e=>change(normalizeSecret(e.target.value))} maxLength={6} aria-invalid={String(value).length<3}/>;
   if(p.name==='petal_messages')return <div className="lab-family-editor"><textarea dir="auto" aria-label={label} rows={2} maxLength={390} value={value} onChange={e=>change(e.target.value)}/><small>{lang==='ar'?'ست عبارات مفصولة بالرمز |':'Six messages separated by |'}</small></div>;
@@ -188,8 +190,22 @@ export default function App({initialProjectsOpen=false}={}){
   useEffect(()=>{const route=()=>{const next=routeFromHash();if(next){const pending=pendingVariant.current;pendingVariant.current=null;changeModel(next.id,next.preset,pending?.id===next.id?pending.settings:next.settings);if(pending?.project){setRestoredSplit(pending.project.split||null);setJoinClearance(pending.project.joinClearance??.25)}setStudioSession(n=>n+1);setPage('studio');}else setPage(outsidePage());window.scrollTo(0,0);};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
   useEffect(()=>{if(page==='studio'){try{localStorage.setItem('dahlan-recent-models',JSON.stringify(recentModels(readList('dahlan-recent-models'),model)))}catch{}}},[page,model]);
   function stopJob(ref){const old=ref.current;if(old){ref.current=null;old.worker.terminate();clearTimeout(old.timeout);old.reject?.(new Error('cancelled'));}}
-  function run(ref,list,onProgress){
+  function run(ref,list,onProgress,skipPreset=false){
     stopJob(ref);
+    // The exact default STL loads directly, before WASM or any font fetch.
+    const preset=!skipPreset&&model==='puffy_names'&&source===samples[model]&&puffyPresetFor(source,params,list,ref===job?batchNames:[]);
+    if(preset){
+      const controller=new AbortController();
+      return new Promise((resolve,reject)=>{
+        const id={worker:{terminate:()=>controller.abort()},reject};ref.current=id;
+        const fallback=()=>{if(ref.current!==id)return;ref.current=null;clearTimeout(id.timeout);controller.abort();run(ref,list,onProgress,true).then(resolve,reject);};
+        id.timeout=setTimeout(fallback,8000);
+        fetch(new URL(import.meta.env.BASE_URL+preset,location.href),{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('Preset unavailable');return r.arrayBuffer();}).then(buffer=>{
+          if(ref.current!==id)return;if(!validatePresetSTL(buffer))throw Error('Invalid preset STL');
+          ref.current=null;clearTimeout(id.timeout);resolve([{part:'unified',buffer}]);
+        }).catch(fallback);
+      });
+    }
     return new Promise((resolve,reject)=>{
       const worker=new Worker(new URL('./compile.worker.js',import.meta.url),{type:'module'});const id={worker,reject};ref.current=id;
       const finish=(fn,value)=>{if(ref.current!==id)return;ref.current=null;clearTimeout(id.timeout);worker.terminate();fn(value);};
@@ -220,7 +236,7 @@ export default function App({initialProjectsOpen=false}={}){
       return()=>controller.abort();
     }
     if(!addressValid){setStatus('invalid');return;}
-    if(autoRender)timer.current=setTimeout(render,500);
+    if(autoRender)timer.current=setTimeout(render,model==='puffy_names'?250:500);
     return()=>{stopJob(job);clearTimeout(timer.current);};
   },[currentKey,autoRender,page]);
   useEffect(()=>()=>{stopJob(job);stopJob(exportJob);clearTimeout(toastTimer.current);},[]);
@@ -359,7 +375,7 @@ export default function App({initialProjectsOpen=false}={}){
           <div className="viewport-body">
             {webglFail?<SoftwarePreview showBedDimensions={showBedDimensions} plates={platePreview?.plates} onPlateSelect={i=>{setBedIndex(i);setView({type:"bed"})}} bedLabel={t.bedNumber} meshes={previewExact||[]} colors={colorMap} visibility={visibility} exploded={effectivePreview==='exploded'&&!webglFail} view={view} wire={wire} bed={bed} lang={lang}/>:<Viewport captureRef={captureRef} onDragPart={canDragMonogram&&monogramDrag?moveMonogramPart:undefined} showBedDimensions={showBedDimensions} plates={platePreview?.plates} onPlateSelect={i=>{setBedIndex(i);setView({type:"bed"})}} bedLabel={t.bedNumber} key={model==='lab_illusion'?'illusion':'studio'} model={previewKind} modelId={model} params={params} exact={previewExact} visibility={visibility} exploded={effectivePreview==='exploded'} measures={measure&&effectivePreview!=='exploded'&&!(platePreview?.plates.length>1)} bed={bed} colors={colorMap} wire={wire} rotate={rotate} reset={reset} view={view} onDimensions={setDims} onError={()=>setWebglFail(true)}/>}
             {!currentExact&&previewExact&&<div className="studio-updating" role="status"><LoaderCircle size={15} className="spin"/>{lang==='ar'?'المعاينة السابقة · جارٍ تحديث التصميم':'Previous preview · updating design'}</div>}{!currentExact&&!previewExact&&(previewKind==='custom'||webglFail)&&<div className="center-notice"><Box size={34}/>{!addressValid?(isLab?t.labInvalid:isRegionalPlate(model)?t.regionalInvalid:t.invalid):status==='loading'?t.loading:isReadyModel?t.loading:t.modelPending}</div>}
-            {status==='error'&&<div className="render-error"><AlertTriangle size={16}/>{t.error} · {t.renderRetry}</div>}
+            {status==='error'&&<div className="render-error" role="alert"><AlertTriangle size={16}/>{t.error} · {t.renderRetry}{model==='puffy_names'&&err&&<span dir="auto" style={{display:'block',maxWidth:'100%',overflowWrap:'anywhere',whiteSpace:'pre-wrap'}}>{err.slice(-700)}</span>}</div>}
           </div>
           {showParts&&<div className="studio-parts-popover">{model==='monogram'&&<small className="param-note" style={{padding:'6px 12px'}}>{lang==='ar'?'اسحب الاسم أو أي زينة بزر الماوس الأيسر في العرض المجمّع؛ اسحب الخلفية لتدوير المشهد. يطبّق التعديل عند الإفلات. تأكد من اتصال كل القطع قبل الطباعة.':'In assembled view, drag the name or each ornament with the left mouse button; drag elsewhere to orbit. Changes apply on release. Check that parts are connected before printing.'}</small>}<div className="part-picker"><span>{t.previewColors}</span><div className="part-list">{(currentExact?[...new Set(currentExact.map(m=>m.part))]:renderParts).map((part,i)=><div className="part-chip" key={part}><label title={t.partColor}><input type="color" aria-label={t.partColor+' '+partLabel(part)} value={colorMap[part]} onChange={e=>model==='lab_sweep'?changeSweepColor(part,e.target.value):setColorsOverride(c=>({...c,[part]:e.target.value}))}/></label><span>{partLabel(part)}</span>{currentExact&&<button aria-label={visibility[part]===false?t.on:t.off} title={t.viewParts} onClick={()=>setVisibility(v=>({...v,[part]:v[part]===false}))}>{visibility[part]===false?<EyeOff size={13}/>:<Eye size={13}/>}</button>}</div>)}</div></div></div>}
           <div className="viewport-footer"><div className="measurement"><Box size={15}/><span>{effectivePreview==='beds'&&bedIndex<0?(lang==='ar'?'مقاس كل سرير':'Bed size'):t.dimensions}</span><strong dir="ltr">{displayDims?displayDims.map(x=>x.toFixed(1)).join(' × ')+' mm':'—'}</strong></div><div className="footer-end"><span>{currentExact?totalTriangles.toLocaleString(lang):'—'} {t.triangles}</span>{onBed!==null&&<span className={'fit-status '+(onBed?'fits':'oversize')}>{onBed?<CheckCircle2 size={14}/>:<AlertTriangle size={14}/>} {onBed?t.fitsBed:t.exceedsBed}</span>}<button className="nav-button studio-print-compact" type="button" onClick={()=>{setFocusView(false);setSideTab('print')}}><Printer size={14}/>{lang==='ar'?'الطباعة':'Print'}</button></div></div>
