@@ -9,6 +9,11 @@ export function studioCamera(id,params={},angle=0){
   front=[0,-1,0];up=[0,0,1];side=[.22,0,-.34,.32];elev=[.26,0,.23,.22];
  }else if(id==='desk_sign'){
   front=[0,1,0];up=[0,0,1];side=[.18,0,-.35,.31];elev=[.30,.12,.35,.32];
+ }else if(id==='lab_crazy'){
+  // Creative Names are printed flat on XY, with the raised lettering on +Z.
+  // A high three-quarter view shows the complete face, the ring bore and
+  // body depth at card size; never use an upright sculpture camera here.
+  front=[0,0,1];up=[0,1,0];side=[.34,0,-.34,.27];elev=[-.55,0,-.45,-.36];
  }else if(id==='puffy_names'){
   front=[0,0,1];up=[0,1,0];side=[.38,0,-.36,.30];elev=[.85,.12,.72,.55];
  }else if(flatFaces.has(id)||id==='calligraphy_name'){

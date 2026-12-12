@@ -15,3 +15,12 @@ test('flat text stays front-facing; the straight image has no rotation',()=>{
 test('desk sign camera looks at its engraved front rather than its support',()=>{
  for(let i=0;i<4;i++)assert.ok(studioCamera('desk_sign',{},i).view[1]>.8);
 });
+
+test('Creative Names hero and style cards show the raised face and ring from a high three-quarter view',()=>{
+ for(const style of ['fusion','playful','graffiti'])for(let i=0;i<4;i++){
+  const c=studioCamera('lab_crazy',{fusion_style:style,fusion_use:'keychain'},i);
+  assert.ok(c.view[2]>.8,'raised face visible');assert.ok(c.right[0]>.9,'name reads left to right');assert.ok(c.up[1]>.8,'top of name stays up');assert.ok(Math.abs(dot(c.view,c.up))<1e-10);
+  if(i!==1){assert.ok(Math.abs(c.view[0])>.15,'oblique side');assert.ok(c.view[1]<-.25,'visible front thickness');}
+ }
+ assert.deepEqual(studioCamera('lab_crazy',{},1).view,[0,0,1]);
+});
