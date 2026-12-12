@@ -244,7 +244,7 @@ module support_base(){
   }
   if(underside_text!="")translate([cx,cy,-.01])linear_extrude(min(.7,thickness*.4))mirror([1,0])text(underside_text,size=min(underside_font_size,w/6),font=face(underside_text),direction=ar(underside_text)?"rtl":"ltr",halign="center",valign="center");
   if(magnettype!="None")for(x=[-1,1])translate([x*min(magnet_spacing/2,w/3),cy,magnet_closing_layer-.02]){
-   h=min(thickness-magnet_closing_layer-.5,magnet_depth+wiggle_magnet_depth);
+   h=min(thickness-magnet_closing_layer-max(.5,root_depth+.25),magnet_depth+wiggle_magnet_depth);
    if(h>0)if(magnettype=="Cube10x1")linear_extrude(h)square([10+wiggle_around_magnet,10+wiggle_around_magnet],center=true);else cylinder(h=h,d=(magnettype=="Cylinder12x2c5"?12:magnettype=="Cylinder5x2c5"?5:8)+wiggle_around_magnet);
   }
  }

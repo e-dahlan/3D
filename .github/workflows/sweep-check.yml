@@ -1,0 +1,44 @@
+name: Sweeping Text targeted checks
+on:
+  push:
+    branches: [main, fix/sweep-v2]
+    paths:
+      - 'src/models/lab_sweep.scad'
+      - 'src/lib/sweep-*.js'
+      - 'src/SweepControls.jsx'
+      - 'src/useSweepProfiles.js'
+      - 'src/sweep-profile.worker.js'
+      - 'src/App.jsx'
+      - 'src/Viewport.jsx'
+      - 'src/models/visual-styles.js'
+      - 'tests/sweep-editor.test.js'
+      - 'scripts/browser-sweep-edit.mjs'
+      - '.github/workflows/sweep-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/sweep-editor.test.js
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - name: Browser sweep editing
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_PATH" ]; then npx playwright install --with-deps chromium; fi
+          node scripts/browser-sweep-edit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sweep-editor-previews
+          path: sweep-*.png
+          if-no-files-found: ignore
