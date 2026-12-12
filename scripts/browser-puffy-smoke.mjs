@@ -10,10 +10,16 @@ try{
  const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>console.log('REQUEST FAILED',r.url(),r.failure()?.errorText));
  await page.addInitScript(()=>localStorage.setItem('formforge-lang','en'));
- const preset=page.waitForResponse(r=>r.url().includes('puffy-v4-bubble.stl')&&r.ok(),{timeout:20000});
- await page.goto(url+'/?puffy=v4#/model/puffy_names');
+ const preset=page.waitForResponse(r=>r.url().includes('puffy-v5-bubble.stl')&&r.ok(),{timeout:20000});
+ await page.goto(url+'/?puffy=v5#/model/puffy_names');
  await preset;await page.locator('.status.ready').waitFor({timeout:20000});
  console.log('PUFFY BROWSER PASS exact preset loaded and rendered');
+ assert.equal(await page.locator('.puffy-style-grid').count(),1);
+ assert.equal(await page.locator('.puffy-style-grid .family-option').count(),4);
+ assert.equal(await page.locator('.studio-preset-list').count(),0);
+ assert.equal(await page.getByRole('combobox',{name:'Surface',exact:true}).count(),0);
+ assert.equal(await page.getByRole('button',{name:'Balloon',exact:true}).count(),1);
+ console.log('PUFFY BROWSER PASS single visual style chooser');
  const ready=async()=>{
   await page.locator('.status.waiting,.status.loading').first().waitFor({timeout:15000});
   await page.locator('.status.ready,.status.error').first().waitFor({timeout:60000});

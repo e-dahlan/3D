@@ -96,7 +96,8 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
       puffyLayouts.set(key,layout);
     }
     source=source.replace('// D3_PUFFY_HOLES',()=>layout.holes)
-      .replace('// D3_PUFFY_LINKS',()=>layout.links).replace(puffyScene,'');
+      .replace('// D3_PUFFY_LINKS',()=>layout.links)
+      .replace(/crown_clearance\s*=\s*[\d.]+;\s*\/\/ D3_PUFFY_CROWN_LIMIT/,()=>`crown_clearance=${layout.crownClearance.toFixed(6)};`).replace(puffyScene,'');
   }
   const shadowScene='// LAB_SHADOW_SCENE';
   if(source.includes(shadowScene)&&!source.includes('export_part="stand";')){

@@ -21,11 +21,14 @@ function check(buffer,p,connected=true){
 }
 test('four distinct inflated fronts are printable, with bounded dimensions and connected Arabic glyphs',async()=>{
  assert.doesNotMatch(source,/\bminkowski\s*\(/);
- const counts=[];
+ const counts=[],topAreas={};
  for(const surface of ['Bubble','Pillow','Faceted','Ripple']){
-  const p={...base,surface};const started=performance.now();const b=await render(p);console.log('PUFFY PERF',surface,Math.round(performance.now()-started)+'ms');check(b,p);counts.push(indexedMesh(b).triangles.length);
+  const p={...base,surface};const started=performance.now();const b=await render(p);console.log('PUFFY PERF',surface,Math.round(performance.now()-started)+'ms');check(b,p);const m=indexedMesh(b);counts.push(m.triangles.length);
+  topAreas[surface]=m.triangles.reduce((sum,tri)=>{const [a,b,c]=tri.map(i=>m.vertices[i]);return sum+([a,b,c].every(v=>Math.abs(v[2]-p.thickness)<.01)?Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2:0);},0);
  }
  assert.ok(new Set(counts).size>=3);
+ assert.ok(topAreas.Bubble<topAreas.Pillow*.55,JSON.stringify(topAreas));
+ console.log('PUFFY TOP AREAS',JSON.stringify(topAreas));
 });
 test('smart connections preserve Arabic shaping and mixed/Latin names at boundary sizes',async()=>{
  for(const patch of [{label:'فاطمة',font_name:'Cairo:style=Bold',width:35,height:15,auto_height:false,thickness:3,inflation:6},{label:'KIMO',font_name:'Liberation Sans:style=Bold',join_mode:'Silhouette'},{label:'نور 2030',width:150}]){

@@ -43,6 +43,8 @@ module ff_fit_label(value,family,size,max_w,max_h,direction="ltr"){text(value,fo
 h_limit=auto_height?200:height;
 back_h=min(back_thickness,thickness*.5);
 cap_h=thickness-back_h;
+// D3_PUFFY_CROWN: safe erosion limit from the fitted glyph contours.
+crown_clearance=.25; // D3_PUFFY_CROWN_LIMIT
 r=min(inflation,max(.4,(min(width,h_limit)-5)/5));
 foot_r=r+(join_mode=="Silhouette"?.9:.15);
 margin=max(foot_r,bridge_width/2+.1);
@@ -68,19 +70,28 @@ module puffy_foot(){
  // The resulting solid follows the glyph contours, without scaling letter positions.
  // Adjacent slices overlap internally, while the bottom and top remain exact.
  steps=surface=="Faceted"?max(4,min(16,ceil(cap_h/1.0))):max(10,min(28,ceil(cap_h/.48)));
- function profile_r(t)=surface=="Pillow"?.60+.40*sqrt(max(0,1-t*t)):
-  surface=="Faceted"?1-.94*t:
-  sqrt(max(0,1-t*t));
+ // Balloon shrinks INTO the original stroke at its crown; Pillow retains a
+ // wide flat top with softly rounded shoulders. The same total height is kept.
+ crown=min(r*1.9,crown_clearance*.82);
+ function profile_offset(t)=surface=="Bubble"?r*sqrt(max(0,1-t*t))-crown*pow(t,2.4):
+  surface=="Pillow"?r*(.82+.18*sqrt(max(0,1-t*t))):
+  surface=="Faceted"?r*(1-.94*t):
+  r*sqrt(max(0,1-t*t));
+ module cap_outline(d){
+  if(d<0)offset(delta=d)puffy_raw();
+  else if(d<.001)puffy_raw();
+  else offset(r=d,$fn=surface=="Faceted"?8:24)puffy_raw();
+ }
  module puffy_cap(){
   difference(){
    union(){
     for(i=[0:steps-1])let(
       t=i/(steps-1),
-      radial=max(.035,r*profile_r(t)),
+      radial=profile_offset(t),
       z=back_h+i*cap_h/steps,
       dz=cap_h/steps+(i<steps-1?.025:0))
      translate([0,0,z])linear_extrude(dz,convexity=4)
-      offset(r=radial,$fn=surface=="Faceted"?8:24)puffy_raw();
+      cap_outline(radial);
    }
   if(preserve_openings)translate([0,0,back_h-.01])linear_extrude(cap_h+.02)puffy_holes();
   // Smooth shallow scallops cut into the front; no stacked flat rings.

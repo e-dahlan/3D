@@ -17,6 +17,34 @@ function loops(edges){
  return out;
 }
 const xy=p=>JSON.stringify(p.map(v=>+v.toFixed(5)));
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function segmentDistance(p,a,b){
+ const x=b[0]-a[0],y=b[1]-a[1],d=x*x+y*y;
+ const t=d?Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/d)):0;
+ return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y);
+}
+export function crownClearance(buffer,groups=caps(buffer,0)){
+ const d=new DataView(buffer),n=d.getUint32(80,true),candidates=[];
+ for(let i=0;i<n;i++){
+  const v=Array.from({length:3},(_,j)=>Array.from({length:3},(_,k)=>d.getFloat32(96+i*50+j*12+k*4,true)));
+  if(!v.every(p=>Math.abs(p[2])<.0001))continue;
+  const [a,b,c]=v,weights=[dist(b,c),dist(c,a),dist(a,b)],sum=weights.reduce((x,y)=>x+y,0);
+  if(sum<.0001)continue;
+  const radius=Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/sum;
+  if(radius>.0001)candidates.push({radius,p:[0,1].map(k=>(a[k]*weights[0]+b[k]*weights[1]+c[k]*weights[2])/sum)});
+ }
+ // Refine the best interior points against genuine boundaries, not
+ // triangulation diagonals. Limit work even for long mixed-script strings.
+ candidates.sort((a,b)=>b.radius-a.radius);
+ const edges=groups.flatMap(g=>g.edges);
+ let max=candidates[0]?.radius||0;
+ for(const {p} of candidates.slice(0,80)){
+  let near=Infinity;
+  for(const [a,b] of edges){near=Math.min(near,segmentDistance(p,a,b));if(near<=max)break;}
+  if(Number.isFinite(near))max=Math.max(max,near);
+ }
+ return max;
+}
 export function puffyLayout(buffer,{bridgeWidth=1.8,inflation=2.5,connect=true,preserve=true}={}){
  const groups=caps(buffer,0);
  const holes=[];
@@ -44,5 +72,5 @@ export function puffyLayout(buffer,{bridgeWidth=1.8,inflation=2.5,connect=true,p
    main.push(...clusters.splice(index,1)[0]);
   }
  }
- return {holes:holes.join('\n'),links:links.join('\n')};
+ return {holes:holes.join('\n'),links:links.join('\n'),crownClearance:crownClearance(buffer,groups)};
 }

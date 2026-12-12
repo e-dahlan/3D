@@ -9,6 +9,8 @@ export function studioCamera(id,params={},angle=0){
   front=[0,-1,0];up=[0,0,1];side=[.22,0,-.34,.32];elev=[.26,0,.23,.22];
  }else if(id==='desk_sign'){
   front=[0,1,0];up=[0,0,1];side=[.18,0,-.35,.31];elev=[.30,.12,.35,.32];
+ }else if(id==='puffy_names'){
+  front=[0,0,1];up=[0,1,0];side=[.38,0,-.36,.30];elev=[.85,.12,.72,.55];
  }else if(flatFaces.has(id)||id==='calligraphy_name'){
   front=[0,0,1];up=[0,1,0];side=[.26,0,-.31,.30];elev=[.30,0,.24,.22];
  }else{
