@@ -15,8 +15,19 @@ try{
   await page.goto(url+'/?browser-fusion='+style+'#/model/lab_crazy?settings='+encodeURIComponent(JSON.stringify(settings)));
   await page.locator('.status.ready,.render-error').first().waitFor({timeout:120000});
   assert.equal(await page.locator('.render-error').count(),0,await page.locator('.render-error').allTextContents().then(a=>a.join(' ')));
-  const font=page.getByRole('button',{name:'English font',exact:true});if(label==='KIMO'){const expected={fusion:'Montserrat',playful:'Fredoka',graffiti:'Sedgwick Ave Display'}[style];assert.ok((await font.textContent()).includes(expected),'font selector '+style);}
+  const font=page.getByRole('button',{name:/^(English|Latin) font$/});if(label==='KIMO'){const expected={fusion:'Montserrat',playful:'Fredoka',graffiti:'Sedgwick Ave Display'}[style];assert.ok((await font.textContent()).includes(expected),'font selector '+style);}
   await page.screenshot({path:'fusion-'+style+(label==='KIMO'?'':'-ar')+'.png'});
   console.log('FUSION BROWSER PASS',style,label);
+ }
+ const settings={params:{label:'AHMED',fusion_style:'fusion',fusion_use:'keychain',total_width:65,fusion_loop_side:'top'},colors:{},names:[],copies:1,printMode:'ams'};
+ await page.goto(url+'/?browser-fusion=switch#/model/lab_crazy?settings='+encodeURIComponent(JSON.stringify(settings)));
+ await page.locator('.status.ready').waitFor({timeout:120000});
+ for(const [name,font] of [['Playful','Fredoka'],['Graffiti','Sedgwick Ave Display'],['Fusion','Montserrat']]){
+  await page.getByRole('button',{name,exact:true}).click();
+  await page.waitForFunction(expected=>document.querySelector('.font-picker-current')?.textContent.includes(expected),font);
+  await page.locator('.status.ready').waitFor({timeout:120000});
+  assert.equal(await page.locator('.render-error').count(),0);
+  assert.ok(await page.locator('input').evaluateAll(inputs=>inputs.some(i=>i.value==='AHMED')));
+  console.log('STYLE SWITCH PASS',name,font);
  }
 }finally{await browser?.close();server?.kill();}
