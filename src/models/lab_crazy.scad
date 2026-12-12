@@ -1,41 +1,118 @@
-// D3_NATIVE_MODEL — kinetic name tiles, drawn with geometric primitives.
+// D3_NATIVE_MODEL — Fusion: readable full-word sculpted lettering.
+// D3_CLEAN_COLLAPSED_FACES
 /* [Text] */
+// Name | الاسم
 label="KIMO";
+// Latin font | الخط الإنجليزي
 font_name="Montserrat:style=Bold"; // ["Montserrat:style=Bold","Liberation Sans:style=Bold","Bangers","Cairo:style=Bold"]
+// Arabic font | الخط العربي
 arabic_font="Cairo:style=Bold"; // ["Cairo:style=Bold","Noto Kufi Arabic:style=Bold","Amiri:style=Bold"]
+// Optional integrated ornament | الزخرفة المدمجة
+crazy_icon="none"; // [none:None (بدون),robot:Robot (روبوت),rocket:Rocket (صاروخ),heart:Heart (قلب),star:Star (نجمة),moon:Crescent (هلال),sun:Sun (شمس),flower:Flower (زهرة),crown:Crown (تاج),cat:Cat (قطة),cloud:Cloud (سحابة),bolt:Lightning (برق),diamond:Diamond (ألماسة),butterfly:Butterfly (فراشة),paw:Paw (مخلب),gear:Gear (ترس),music:Music note (نوتة موسيقية),gamepad:Game controller (يد تحكم),smile:Smile (وجه مبتسم),leaf:Leaf (ورقة شجر),ghost:Ghost (شبح),planet:Planet (كوكب),key:Key (مفتاح),book:Book (كتاب),gift:Gift (هدية),clock:Clock (ساعة),thumbs:Thumbs up (إعجاب),anchor:Anchor (مرساة),airplane:Airplane (طائرة),snowflake:Snowflake (ندفة ثلج),camera:Camera (كاميرا),mountain:Mountain (جبل),fish:Fish (سمكة),house:House (منزل),shield:Shield (درع),cup:Cup (كوب),car:Car (سيارة)]
+// Ornament side | جهة الزخرفة
+fusion_icon_side="right"; // [left:Left (يسار),right:Right (يمين)]
+// Ornament scale | حجم الزخرفة
+fusion_icon_scale=.85; // [.5:.05:1.4]
+// Ornament rotation | دوران الزخرفة
+fusion_icon_tilt=0; // [-45:1:45]
+// Ornament vertical position (mm) | ارتفاع الزخرفة (مم)
+fusion_icon_y=0; // [-12:.5:12]
+// Ornament spacing (mm) | مسافة الزخرفة (مم)
+fusion_icon_gap=1; // [0:.25:5]
 /* [Dimensions] */
+// Letter size (mm) | حجم الحروف (مم)
 font_size=20; // [5:1:60]
-letter_spacing=20; // [5:1:60]
-relief_height=7; // [2:.5:18]
-outline_offset=.3; // [0:.1:2]
+// Final width (0 = natural) | العرض النهائي (0 = تلقائي)
 total_width=0; // [0:1:250]
-letter_overlap=.88; // [.65:.05:1.3]
-/* [Details] */
-crazy_style="wave"; // [wave:Wave (متموج),play:Playful (مرح),calm:Soft (هادئ),step:Stepped (متدرج)]
-crazy_seed=7; // [1:1:99]
-crazy_icon="robot"; // [none:None (بدون),robot:Robot (روبوت),rocket:Rocket (صاروخ),heart:Heart (قلب),star:Star (نجمة),moon:Crescent (هلال),sun:Sun (شمس),flower:Flower (زهرة),crown:Crown (تاج),cat:Cat (قطة),cloud:Cloud (سحابة),bolt:Lightning (برق),diamond:Diamond (ألماسة),butterfly:Butterfly (فراشة),paw:Paw (مخلب),gear:Gear (ترس),music:Music note (نوتة موسيقية),gamepad:Game controller (يد تحكم),smile:Smile (وجه مبتسم),leaf:Leaf (ورقة شجر),ghost:Ghost (شبح),planet:Planet (كوكب),key:Key (مفتاح),book:Book (كتاب),gift:Gift (هدية),clock:Clock (ساعة),thumbs:Thumbs up (إعجاب),anchor:Anchor (مرساة),airplane:Airplane (طائرة),snowflake:Snowflake (ندفة ثلج),camera:Camera (كاميرا),mountain:Mountain (جبل),fish:Fish (سمكة),house:House (منزل),shield:Shield (درع),cup:Cup (كوب),car:Car (سيارة)]
-connect_art=true;
+// Body thickness (mm) | سماكة الجسم (مم)
+relief_height=6; // [2:.5:18]
+// Face height (mm) | بروز الوجه (مم)
+fusion_face_height=1.6; // [.6:.2:4]
+// Letter spacing | تباعد الحروف
+fusion_tracking=1; // [.9:.025:1.2]
+/* [Advanced] */
+// Contour margin (mm) | هامش المحيط (مم)
+fusion_margin=1; // [.6:.1:3]
+// Connection reserve (mm) | تعزيز الدمج (مم)
+fusion_join=.85; // [.6:.05:1.6]
+// Edge bevel (mm) | شطف الحواف (مم)
+fusion_bevel=.6; // [0:.1:1.5]
+// Letter stroke reinforcement (mm) | تقوية الحروف (مم)
+outline_offset=0; // [0:.05:.6]
 /* [Colors] */
-base_color="#39A69C";
+// Color mode | طريقة التلوين
+fusion_color_mode="two"; // [single:Single (لون واحد),two:Two colors (لونان)]
+// Body color | لون الجسم
+base_color="#284E62";
+// Face color | لون الوجه
+face_color="#EACB91";
 /* [Hidden] */
-crazy_layout="";
-/* D3_LAB_DATA_BEGIN */ crazy_blocks=[["D",0,0,.166,0,0,1,1,0],["A",0,.2,.166,.3,0,1,1.2,0],["H",0,0,.166,0,0,1,1,0],["L",0,-.2,.166,-.3,0,1,1,0],["A",0,0,.166,.3,0,1,1.2,0],["N",0,.2,.166,0,0,1,1,0]]; /* D3_LAB_DATA_END */
-$fn=40;
-function ar(s)=len([for(c=s)if(ord(c)>=1536&&ord(c)<=1791||ord(c)>=64336&&ord(c)<=65279)1])>0;
-function typeface(s)=ar(s)?arabic_font:font_name;
-function wide(i)=max(font_size*.35,textmetrics(crazy_blocks[i][0],size=font_size,font=typeface(crazy_blocks[i][0]),direction=ar(crazy_blocks[i][0])?"rtl":"ltr").size.x)*crazy_blocks[i][6];
-n=len(crazy_blocks);
-function place(i)=i==0?0:place(i-1)+max(font_size*.22,(wide(i-1)+wide(i))*.5*letter_overlap+(letter_spacing-20)*font_size/20);
-function y(i)=crazy_blocks[i][2]*font_size*(crazy_style=="calm"?.45:1);
-function x(i)=place(i)+crazy_blocks[i][8]*font_size;
-module letter2(i){b=crazy_blocks[i];s=b[0];translate([x(i),y(i)])rotate(b[4]*(crazy_style=="calm"?6:18))scale([b[6],b[6]])offset(outline_offset)text(s,size=font_size,font=typeface(s),direction=ar(s)?"rtl":"ltr",halign="center",valign="center");}
-module symbol2(){if(crazy_icon!="none")translate([place(n-1)+wide(n-1)/2+font_size*.6,0])scale(font_size/20)named_icon(crazy_icon);}
-module raw_art(){for(i=[0:n-1])linear_extrude(max(2,relief_height*crazy_blocks[i][7]),scale=.91)letter2(i);linear_extrude(relief_height*.78)symbol2();}
-module connected_art(){union(){raw_art();if(connect_art)linear_extrude(min(1.5,relief_height)){
- // LAB_CRAZY_OPTIONAL_LINKS
- }}}
-// LAB_CRAZY_KINETIC_SCENE
-if(total_width>0)resize([total_width,0,0],auto=[false,true,false])connected_art();else connected_art();
+export_part="all"; // ["all","body","face"]
+/* D3_LAB_DATA_BEGIN */
+fusion_runs=[["KIMO","ltr",false]];
+/* D3_LAB_DATA_END */
+$fn=48;
+fusion_radius=1; // D3_FUSION_RADIUS
+function run_font(i)=fusion_runs[i][2]?arabic_font:font_name;
+function tracking(i)=fusion_runs[i][2]?1:fusion_tracking;
+function metric(i)=textmetrics(fusion_runs[i][0],size=font_size,font=run_font(i),direction=fusion_runs[i][1],spacing=tracking(i));
+function advance(i)=abs(metric(i).advance[0]);
+function before(i)=i<=0?0:before(i-1)+advance(i-1);
+left=min([for(i=[0:len(fusion_runs)-1])before(i)+metric(i).position.x]);
+right=max([for(i=[0:len(fusion_runs)-1])before(i)+metric(i).position.x+metric(i).size.x]);
+bottom=min([for(i=[0:len(fusion_runs)-1])metric(i).position.y]);
+top=max([for(i=[0:len(fusion_runs)-1])metric(i).position.y+metric(i).size.y]);
+word_w=max(.1,right-left);
+word_h=max(.1,top-bottom);
+module word_face(){
+ translate([-(left+right)/2,-(bottom+top)/2])
+ for(i=[0:len(fusion_runs)-1])translate([before(i),0])
+ text(fusion_runs[i][0],size=font_size,font=run_font(i),direction=fusion_runs[i][1],spacing=tracking(i),halign="left",valign="baseline");
+}
+module icon_shape(){rotate(fusion_icon_tilt)scale(word_h/20*fusion_icon_scale)named_icon(crazy_icon);}
+module fused_icon(){
+ // The icon's maximum radius is conservatively derived from its nominal em box.
+ // Real silhouette distance, not this estimate, determines the final join.
+ if(crazy_icon!="none")translate([(fusion_icon_side=="left"?-1:1)*(word_w/2+word_h*fusion_icon_scale*.48+fusion_icon_gap),fusion_icon_y])icon_shape();
+}
+module fusion_raw(){offset(delta=outline_offset)union(){word_face();fused_icon();}}
+module fusion_profile(r){offset(r=r)fusion_raw();}
+// The whole rear contour is the same material. No added connector rods,
+// letter rotations or stochastic transforms. Face counters stay intact.
+module body(){
+ b=min(fusion_bevel,relief_height*.3,fusion_radius*.45);
+ if(b<.025)linear_extrude(relief_height)fusion_profile(fusion_radius);
+ else union(){
+  linear_extrude(relief_height-b+.01)fusion_profile(fusion_radius);
+  // A shallow stepped chamfer, with each slice overlapping the last.
+  // Steps <= .12 mm give a printable contour without tall ledges.
+  n=max(3,ceil(b/.12));
+  for(i=[0:n-1])translate([0,0,relief_height-b+i*b/n])linear_extrude(b/n+(i==n-1?0:.008))fusion_profile(fusion_radius-b*(i+1)/n);
+ }
+}
+module face(){translate([0,0,relief_height])linear_extrude(fusion_face_height)fusion_raw();}
+module fusion_model(){
+ if(export_part=="body")body();
+ else if(export_part=="face")face();
+ else union(){body();translate([0,0,-.015])translate([0,0,relief_height])linear_extrude(fusion_face_height+.015)fusion_raw();}
+}
+module finished(){
+ // Uniform XY scaling: no stretching the font or symbols horizontally.
+ if(total_width>0)resize([total_width,0,0],auto=[false,true,false])children();else children();
+}
+module fusion_scene(){
+ // Resize the complete model first so both color parts share EXACTLY the
+ // same transform; select materials by their true Z interface afterwards.
+ if(total_width>0){
+  if(export_part=="body")finished()body();
+  else if(export_part=="face"){
+   // Width for the face must be inherited from the body, not its own bbox.
+   // A matching scale factor is supplied by the exact compiler probe.
+   scale([fusion_xy_scale,fusion_xy_scale,1])face();
+  }else finished()fusion_model();
+ }else fusion_model();
+}
+fusion_xy_scale=1; // D3_FUSION_SCALE
 module rr(d,r){offset(r=r)offset(delta=-r)square(d,center=true);}
 module star2(n,R,r){polygon([for(i=[0:2*n-1])let(a=90+i*180/n,t=i%2==0?R:r)[t*cos(a),t*sin(a)]]);}
 module named_icon(kind){$fn=40;
@@ -76,3 +153,6 @@ module named_icon(kind){$fn=40;
  else if(kind=="cup"){union(){difference(){translate([6,1])circle(4.5);translate([6,1])circle(2.7);}hull(){translate([-1,3])rr([13,9],2);translate([-1,-6])rr([9,2],1);}}}
  else if(kind=="car"){difference(){union(){translate([0,-2])rr([20,8],2);polygon([[-7,1],[-4,6],[4,6],[7,1]]);for(x=[-6,6])translate([x,-6])circle(2.5);}translate([0,3])rr([7,2.3],.5);}}
 }
+
+// D3_FUSION_SCENE
+fusion_scene();

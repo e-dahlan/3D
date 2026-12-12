@@ -14,6 +14,8 @@ import {calligraphyLayout} from './calligraphy-layout.js';
 import {editValues} from './calligraphy-edit.js';
 import {hangingLoops,hangingLoopCode} from './monogram-hanging.js';
 import {directNameLayout,supportedNameLayout,decorMonogramLayout,caps,removeCollapsedFaces} from './direct-name.js';
+import {fusionRadius} from './fusion-layout.js';
+import {bounds} from './three-mf.js';
 export const fonts=allFontFiles;
 const monogramLayouts=new WeakMap();
 const hangingCache=new WeakMap();
@@ -81,6 +83,25 @@ export function prepareSource(source,values,mode='auto'){
   return result;
 }
 export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFiles={}){
+  const fusionScene='// D3_FUSION_SCENE';
+  if(source.includes(fusionScene)){
+    const num=(k,d)=>Number(source.match(new RegExp('\\b'+k+'\\s*=\\s*([\\d.]+)'))?.[1]??d);
+    const probe=source.slice(0,source.indexOf(fusionScene));
+    const raw=await compile(probe+'\nlinear_extrude(1)fusion_raw();',fontData,log);
+    if(!raw)throw Error('Fusion: empty name outline');
+    const layout=fusionRadius(raw,num('fusion_margin',1),num('fusion_join',.85));
+    const r=layout.radius.toFixed(5);
+    source=source.replace(/fusion_radius\s*=\s*[\d.]+;\s*\/\/ D3_FUSION_RADIUS/,'fusion_radius='+r+';');
+    const width=num('total_width',0);
+    if(width>0){
+      const p=source.slice(0,source.indexOf(fusionScene));
+      const body=await compile(p+'\nlinear_extrude(1)fusion_profile(fusion_radius);',fontData,log);
+      const ratio=width/bounds([{buffer:body}]).size[0];
+      source=source.replace(/fusion_xy_scale\s*=\s*[\d.]+;\s*\/\/ D3_FUSION_SCALE/,'fusion_xy_scale='+ratio.toFixed(9)+';');
+    }
+    source=source.replace(fusionScene,'');
+    log('Fusion contour radius '+r+' mm; measured '+layout.components+' outline components');
+  }
   const puffyScene='// D3_PUFFY_SCENE';
 
   if(source.includes(puffyScene)){
