@@ -55,7 +55,7 @@ test('three styles retain readable native lettering and all keyrings are a singl
  const volumes=[];
  for(const style of ['fusion','playful','graffiti']){
   for(const label of ['KIMO','كيمو']){
-   const p={label,fusion_style:style,fusion_use:'keychain',crazy_icon:'none',total_width:55};
+   const p={label,fusion_style:style,fusion_use:'keychain',crazy_icon:'none',total_width:55};console.log('FUSION KEYCHAIN CASE',style,label);
    const b=await render(p,'body'),all=await render(p),face=await render(p,'face');
    closed(b,style+' '+label+' body');closed(all,style+' '+label+' full');closed(face,style+' '+label+' face');
    assert.equal(splitIndependentMesh(mesh(b)).length,1,style+' ring connected');

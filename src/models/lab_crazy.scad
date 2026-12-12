@@ -84,12 +84,12 @@ function latin_only()=len(fusion_runs)==1&&!fusion_runs[0][2]&&fusion_runs[0][1]
 function prefix_text(txt,i,j=0)=j>=i?"":str(txt[j],prefix_text(txt,i,j+1));
 function prefix_advance(txt,i)=i<=0?0:abs(textmetrics(prefix_text(txt,i),size=font_size,font=font_name,spacing=fusion_tracking).advance.x);
 module playful_word(){
- if(latin_only())let(txt=fusion_runs[0][0],n=len(txt))
+ if(latin_only()){let(txt=fusion_runs[0][0],n=len(txt))
   translate([-(left+right)/2,-(bottom+top)/2])
   for(i=[0:n-1])if(txt[i]!=" ")
    translate([prefix_advance(txt,i),font_size*.04*sin(i*110)])
    text(txt[i],size=font_size,font=font_name,spacing=fusion_tracking,halign="left",valign="baseline");
- else native_word_face();
+ }else native_word_face();
 }
 module word_face(){
  r=min(.30,font_size*.018);
