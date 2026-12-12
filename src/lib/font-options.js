@@ -11,6 +11,8 @@ export const extraFonts=[
  {family:'Baloo Bhaijaan 2',file:'BalooBhaijaan2',arabic:true},
  {family:'Lobster',file:'Lobster-Regular',arabic:false},
  {family:'Montserrat',file:'Montserrat',arabic:false},
+ {family:'Fredoka',file:'Fredoka',arabic:false},
+ {family:'Sedgwick Ave Display',file:'SedgwickAveDisplay-Regular',arabic:false},
  {family:'Poppins',file:'Poppins-Bold',arabic:false},
  {family:'Oswald',file:'Oswald',arabic:false},
  {family:'Playfair Display',file:'PlayfairDisplay',arabic:false},

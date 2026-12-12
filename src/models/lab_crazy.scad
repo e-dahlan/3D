@@ -9,10 +9,12 @@ fusion_style="fusion"; // [fusion:Fusion (مدمج),playful:Playful (مرح),gra
 fusion_use="keychain"; // [keychain:Keychain (ميدالية مفتاح),plaque:Name sculpture (مجسم اسم)]
 // Loop placement | مكان الحلقة
 fusion_loop_side="left"; // [left:Left (يسار),right:Right (يمين),top:Top (أعلى)]
+// Font selection | اختيار الخط
+fusion_font_mode="style"; // [style:Style font (خط التصميم),custom:Custom font (خط مخصص)]
 // Latin font | الخط الإنجليزي
-font_name="Montserrat:style=Bold"; // ["Montserrat:style=Bold","Liberation Sans:style=Bold","Bangers","Cairo:style=Bold"]
+font_name="Montserrat:style=Bold"; // ["Montserrat:style=Bold","Fredoka:style=Bold","Sedgwick Ave Display","Liberation Sans:style=Bold","Bangers","Cairo:style=Bold"]
 // Arabic font | الخط العربي
-arabic_font="Cairo:style=Bold"; // ["Cairo:style=Bold","Noto Kufi Arabic:style=Bold","Amiri:style=Bold"]
+arabic_font="Cairo:style=Bold"; // ["Cairo:style=Bold","Baloo Bhaijaan 2:style=Bold","Lalezar","Noto Kufi Arabic:style=Bold","Amiri:style=Bold"]
 // Optional integrated ornament | الزخرفة المدمجة
 crazy_icon="none"; // [none:None (بدون),robot:Robot (روبوت),rocket:Rocket (صاروخ),heart:Heart (قلب),star:Star (نجمة),moon:Crescent (هلال),sun:Sun (شمس),flower:Flower (زهرة),crown:Crown (تاج),cat:Cat (قطة),cloud:Cloud (سحابة),bolt:Lightning (برق),diamond:Diamond (ألماسة),butterfly:Butterfly (فراشة),paw:Paw (مخلب),gear:Gear (ترس),music:Music note (نوتة موسيقية),gamepad:Game controller (يد تحكم),smile:Smile (وجه مبتسم),leaf:Leaf (ورقة شجر),ghost:Ghost (شبح),planet:Planet (كوكب),key:Key (مفتاح),book:Book (كتاب),gift:Gift (هدية),clock:Clock (ساعة),thumbs:Thumbs up (إعجاب),anchor:Anchor (مرساة),airplane:Airplane (طائرة),snowflake:Snowflake (ندفة ثلج),camera:Camera (كاميرا),mountain:Mountain (جبل),fish:Fish (سمكة),house:House (منزل),shield:Shield (درع),cup:Cup (كوب),car:Car (سيارة)]
 // Ornament side | جهة الزخرفة
@@ -87,14 +89,14 @@ module playful_word(){
  if(latin_only()){let(txt=fusion_runs[0][0],n=len(txt))
   translate([-(left+right)/2,-(bottom+top)/2])
   for(i=[0:n-1])if(txt[i]!=" ")
-   translate([prefix_advance(txt,i),font_size*.04*sin(i*110)])
-   text(txt[i],size=font_size,font=font_name,spacing=fusion_tracking,halign="left",valign="baseline");
+   translate([prefix_advance(txt,i),font_size*.085*sin(i*110)])
+   scale([1,1+.075*cos(i*120)])text(txt[i],size=font_size,font=font_name,spacing=fusion_tracking,halign="left",valign="baseline");
  }else native_word_face();
 }
 module word_face(){
- r=min(.30,font_size*.018);
+ r=min(.22,font_size*.011);
  if(fusion_style=="playful")offset(r=r)offset(delta=-r)playful_word();
- else if(fusion_style=="graffiti")multmatrix([[1,.23,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]])native_word_face();
+ else if(fusion_style=="graffiti")multmatrix([[1,.15,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]])native_word_face();
  else native_word_face();
 }
 module icon_shape(){rotate(fusion_icon_tilt)scale(word_h/20*fusion_icon_scale)named_icon(crazy_icon);}
@@ -104,10 +106,15 @@ module fused_icon(){
  if(crazy_icon!="none")translate([(fusion_icon_side=="left"?-1:1)*(word_w/2+word_h*fusion_icon_scale*.48+fusion_icon_gap),fusion_icon_y])icon_shape();
 }
 module fusion_raw(){offset(delta=outline_offset)union(){word_face();fused_icon();}}
-module fusion_profile(r){if(fusion_style=="graffiti")offset(delta=r,chamfer=true)fusion_raw();else offset(r=r)fusion_raw();}
+module fusion_profile(r){
+ if(fusion_style=="graffiti")union(){
+  offset(delta=r,chamfer=true)fusion_raw();
+  translate([r*.52,-r*.48])offset(delta=r,chamfer=true)fusion_raw();
+ }else offset(r=r)fusion_raw();
+}
 // The whole rear contour is the same material. No added connector rods,
 // letter rotations or stochastic transforms. Face counters stay intact.
-function edge_bevel()=min(fusion_style=="playful"?max(fusion_bevel,.9):fusion_bevel,relief_height*.3,fusion_radius*.45);
+function edge_bevel()=min(fusion_style=="playful"?max(fusion_bevel,1.2):fusion_style=="graffiti"?min(fusion_bevel,.35):fusion_bevel,relief_height*.3,fusion_radius*.45);
 module body(){
  b=edge_bevel();
  if(b<.025)linear_extrude(relief_height)fusion_profile(fusion_radius);

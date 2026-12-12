@@ -7,6 +7,7 @@ import {caps} from '../src/lib/direct-name.js';
 import {stylesFor} from '../src/models/visual-styles.js';
 import {labModels} from '../src/models/lab-meta.js';
 import {cleanParams} from '../src/lib/design-settings.js';
+import {fusionFonts,fusionEffectiveParams,chooseFusionStyle} from '../src/lib/fusion-style.js';
 const source=fs.readFileSync('src/models/lab_crazy.scad','utf8'),base={...defaults(source),fusion_use:'plaque'},fontData=Object.fromEntries(fonts.map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')]));
 const render=(p={},part='all',s=source)=>compile(prepareSource(s,{...base,...p,export_part:part}),fontData,()=>{},true);
 const mesh=buffer=>({buffer});
@@ -82,4 +83,25 @@ test('physical keyring extension, single solid and through bore on all three pos
   const hit=await compile('intersection(){import("/a.stl");import("/b.stl");}',{},()=>{},true,{'a.stl':b,'b.stl':await render(p,'face')});
   assert.ok(!hit||analyzeMesh(hit).volume<.02,'face and body disjoint');
  }
+});
+
+test('style selection installs its own fonts and preserves saved names, colors, keyring and size',()=>{
+ const original={...base,label:'Ahmed',font_name:'Montserrat:style=Bold',base_color:'#112233',total_width:55,fusion_loop_side:'top'};
+ for(const style of ['fusion','playful','graffiti']){
+  const p=chooseFusionStyle(original,style);
+  assert.equal(p.label,original.label);assert.equal(p.base_color,original.base_color);assert.equal(p.total_width,55);assert.equal(p.fusion_loop_side,'top');
+  assert.equal(p.font_name,fusionFonts[style].font_name);assert.equal(p.arabic_font,fusionFonts[style].arabic_font);
+  const prepared=prepareSource(source,{...original,fusion_style:style});
+  assert.ok(prepared.includes('font_name='+JSON.stringify(fusionFonts[style].font_name)));
+  assert.ok(prepared.includes('arabic_font='+JSON.stringify(fusionFonts[style].arabic_font)));
+ }
+ assert.equal(fusionEffectiveParams({...original,fusion_style:'graffiti',fusion_font_mode:'custom'}).font_name,original.font_name);
+});
+test('face meshes use actual distinct fonts even without manual font overrides',async()=>{
+ const faces=[];
+ for(const style of ['fusion','playful','graffiti']){
+  const face=await render({label:'KIMO',fusion_style:style},'face');closed(face,style+' font');
+  faces.push(analyzeMesh(face).volume);
+ }
+ assert.ok(Math.min(...faces.map((v,i)=>Math.min(...faces.filter((_,j)=>i!==j).map(w=>Math.abs(w-v)))))>1);
 });

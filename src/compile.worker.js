@@ -1,6 +1,7 @@
 import {compile,prepareSource} from './lib/compiler.js';
 import {fontFilesForParams} from './lib/font-options.js';
 import {fontPreview} from './lib/font-preview.js';
+import {fusionEffectiveParams} from './lib/fusion-style.js';
 import {puffyFontFiles} from './lib/puffy-preset.js';
 import {assemblySource,fitPrintRotation} from './lib/assembly-fit.js';
 import {allPartOf,isAlternateAssembly} from './lib/parser.js';
@@ -13,7 +14,7 @@ const loadFonts=(base,params,model)=>Promise.all((model==='puffy_names'?puffyFon
 self.onmessage=async({data})=>{
   const {source,params,parts,base,mode,variants,model,fit}=data;
   try{
-    const fontData=await loadFonts(base,params,model);
+    const fontData=await loadFonts(base,model==='lab_crazy'?fusionEffectiveParams(params):params,model);
     const out=[];
     for(const [copyIndex,settings] of (variants?.length?variants:[params]).entries())for(const part of parts){
       self.postMessage({type:'progress',part});
