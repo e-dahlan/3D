@@ -53,6 +53,9 @@ tilt_angle=90; // [55:1:90]
 illusion_quality=48; // [24:8:96]
 illusion_connect=true;
 illusion_support_width=.85; // [.6:.05:1.5]
+// Symbol anchoring, including inline and automatic filler symbols.
+illusion_root_depth=1; // [.4:.1:1.5]
+illusion_root_flare=.4; // [.2:.05:.7]
 /* [Colors] */
 base_color="#324759";
 sculpture_color="#E9A957";
@@ -143,10 +146,45 @@ module rail2(){
  r=illusion_base_style=="square"?0:illusion_base_style=="capsule"?min(rail_width,rail_depth)/2-.05:min(2,max(.35,frame_width));
  translate([0,max_h*shear/2])if(r<=0)square([rail_width,rail_depth],center=true);else offset(r=r)square([max(.1,rail_width-2*r),max(.1,rail_depth-2*r)],center=true);
 }
-module plate(){r=min(illusion_edge_radius,thickness*.35);if(r<.02)linear_extrude(thickness)rail2();else union(){translate([0,0,r-.01])linear_extrude(thickness-r+.01)rail2();for(i=[0:7])let(dz=r/8,inset=r-sqrt(max(0,r*r-pow(r-(i+.5)*dz,2))))translate([0,0,i*dz])linear_extrude(dz+.012)offset(delta=-inset)rail2();}}
-module letters(){translate([0,0,thickness+.44])multmatrix([[1,0,0,0],[0,1,shear,0],[0,0,1,0],[0,0,0,1]]){
- for(i=[0:n-1])translate([center(i),0,0])intersection(){projected_solid(i,0);projected_solid(i,1);}
-}}
+module plate_blank(){r=min(illusion_edge_radius,thickness*.35);if(r<.02)linear_extrude(thickness)rail2();else union(){translate([0,0,r-.01])linear_extrude(thickness-r+.01)rail2();for(i=[0:7])let(dz=r/8,inset=r-sqrt(max(0,r*r-pow(r-(i+.5)*dz,2))))translate([0,0,i*dz])linear_extrude(dz+.012)offset(delta=-inset)rail2();}}
+module letter_cell(i){translate([0,0,thickness+.44])multmatrix([[1,0,0,0],[0,1,shear,0],[0,0,1,0],[0,0,0,1]])translate([center(i),0,0])intersection(){projected_solid(i,0);projected_solid(i,1);}}
+module letters(){for(i=[0:n-1])letter_cell(i);}
+// A root is sampled from the actual lower intersection of BOTH profiles.
+// Thus it tracks the symbol opposite a letter as well as identical symbols
+// on both sides, including manual rotation, scale, mirroring and lean.
+function symbol_cell(i)=has_symbol(illusion_pairs[i][0])||has_symbol(illusion_pairs[i][1]);
+root_depth=min(illusion_root_depth,max(.25,thickness-.4));
+function root_rise(i)=min(1.6,max(.65,cell_h(i)*.17));
+function root_flare(i)=min(illusion_root_flare,max(.18,cell_h(i)*.08));
+module root_seed(i){
+ projection(cut=false)intersection(){
+  letter_cell(i);
+  translate([center(i)-pitch(i)/2,-1000,thickness+.44])cube([pitch(i),2000,root_rise(i)]);
+ }
+}
+// Clip the reinforcing web within its cell and the actual rail. The cap
+// gently narrows into the real glyph; the buried portion remains broad.
+module root_outline(i,extra){
+ intersection(){
+  offset(r=extra)root_seed(i);
+  offset(delta=-.12)rail2();
+  translate([center(i)-pitch(i)/2+.025,-1000])square([max(.05,pitch(i)-.05),2000]);
+ }
+}
+module symbol_root(i){
+ rise=root_rise(i);flare=root_flare(i);
+ z0=thickness-root_depth;
+ z1=thickness+.44+rise*.40;
+ // Wide keyed foot below the top surface, with a tapered shoulder.
+ translate([0,0,z0])linear_extrude(z1-z0+.015)root_outline(i,flare);
+ for(k=[0:5])let(dz=rise*.60/6)
+  translate([0,0,z1+k*dz-.005])linear_extrude(dz+.012)root_outline(i,flare*(1-(k+1)/6)+.035);
+}
+module symbol_roots(){for(i=[0:n-1])if(symbol_cell(i))symbol_root(i);}
+// Complementary solid ownership: no overlapping volumes in AMS/3MF.
+// The recess never removes the lower .4 mm of the plate.
+module plate(){difference(){plate_blank();symbol_roots();}}
+
 module art_floor(){translate([0,0,thickness])linear_extrude(.48)offset(delta=-min(.6,frame_width*.3))rail2();}
 module assembly(){union(){art_floor();letters();
  // LAB_ILLUSION_SOLID_LINKS
@@ -154,8 +192,8 @@ module assembly(){union(){art_floor();letters();
 }}
 // Decorative cells may use another filament. A cell's two faces cannot
 // have independent material because they are the same physical volume.
-module decor_region(){for(i=[0:n-1])if(slot(i)>0)translate([center(i)-pitch(i)/2,-10000,thickness])cube([pitch(i),20000,10000]);}
-module art(){difference(){assembly();translate([-10000,-10000,-10000+thickness])cube([20000,20000,10000]);}}
+module decor_region(){for(i=[0:n-1])if(slot(i)>0)translate([center(i)-pitch(i)/2,-10000,thickness-root_depth-.01])cube([pitch(i),20000,10000]);}
+module art(){union(){difference(){assembly();translate([-10000,-10000,-10000+thickness])cube([20000,20000,10000]);}symbol_roots();}}
 // Flat projection editor: authentic paired silhouettes, tagged by height
 // only for the view-only worker. Both names remain constrained to one rail.
 module illusion_edit_profiles(){
@@ -166,4 +204,4 @@ module illusion_edit_profiles(){
 if(export_part=="base")plate();
 else if(export_part=="sculpture")difference(){art();if(illusion_separate_symbols)decor_region();}
 else if(export_part=="symbols"){if(illusion_separate_symbols)intersection(){art();decor_region();}}
-else union(){plate();assembly();}
+else union(){plate_blank();art();}

@@ -53,3 +53,26 @@ test('exact edit profiles preserve separate decorative IDs, and dragging updates
  assert.ok(m.some(x=>x.part==='illusion_name_profiles'));const d=m.find(x=>x.part==='illusion_decor_1');assert.ok(d);closed(d.buffer,'edit decoration');
  assert.deepEqual(illusionGesture(p,'illusion_decor_1',{dx:-3,ratio:1.2,delta:30}),{illusion_decor_1_gap:3,illusion_decor_1_scale:1.2,illusion_decor_1_tilt:30});
 });
+
+// Validate the hidden anchor in manufacturing parts, not just the preview.
+test('symbol roots penetrate the base for inline, auto-filled and decorative symbols',async()=>{
+ const cases=[
+  {label:'♥',second_text:'M',illusion_balance:'manual'},
+  {label:'A',second_text:'AB',illusion_balance:'auto',illusion_balance_symbol:'heart'},
+  {label:'A',second_text:'B',illusion_decor_1_type:'heart',illusion_decor_1_side:'right',illusion_separate_symbols:true},
+  {label:'★',second_text:'A',thickness:.8,tilt_angle:70},
+ ];
+ for(const [i,changes] of cases.entries()){
+  const p={...base,...changes},part=p.illusion_separate_symbols?'symbols':'sculpture';
+  const art=await render(p,part),plate=await render(p,'base'),full=await render(p);
+  closed(art,'reinforced '+i);closed(plate,'socket '+i);closed(full,'full '+i);
+  const b=bounds([{buffer:art}]),bottom=p.thickness-Math.min(p.illusion_root_depth,Math.max(.25,p.thickness-.4));
+  assert.ok(Math.abs(b.min[2]-bottom)<.025,'real root depth '+i+' '+b.min[2]+' expected '+bottom);
+  assert.ok(b.min[2]>=.39,'base underside remains intact');
+  const blank=await render(p,'base',source.replace('module plate(){difference(){plate_blank();symbol_roots();}}','module plate(){plate_blank();}'));
+  assert.ok(analyzeMesh(blank).volume-analyzeMesh(plate).volume>.05,'socket has physical volume '+i);
+  const hit=await compile('intersection(){import("/a.stl");import("/b.stl");}',{},()=>{},true,{'a.stl':art,'b.stl':plate});
+  assert.ok(!hit||analyzeMesh(hit).volume<.02,'base and root must not overlap '+i);
+  console.log('ILLUSION ROOT PASS',i,b.min[2],analyzeMesh(blank).volume-analyzeMesh(plate).volume);
+ }
+});
