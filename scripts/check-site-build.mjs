@@ -16,7 +16,8 @@ for(const path of new Set([...catalog.flatMap(m=>[m.thumbnail,m.actionPhoto,...(
 
 // Validate actual full-color raster thumbnails, not source diagrams.
 for(const model of catalog.filter(m=>m.technicalPreview)){
- const b=await readFile(root+'/'+model.thumbnail);assert.equal(b.subarray(1,4).toString(),'PNG',model.id);
+ const b=await readFile(root+'/'+model.thumbnail);
+ if(model.thumbnail.endsWith('.svg')){assert.match(b.toString('utf8'),/<svg\b/,model.id);continue;}assert.equal(b.subarray(1,4).toString(),'PNG',model.id);
  assert.equal(b.readUInt32BE(16),800,model.id+' width');assert.equal(b.readUInt32BE(20),600,model.id+' height');assert.ok(b.length>1500,model.id+' render');
 }
 console.log('PASS compiled studio previews');

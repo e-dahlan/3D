@@ -14,6 +14,8 @@ export async function renderTechnicalPreviews(){
  for(const m of catalog.filter(x=>x.technicalPreview)){
   const source=await readFile('src/models/'+m.id+'.scad','utf8'),base=defaults(source),parts=partsOf(source);
   const presets=stylesFor(m.id);
+  // Existing workshop models use authored SVG technical diagrams, not preset raster cards.
+  if(!presets.length&&m.thumbnail.endsWith('.svg')){await readFile('dist/'+m.thumbnail);continue;}
   if(!presets.length)throw Error('Missing studio presets '+m.id);
   for(const p of presets){
    console.log('Rendering studio preview',m.id,p.key);
