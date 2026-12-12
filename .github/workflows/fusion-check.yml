@@ -1,0 +1,41 @@
+name: Creative Names Fusion checks
+on:
+  push:
+    branches: [main, fix/creative-names-fusion]
+    paths:
+      - 'src/models/lab_crazy.scad'
+      - 'src/lib/fusion-layout.js'
+      - 'src/lib/compiler.js'
+      - 'src/lib/lab-data.js'
+      - 'src/App.jsx'
+      - 'src/models/lab-meta.js'
+      - 'src/models/visual-styles.js'
+      - 'tests/fusion-names.test.js'
+      - '.github/workflows/fusion-check.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/models/lab_crazy.scad'
+      - 'src/lib/fusion-layout.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fusion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/fusion-names.test.js
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fusion-real-model-previews
+          path: dist/previews/thumbnails/lab_crazy*.png
+          if-no-files-found: ignore

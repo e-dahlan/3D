@@ -22,6 +22,7 @@ const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),c
 function rgb(c){return /^#[0-9a-f]{6}$/i.test(c||'')?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):[130,150,165]}
 export function studioPartColor(id,p,part,i){
  if(id==='lab_sweep')return sweepPartColors(p)[part];
+ if(id==='lab_crazy')return part==='face'?p.face_color:p.base_color;
  const fallback={English_Initial:'#168F90',Arabic_Name:'#F7EEE4',Base_Tag:'#26364A',Raised_Text:'#F5C878'};
  return p[part+'_color']||({part_1:p.base_color,part_2:p.rim_color||p.text_color,part_3:p.part_3_color,unified:p.base_color||p.body_color||p.text_color,body:p.base_color,decor:p.text_color,art:p.text_color})[part]||fallback[part]||p[i===0?'base_color':'text_color']||['#536E75','#D9AD67','#F4E9D4','#557E70'][i%4];
 }
@@ -93,7 +94,7 @@ export async function renderRefreshedPreviews(){
   const source=await readFile('src/models/'+(special[id]||id)+'.scad','utf8'),base=defaults(source),styles=visualStyles[id]||[],jobs=new Map();
   const add=(path,params,angle=0,action=false)=>{if(isRefreshed(path))jobs.set(path,{params,angle,action});};
   const hero={...styles[0]?.params};
-  for(const [i,path] of (m.photos||[]).entries())add(path,hero,i%4);
+  for(const [i,path] of (m.photos||[]).entries())add(path,id==='lab_crazy'&&i===2?{...hero,label:'كيمو',crazy_icon:'heart'}:hero,i%4);
   add(m.thumbnail,hero);
   add(m.actionPhoto,hero,3,true);
   for(const p of styles){add(p.photo,p.params);add(actionPhotoForPreset(id,p),p.params,3,true);}

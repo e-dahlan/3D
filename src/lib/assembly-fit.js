@@ -16,7 +16,7 @@ export const existingFitModels = new Set(['electronics','silica','modular_drawer
 // The dual-view sculpture and hanging name tiles retain their flat bonding interfaces.
 // On name_garland the raised lettering is printed aligned in AMS mode;
 // when printed separately, the face lettering is bonded to the tiles.
-export const flatBondingModels = new Set(['lab_illusion','name_garland','puffy_names']);
+export const flatBondingModels = new Set(['lab_illusion','name_garland','puffy_names','lab_crazy']);
 export const fitClearance = n => Number.isFinite(+n) ? Math.min(.4,Math.max(.05,+n)) : .15;
 const replace=(source,needle,value)=>{
  if(!source.includes(needle))throw Error('Assembly fit: source geometry marker missing: '+needle.slice(0,60));

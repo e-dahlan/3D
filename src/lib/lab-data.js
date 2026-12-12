@@ -129,6 +129,7 @@ export function derivedLabData(source,p){
   const layout=illusionLayout(p),a=layout.pairs;
   strings=a.flat();code='illusion_pairs='+JSON.stringify(a)+'; illusion_meta='+JSON.stringify(layout.cells.map(x=>[x.slot,x.scale,x.tilt,x.mirror,x.gap]))+';';
  }
+ else if(source.includes('fusion_runs=[')){const value=clean(p.label)||'KIMO',runs=bidiRuns(value).map(([text,dir])=>[text,dir,/[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff]/u.test(text)]);strings=runs.map(r=>r[0]);code='fusion_runs='+JSON.stringify(runs)+';';}
  else if(source.includes('crazy_blocks=[')){const b=crazyBlocks(p);strings=b.map(x=>x[0]);code='crazy_blocks='+JSON.stringify(b)+';';}
  else if(source.includes('nodes=[')){const nodes=familyNodes(p.family_members);strings=nodes.map(n=>n[0]);code='nodes='+JSON.stringify(nodes)+';';}
  else if(source.includes('messages=[')){const messages=petalMessages(p.petal_messages);strings=messages;code='messages='+JSON.stringify(messages)+';';}
