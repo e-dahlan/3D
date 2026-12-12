@@ -14,7 +14,7 @@ import {calligraphyLayout} from './calligraphy-layout.js';
 import {editValues} from './calligraphy-edit.js';
 import {hangingLoops,hangingLoopCode} from './monogram-hanging.js';
 import {directNameLayout,supportedNameLayout,decorMonogramLayout,caps,removeCollapsedFaces} from './direct-name.js';
-import {fusionRadius} from './fusion-layout.js';
+import {fusionRadius,fusionLoopPlacement} from './fusion-layout.js';
 import {bounds} from './three-mf.js';
 export const fonts=allFontFiles;
 const monogramLayouts=new WeakMap();
@@ -98,6 +98,13 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
       const body=await compile(p+'\nlinear_extrude(1)fusion_profile(fusion_radius);',fontData,log);
       const ratio=width/bounds([{buffer:body}]).size[0];
       source=source.replace(/fusion_xy_scale\s*=\s*[\d.]+;\s*\/\/ D3_FUSION_SCALE/,'fusion_xy_scale='+ratio.toFixed(9)+';');
+    }
+    if(/\bfusion_use\s*=\s*"keychain"/.test(source)){
+      const p=source.slice(0,source.indexOf(fusionScene));
+      const contour=await compile(p+'\nlinear_extrude(1)scale([fusion_xy_scale,fusion_xy_scale])fusion_profile(fusion_radius-edge_bevel());',fontData,log);
+      const side=source.match(/\bfusion_loop_side\s*=\s*"([^"]+)"/)?.[1]||'left';
+      const loop=fusionLoopPlacement(contour,side,num('fusion_loop_hole',4.5),num('fusion_loop_wall',2));
+      source=source.replace(/fusion_loop_anchor\s*=\s*\[[^\]]+\];\s*\/\/ D3_FUSION_ANCHOR/,'fusion_loop_anchor='+JSON.stringify(loop.anchor)+';').replace(/fusion_loop_center\s*=\s*\[[^\]]+\];\s*\/\/ D3_FUSION_CENTER/,'fusion_loop_center='+JSON.stringify(loop.center)+';');
     }
     source=source.replace(fusionScene,'');
     log('Fusion contour radius '+r+' mm; measured '+layout.components+' outline components');

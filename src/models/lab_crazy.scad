@@ -3,6 +3,12 @@
 /* [Text] */
 // Name | الاسم
 label="KIMO";
+// Design | التصميم
+fusion_style="fusion"; // [fusion:Fusion (مدمج),playful:Playful (مرح),graffiti:Graffiti (جرافيتي)]
+// Use | الاستخدام
+fusion_use="keychain"; // [keychain:Keychain (ميدالية مفتاح),plaque:Name sculpture (مجسم اسم)]
+// Loop placement | مكان الحلقة
+fusion_loop_side="left"; // [left:Left (يسار),right:Right (يمين),top:Top (أعلى)]
 // Latin font | الخط الإنجليزي
 font_name="Montserrat:style=Bold"; // ["Montserrat:style=Bold","Liberation Sans:style=Bold","Bangers","Cairo:style=Bold"]
 // Arabic font | الخط العربي
@@ -22,7 +28,7 @@ fusion_icon_gap=1; // [0:.25:5]
 /* [Dimensions] */
 // Letter size (mm) | حجم الحروف (مم)
 font_size=20; // [5:1:60]
-// Final width (0 = natural) | العرض النهائي (0 = تلقائي)
+// Name width excluding loop (0 = natural) | عرض الاسم دون الحلقة (0 = تلقائي)
 total_width=0; // [0:1:250]
 // Body thickness (mm) | سماكة الجسم (مم)
 relief_height=6; // [2:.5:18]
@@ -30,6 +36,10 @@ relief_height=6; // [2:.5:18]
 fusion_face_height=1.6; // [.6:.2:4]
 // Letter spacing | تباعد الحروف
 fusion_tracking=1; // [.9:.025:1.2]
+// Keyring hole diameter (mm) | قطر فتحة الحلقة (مم)
+fusion_loop_hole=4.5; // [3:.5:8]
+// Ring wall thickness (mm) | سماكة جدار الحلقة (مم)
+fusion_loop_wall=2; // [1.8:.1:4]
 /* [Advanced] */
 // Contour margin (mm) | هامش المحيط (مم)
 fusion_margin=1; // [.6:.1:3]
@@ -64,10 +74,28 @@ bottom=min([for(i=[0:len(fusion_runs)-1])metric(i).position.y]);
 top=max([for(i=[0:len(fusion_runs)-1])metric(i).position.y+metric(i).size.y]);
 word_w=max(.1,right-left);
 word_h=max(.1,top-bottom);
-module word_face(){
+module native_word_face(){
  translate([-(left+right)/2,-(bottom+top)/2])
  for(i=[0:len(fusion_runs)-1])translate([before(i),0])
  text(fusion_runs[i][0],size=font_size,font=run_font(i),direction=fusion_runs[i][1],spacing=tracking(i),halign="left",valign="baseline");
+}
+// Gentle deterministic bounce for Latin only; preserve joined Arabic.
+function latin_only()=len(fusion_runs)==1&&!fusion_runs[0][2]&&fusion_runs[0][1]=="ltr";
+function prefix_text(txt,i,j=0)=j>=i?"":str(txt[j],prefix_text(txt,i,j+1));
+function prefix_advance(txt,i)=i<=0?0:abs(textmetrics(prefix_text(txt,i),size=font_size,font=font_name,spacing=fusion_tracking).advance.x);
+module playful_word(){
+ if(latin_only())let(txt=fusion_runs[0][0],n=len(txt))
+  translate([-(left+right)/2,-(bottom+top)/2])
+  for(i=[0:n-1])if(txt[i]!=" ")
+   translate([prefix_advance(txt,i),font_size*.04*sin(i*110)])
+   text(txt[i],size=font_size,font=font_name,spacing=fusion_tracking,halign="left",valign="baseline");
+ else native_word_face();
+}
+module word_face(){
+ r=min(.30,font_size*.018);
+ if(fusion_style=="playful")offset(r=r)offset(delta=-r)playful_word();
+ else if(fusion_style=="graffiti")multmatrix([[1,.23,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]])native_word_face();
+ else native_word_face();
 }
 module icon_shape(){rotate(fusion_icon_tilt)scale(word_h/20*fusion_icon_scale)named_icon(crazy_icon);}
 module fused_icon(){
@@ -76,18 +104,19 @@ module fused_icon(){
  if(crazy_icon!="none")translate([(fusion_icon_side=="left"?-1:1)*(word_w/2+word_h*fusion_icon_scale*.48+fusion_icon_gap),fusion_icon_y])icon_shape();
 }
 module fusion_raw(){offset(delta=outline_offset)union(){word_face();fused_icon();}}
-module fusion_profile(r){offset(r=r)fusion_raw();}
+module fusion_profile(r){if(fusion_style=="graffiti")offset(delta=r,chamfer=true)fusion_raw();else offset(r=r)fusion_raw();}
 // The whole rear contour is the same material. No added connector rods,
 // letter rotations or stochastic transforms. Face counters stay intact.
+function edge_bevel()=min(fusion_style=="playful"?max(fusion_bevel,.9):fusion_bevel,relief_height*.3,fusion_radius*.45);
 module body(){
- b=min(fusion_bevel,relief_height*.3,fusion_radius*.45);
+ b=edge_bevel();
  if(b<.025)linear_extrude(relief_height)fusion_profile(fusion_radius);
  else union(){
   linear_extrude(relief_height-b+.01)fusion_profile(fusion_radius);
   // A shallow stepped chamfer, with each slice overlapping the last.
   // Steps <= .12 mm give a printable contour without tall ledges.
   n=max(3,ceil(b/.12));
-  for(i=[0:n-1])translate([0,0,relief_height-b+i*b/n])linear_extrude(b/n+(i==n-1?0:.008))fusion_profile(fusion_radius-b*(i+1)/n);
+  for(i=[0:n-1])translate([0,0,relief_height-b+i*b/n])linear_extrude(b/n+(i==n-1?0:.008))fusion_profile(fusion_radius-b*(fusion_style=="playful"?(1-sqrt(max(0,1-pow((i+1)/n,2)))):(i+1)/n));
  }
 }
 module face(){translate([0,0,relief_height])linear_extrude(fusion_face_height)fusion_raw();}
@@ -96,7 +125,26 @@ module fusion_model(){
  else if(export_part=="face")face();
  else union(){body();translate([0,0,-.015])translate([0,0,relief_height])linear_extrude(fusion_face_height+.015)fusion_raw();}
 }
-module fusion_scene(){scale([fusion_xy_scale,fusion_xy_scale,1])fusion_model();}
+// Compiler places the keyring against the actual scaled contour.
+fusion_loop_anchor=[0,0]; // D3_FUSION_ANCHOR
+fusion_loop_center=[0,0]; // D3_FUSION_CENTER
+module loop_bore(){
+ translate([fusion_loop_center.x,fusion_loop_center.y,-.1])cylinder(d=fusion_loop_hole,h=relief_height+fusion_face_height+.2,$fn=64);
+}
+module loop_solid(){
+ outer=fusion_loop_hole/2+fusion_loop_wall;
+ linear_extrude(relief_height)hull(){
+  translate(fusion_loop_anchor)circle(r=max(fusion_loop_wall,1.9),$fn=48);
+  translate(fusion_loop_center)circle(r=outer,$fn=64);
+ }
+}
+module fusion_scene(){
+ if(fusion_use=="keychain"&&export_part!="face")difference(){
+  union(){scale([fusion_xy_scale,fusion_xy_scale,1])fusion_model();loop_solid();}
+  loop_bore();
+ }
+ else scale([fusion_xy_scale,fusion_xy_scale,1])fusion_model();
+}
 fusion_xy_scale=1; // D3_FUSION_SCALE
 module rr(d,r){offset(r=r)offset(delta=-r)square(d,center=true);}
 module star2(n,R,r){polygon([for(i=[0:2*n-1])let(a=90+i*180/n,t=i%2==0?R:r)[t*cos(a),t*sin(a)]]);}

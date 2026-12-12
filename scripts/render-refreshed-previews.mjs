@@ -94,7 +94,7 @@ export async function renderRefreshedPreviews(){
   const source=await readFile('src/models/'+(special[id]||id)+'.scad','utf8'),base=defaults(source),styles=visualStyles[id]||[],jobs=new Map();
   const add=(path,params,angle=0,action=false)=>{if(isRefreshed(path))jobs.set(path,{params,angle,action});};
   const hero={...styles[0]?.params};
-  for(const [i,path] of (m.photos||[]).entries())add(path,id==='lab_crazy'&&i===2?{...hero,label:'كيمو',crazy_icon:'heart'}:hero,i%4);
+  for(const [i,path] of (m.photos||[]).entries())add(path,id==='lab_crazy'&&i===2?{...hero,fusion_style:'graffiti',label:'كيمو',crazy_icon:'heart'}:id==='lab_crazy'&&i===1?{...hero,fusion_style:'playful'}:hero,i%4);
   add(m.thumbnail,hero);
   add(m.actionPhoto,hero,3,true);
   for(const p of styles){add(p.photo,p.params);add(actionPhotoForPreset(id,p),p.params,3,true);}
