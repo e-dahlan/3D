@@ -1,4 +1,5 @@
 // D3_NATIVE_MODEL — circular-arc relief, generated from a radial text profile.
+// D3_CLEAN_COLLAPSED_FACES
 /* [Text] */
 label="STUDIO";
 caption="CREATE";
@@ -311,7 +312,7 @@ cap_wall=max(.10,min(.26,min([for(l=lines)l[1]])*.022));
 module cap_tongue_profile(){
  offset(delta=-(joint_clearance+cap_wall))
  intersection(){
-  cap_section(joint_eps);
+  cap_section(joint_eps*2);
   cap_section(-cap_joint_depth/2);
   cap_section(-cap_joint_depth-cap_axial_gap);
  }
@@ -323,7 +324,7 @@ module cap_socket(){
 }
 module cap_tongue(){
  cap_joint_frame()translate([0,0,-cap_joint_depth])
-  linear_extrude(cap_joint_depth+joint_eps*2)cap_tongue_profile();
+  linear_extrude(cap_joint_depth+joint_eps*3)cap_tongue_profile();
 }
 module fitted_support_base(){difference(){support_base();root_socket();}}
 module fitted_letter_bodies(){

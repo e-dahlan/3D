@@ -28,7 +28,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node --test tests/sweep-editor.test.js tests/lab.test.js tests/studio-steps.test.js
+      - run: node --test tests/sweep-editor.test.js
+      - run: node --test tests/lab.test.js tests/studio-steps.test.js
       - run: npm run build
       - run: npm install --no-save --package-lock=false playwright@1.51.1
       - name: Browser sweep editing

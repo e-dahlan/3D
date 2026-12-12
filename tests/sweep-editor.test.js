@@ -72,7 +72,7 @@ test('manual Arabic and Latin text and symbol edits retain closed color parts, a
  for(const fit of [false,true]){
   const src=fit?assemblySource('lab_sweep',source,.15):source,meshes=[];
   for(const part of ['base','lettering','caps']){
-   const buffer=await render(p,part,src);assert.ok(buffer&&close(buffer),part);
+   const buffer=await render(p,part,src);assert.ok(buffer,part+' exists');const topology=inspectTopology([[{buffer}]],1000000);assert.ok(topology?.closed,part+' fit='+fit+' '+JSON.stringify(topology));
    meshes.push({part,buffer});
   }
   const report=sweepQuality(meshes,p);assert.ok(report&&report.baseShells>=1);
