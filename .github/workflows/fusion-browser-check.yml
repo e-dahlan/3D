@@ -1,12 +1,14 @@
 name: Creative Names browser verification
 on:
   push:
-    branches: [fix/fusion-worker, main]
+    branches: [fix/fusion-worker, fix/fusion-style-v3, main]
     paths:
       - 'src/lib/compiler.js'
       - 'src/compile.worker.js'
       - 'src/models/lab_crazy.scad'
       - 'src/lib/fusion-layout.js'
+      - 'src/lib/fusion-style.js'
+      - 'src/models/visual-styles.js'
       - 'scripts/browser-fusion.mjs'
       - '.github/workflows/fusion-browser-check.yml'
   workflow_dispatch:
@@ -24,7 +26,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node --test tests/fusion-names.test.js
-      - run: npx vite build
+      - run: npm run build
       - run: npm install --no-save --package-lock=false playwright@1.51.1
       - name: Real browser model check
         run: |

@@ -15,6 +15,7 @@ import {editValues} from './calligraphy-edit.js';
 import {hangingLoops,hangingLoopCode} from './monogram-hanging.js';
 import {directNameLayout,supportedNameLayout,decorMonogramLayout,caps,removeCollapsedFaces} from './direct-name.js';
 import {fusionRadius,fusionLoopPlacement,fusionBounds} from './fusion-layout.js';
+import {fusionEffectiveParams} from './fusion-style.js';
 export const fonts=allFontFiles;
 const monogramLayouts=new WeakMap();
 const hangingCache=new WeakMap();
@@ -26,6 +27,7 @@ export const config='<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd
 // Native HarfBuzz is preferred for fonts without Unicode presentation-form glyphs.
 // An explicit legacy mode produces visual contextual Unicode for LTR-only scripts.
 export function prepareSource(source,values,mode='auto'){
+  if(source.includes('// D3_FUSION_SCENE'))values=fusionEffectiveParams(values);
   if(source.includes('illusion_pairs=[')){
     values={...values,label:normalizeIllusionName(values.label).trim()||'DUAL',second_text:normalizeIllusionName(values.second_text).trim()||'NAME'};
     if(!englishFamilies.includes(String(values.font_name||'').split(':')[0]))values.font_name='Noto Sans Mono:style=Black';
@@ -95,7 +97,8 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
       const probe=source.slice(0,source.indexOf(fusionScene));
       const raw=await compile(probe+'\nlinear_extrude(1)fusion_raw();',fontData,log);
       if(!raw)throw Error('Fusion: empty name outline');
-      const measured=fusionRadius(raw,num('fusion_margin',1),num('fusion_join',.85));
+      const street=/\bfusion_style\s*=\s*"graffiti"/.test(source),play=/\bfusion_style\s*=\s*"playful"/.test(source);
+      const measured=fusionRadius(raw,Math.max(num('fusion_margin',1),street?1.5:play?1.3:1),num('fusion_join',.85));
       const radius=Number(measured.radius.toFixed(5)),width=num('total_width',0);
       let scale=1,loop=null;
       const keychain=/\bfusion_use\s*=\s*"keychain"/.test(source);
@@ -106,7 +109,7 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
         scale=width>0?width/fusionBounds(body).size[0]:1;
         if(keychain){
           const side=source.match(/\bfusion_loop_side\s*=\s*"([^"]+)"/)?.[1]||'left';
-          const bevel=Math.min(/fusion_style\s*=\s*"playful"/.test(source)?Math.max(num('fusion_bevel',.6),.9):num('fusion_bevel',.6),num('relief_height',6)*.3,radius*.45);
+          const bevel=Math.min(/fusion_style\s*=\s*"playful"/.test(source)?Math.max(num('fusion_bevel',.6),1.2):street?Math.min(num('fusion_bevel',.6),.35):num('fusion_bevel',.6),num('relief_height',6)*.3,radius*.45);
           loop=fusionLoopPlacement(body,side,num('fusion_loop_hole',4.5),num('fusion_loop_wall',2),scale,bevel*scale);
         }
       }

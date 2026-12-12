@@ -97,7 +97,7 @@ export async function renderRefreshedPreviews(){
   for(const [i,path] of (m.photos||[]).entries())add(path,id==='lab_crazy'&&i===2?{...hero,fusion_style:'graffiti',label:'كيمو',crazy_icon:'heart'}:id==='lab_crazy'&&i===1?{...hero,fusion_style:'playful'}:hero,i%4);
   add(m.thumbnail,hero);
   add(m.actionPhoto,hero,3,true);
-  for(const p of styles){add(p.photo,p.params);add(actionPhotoForPreset(id,p),p.params,3,true);}
+  for(const p of styles){add(p.photo,p.params,id==='lab_crazy'?1:0);add(actionPhotoForPreset(id,p),p.params,3,true);}
   if(id==='national_address')for(const p of nationalAddressPresets){const params=addressPresetValues(p);for(let i=0;i<3;i++)add(refreshedPhoto('thumbnails/'+p.id+(i?'-'+(i+1):'')+'.webp'),params,i);}
   const groups=new Map();
   for(const [path,j] of jobs){const k=JSON.stringify(j.params);if(!groups.has(k))groups.set(k,[]);groups.get(k).push([path,j]);}
