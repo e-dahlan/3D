@@ -7,13 +7,13 @@ import {caps} from '../src/lib/direct-name.js';
 import {stylesFor} from '../src/models/visual-styles.js';
 import {labModels} from '../src/models/lab-meta.js';
 import {cleanParams} from '../src/lib/design-settings.js';
-const source=fs.readFileSync('src/models/lab_crazy.scad','utf8'),base=defaults(source),fontData=Object.fromEntries(fonts.map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')]));
+const source=fs.readFileSync('src/models/lab_crazy.scad','utf8'),base={...defaults(source),fusion_use:'plaque'},fontData=Object.fromEntries(fonts.map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')]));
 const render=(p={},part='all',s=source)=>compile(prepareSource(s,{...base,...p,export_part:part}),fontData,()=>{},true);
 const mesh=buffer=>({buffer});
 const closed=(b,tag)=>{assert.ok(b,tag);const t=inspectTopology([[mesh(b)]],1000000);assert.ok(t?.closed,tag+' '+JSON.stringify(t));};
 test('old random styles removed and existing name links preserved',()=>{
- assert.equal(labModels.find(m=>m.id==='lab_crazy').en,'Creative Names · Fusion');
- assert.deepEqual(stylesFor('lab_crazy').map(s=>s.key),['fusion']);
+ assert.equal(labModels.find(m=>m.id==='lab_crazy') .en,'Creative Names');
+ assert.deepEqual(stylesFor('lab_crazy').map(s=>s.key),['fusion','playful','graffiti']);
  assert.ok(!parseCustomizer(source).some(p=>['crazy_seed','crazy_style','crazy_layout','connect_art','letter_overlap'].includes(p.name)));
  assert.deepEqual(cleanParams(source,{label:'KIMO',crazy_icon:'robot',crazy_style:'wave',connect_art:true}),{label:'KIMO',crazy_icon:'robot'});
  assert.deepEqual(partsOf(source),['body','face']);
@@ -49,5 +49,37 @@ test('AMS and separated color 3MF contain real complementary closed parts',async
   if(mode==='separate')assert.ok(groups.every(g=>new Set(g.map(m=>colors[m.part])).size===1));
   assert.ok(groups.every(g=>bounds(g).size.every((x,i)=>x<=bed[i]+.01)));
   const zip=await JSZip.loadAsync(await exportThreeMF({model:'lab_crazy',params:p,meshes,groups,colors,bed,printMode:mode}));assert.ok(zip.file('3D/3dmodel.model'));
+ }
+});
+test('three styles retain readable native lettering and all keyrings are a single closed body',async()=>{
+ const volumes=[];
+ for(const style of ['fusion','playful','graffiti']){
+  for(const label of ['KIMO','كيمو']){
+   const p={label,fusion_style:style,fusion_use:'keychain',crazy_icon:'none',total_width:55};console.log('FUSION KEYCHAIN CASE',style,label);
+   const b=await render(p,'body'),all=await render(p),face=await render(p,'face');
+   closed(b,style+' '+label+' body');closed(all,style+' '+label+' full');closed(face,style+' '+label+' face');
+   assert.equal(splitIndependentMesh(mesh(b)).length,1,style+' ring connected');
+   assert.equal(splitIndependentMesh(mesh(all)).length,1,style+' all connected');
+   const plaque=await render({...p,fusion_use:'plaque'},'body'),bb=bounds([mesh(b)]),pb=bounds([mesh(plaque)]);
+   assert.ok(bb.size[0]>pb.size[0]+6,style+' actual keyring extension');
+   if(label==='KIMO')volumes.push(analyzeMesh(plaque).volume);
+  }
+ }
+ assert.equal(new Set(volumes.map(v=>Math.round(v))).size,3);
+});
+test('physical keyring extension, single solid and through bore on all three positions',async()=>{
+ for(const [side,width] of [['left',40],['right',80],['top',55]]){
+  const p={label:'KIMO',fusion_use:'keychain',fusion_loop_side:side,total_width:width};
+  const b=await render(p,'body'),plain=await render({...p,fusion_use:'plaque'},'body');
+  closed(b,side);assert.equal(splitIndependentMesh(mesh(b)).length,1);
+  const bb=bounds([mesh(b)]),pb=bounds([mesh(plain)]),axis=side==='top'?1:0;
+  assert.ok(bb.size[axis]>pb.size[axis]+6);
+  const groups=caps(b,0);assert.equal(groups.length,1);
+  // Ring bore: 64-sided circle of radius 2.25, distinct from letter holes.
+  const edges=groups[0].edges,edge=side==='left'?bb.min[0]:bb.max[axis],center=side==='left'?edge+4.25:edge-4.25;
+  const ringEdges=edges.filter(([a,b])=>Math.abs(a[axis]-center)<=2.26&&Math.abs(b[axis]-center)<=2.26&&Math.abs(Math.hypot(a[0]-b[0],a[1]-b[1])-2*2.25*Math.sin(Math.PI/64))<.006);
+  assert.ok(ringEdges.length>=60,'actual unscaled 4.5 mm bore '+side);
+  const hit=await compile('intersection(){import("/a.stl");import("/b.stl");}',{},()=>{},true,{'a.stl':b,'b.stl':await render(p,'face')});
+  assert.ok(!hit||analyzeMesh(hit).volume<.02,'face and body disjoint');
  }
 });

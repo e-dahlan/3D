@@ -1,7 +1,7 @@
 name: Creative Names Fusion checks
 on:
   push:
-    branches: [main, fix/creative-names-fusion]
+    branches: [main, fix/creative-names-fusion, fix/creative-keychains]
     paths:
       - 'src/models/lab_crazy.scad'
       - 'src/lib/fusion-layout.js'
