@@ -2,6 +2,8 @@
 // before appearing in a SCAD literal. No source code is accepted from the UI.
 import {encodeQR} from './qr.js';
 import {bidiRuns} from './arabic.js';
+import {illusionLayout,normalizeIllusionName} from './illusion-symbols.js';
+export {normalizeIllusionName} from './illusion-symbols.js';
 export const LAB_IDS=['lab_cryptex','lab_shadow','lab_family','lab_heritage','lab_rose','lab_voice','lab_maze','lab_map','lab_sweep','lab_illusion','lab_crazy'];
 export const LAB_MECHANICAL=new Set(['lab_cryptex','lab_shadow','lab_family','lab_rose','lab_maze']);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -106,11 +108,7 @@ export function shapedTextBlocks(value){
 }
 function mergeBlock(blocks){return blocks.every(b=>b.dir==='rtl')?blocks.slice().reverse().map(b=>b.text).join(''):blocks.map(b=>b.text).join('');}
 function balancedBlocks(blocks,n){return Array.from({length:n},(_,i)=>mergeBlock(blocks.slice(Math.floor(i*blocks.length/n),Math.floor((i+1)*blocks.length/n))));}
-export const normalizeIllusionName=value=>String(value??'').normalize('NFKC').replace(/[^A-Za-z0-9 '-]/g,'').slice(0,65);
-export function illusionPairs(p){
- const a=shapedTextBlocks(normalizeIllusionName(p.label).trim()||'DUAL'),b=shapedTextBlocks(normalizeIllusionName(p.second_text).trim()||'NAME'),n=Math.min(24,a.length,b.length);const left=balancedBlocks(a,n),right=balancedBlocks(b,n);
- return left.map((v,i)=>[v,right[i]]);
-}
+export function illusionPairs(p){return illusionLayout(p).pairs;}
 export function decodeCrazyLayout(v){
  try{const d=typeof v==='string'?JSON.parse(v):v;if(d&&typeof d.label==='string'&&d.label.length<=65&&Array.isArray(d.items)&&d.items.length<=16&&d.items.every(x=>x===null||Array.isArray(x)&&(x.length===5||x.length===6)&&x.every(Number.isFinite)&&Math.abs(x[0])<=1&&Math.abs(x[1])<=1&&x[2]>=.45&&x[2]<=1.25&&x[3]>=.5&&x[3]<=1.5&&(x[4]===0||x[4]===1)&&Math.abs(x[5]??0)<=1))return d;}catch{}return null;
 }
@@ -128,8 +126,8 @@ export function derivedLabData(source,p){
  let code='',strings=[];
  if(source.includes('wheel_letters=')){const wheels=wheelLetters(p.secret_word);strings=wheels.flat();const a=String(p.wheel_turns||'').split(',').map(Number);const steps=wheels.map((_,i)=>a.length===wheels.length&&Number.isFinite(a[i])?((Math.trunc(a[i])%12)+12)%12:i%3+1);code='wheel_letters='+JSON.stringify(wheels)+'; wheel_steps='+JSON.stringify(steps)+';';}
  else if(source.includes('illusion_pairs=[')){
-  const a=illusionPairs(p);
-  strings=a.flat();code='illusion_pairs='+JSON.stringify(a)+';';
+  const layout=illusionLayout(p),a=layout.pairs;
+  strings=a.flat();code='illusion_pairs='+JSON.stringify(a)+'; illusion_meta='+JSON.stringify(layout.cells.map(x=>[x.slot,x.scale,x.tilt,x.mirror,x.gap]))+';';
  }
  else if(source.includes('crazy_blocks=[')){const b=crazyBlocks(p);strings=b.map(x=>x[0]);code='crazy_blocks='+JSON.stringify(b)+';';}
  else if(source.includes('nodes=[')){const nodes=familyNodes(p.family_members);strings=nodes.map(n=>n[0]);code='nodes='+JSON.stringify(nodes)+';';}
