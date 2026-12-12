@@ -34,3 +34,10 @@ jobs:
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_PATH" ]; then npx playwright install --with-deps chromium; fi
           node scripts/browser-puffy-smoke.mjs
+      - name: Upload Puffy Names visual checks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: puffy-v10-browser-previews
+          path: puffy-v10-*.png
+          if-no-files-found: ignore

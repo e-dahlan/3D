@@ -47,13 +47,15 @@ export function crownClearance(buffer,groups=caps(buffer,0)){
 }
 export function puffyLayout(buffer,{bridgeWidth=1.8,inflation=2.5,connect=true,preserve=true}={}){
  const groups=caps(buffer,0);
- const holes=[];
+ const holes=[],holeRings=[];
  if(preserve)for(const group of groups){
   const rings=loops(group.edges).sort((a,b)=>Math.abs(area(b))-Math.abs(area(a)));
   if(!rings.length)continue;
   const outerSign=Math.sign(area(rings[0]));
-  for(const ring of rings.slice(1))if(Math.sign(area(ring))!==outerSign)
+  for(const ring of rings.slice(1))if(Math.sign(area(ring))!==outerSign){
+   holeRings.push(ring);
    holes.push('offset(delta=-'+Math.min(.4,Math.max(.08,inflation*.16)).toFixed(3)+')polygon('+JSON.stringify(ring)+');');
+  }
  }
  const links=[];
  if(connect&&groups.length>1){
@@ -72,5 +74,5 @@ export function puffyLayout(buffer,{bridgeWidth=1.8,inflation=2.5,connect=true,p
    main.push(...clusters.splice(index,1)[0]);
   }
  }
- return {holes:holes.join('\n'),links:links.join('\n'),crownClearance:crownClearance(buffer,groups)};
+ return {holes:holes.join('\n'),links:links.join('\n'),groups,holeRings,crownClearance:crownClearance(buffer,groups)};
 }

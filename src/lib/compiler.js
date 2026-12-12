@@ -6,7 +6,7 @@ import {allFontFiles,englishFamilies} from './font-options.js';
 import {encodeQR,qrPayload} from './qr.js';
 import {stencilBridges,latticePosts} from './stencil-bridges.js';
 import {puffyLayout} from './puffy-layout.js';
-import {smoothPuffyTerraces} from './puffy-smooth.js';
+import {puffyImplicit} from './puffy-field.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
 import {badgeImageCode} from './business-badges.js';
 import {derivedLabData,normalizeIllusionName} from './lab-data.js';
@@ -81,16 +81,10 @@ export function prepareSource(source,values,mode='auto'){
 }
 export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFiles={}){
   const puffyScene='// D3_PUFFY_SCENE';
-  let puffySmooth=null;
+
   if(source.includes(puffyScene)){
     const probe=source.slice(0,source.indexOf(puffyScene))+'\nlinear_extrude(1)puffy_raw();';
     const number=(name,fallback)=>Number(source.match(new RegExp('\\b'+name+'\\s*=\\s*([\\d.]+)'))?.[1]??fallback);
-    // The rounded surfaces share their exact STL deformation across the
-    // gallery, worker and manufacturing exports. Leave deliberate facets alone.
-    if(!/\bexport_part\s*=\s*"part_1"/.test(source)&&/\bsurface\s*=\s*"(Bubble|Pillow)"/.test(source)){
-      const top=number('thickness',12);
-      puffySmooth={back:Math.min(number('back_thickness',1.6),top*.5),top,blendCrown:/\bsurface\s*=\s*"Bubble"/.test(source)};
-    }
     // Identical glyph probes are reused across the two color parts within the worker.
     const key=probe.replace(/\b(?:export_part|base_color|text_color|color_mode)\s*=\s*"[^"]*"\s*;/g,'');
     let layout=puffyLayouts.get(key);
@@ -105,7 +99,23 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     }
     source=source.replace('// D3_PUFFY_HOLES',()=>layout.holes)
       .replace('// D3_PUFFY_LINKS',()=>layout.links)
-      .replace(/crown_clearance\s*=\s*[\d.]+;\s*\/\/ D3_PUFFY_CROWN_LIMIT/,()=>`crown_clearance=${layout.crownClearance.toFixed(6)};`).replace(puffyScene,'');
+      .replace(/crown_clearance\s*=\s*[\d.]+;\s*\/\/ D3_PUFFY_CROWN_LIMIT/,()=>`crown_clearance=${layout.crownClearance.toFixed(6)};`);
+    const surface=source.match(/\bsurface\s*=\s*"([^"]+)"/)?.[1];
+    if(surface==='Bubble'||surface==='Pillow'){
+      if(!layout.footGroups){
+        const footProbe=source.slice(0,source.indexOf(puffyScene))+'\nlinear_extrude(1)puffy_foot();';
+        layout.footGroups=caps(await compile(footProbe,fontData,log),0);
+      }
+      log('Continuous inflated surface (no stacked extrusion)');
+      const result=puffyImplicit({...layout,params:{
+        surface,part:source.match(/\bexport_part\s*=\s*"([^"]+)"/)?.[1]||'all',
+        width:number('width',110),height:/\bauto_height\s*=\s*true/.test(source)?200:number('height',50),
+        thickness:number('thickness',12),backThickness:number('back_thickness',1.6),
+        inflation:number('inflation',2.5),preserve:!/\bpreserve_openings\s*=\s*false/.test(source)
+      }});
+      return result;
+    }
+    source=source.replace(puffyScene,'');
   }
   const shadowScene='// LAB_SHADOW_SCENE';
   if(source.includes(shadowScene)&&!source.includes('export_part="stand";')){
@@ -289,5 +299,5 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     const bridges=stencilBridges(result,number('bridge_width',1.2),number('disc_thickness',1.2));
     if(bridges)return compile(source.replace('// D3_STENCIL_BRIDGES',bridges),fontData,log,allowEmpty);
   }
-  return puffySmooth?smoothPuffyTerraces(result,puffySmooth.back,puffySmooth.top,{blendCrown:puffySmooth.blendCrown,fairSurface:true}):result;
+  return result;
 }

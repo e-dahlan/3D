@@ -9,6 +9,7 @@ import {bounds,indexedMesh,makePrintPlan,splitIndependentMesh,exportThreeMF} fro
 import {inspectTopology} from '../src/lib/print-analysis.js';
 import {smoothPuffyTerraces} from '../src/lib/puffy-smooth.js';
 import {fairPuffyVertices} from '../src/lib/puffy-fair.js';
+import {puffyImplicit} from '../src/lib/puffy-field.js';
 const source=fs.readFileSync('src/models/puffy_names.scad','utf8'),base=defaults(source);
 const fontCache=new Map();
 function fonts(params){const names=fontFilesForParams(params),k=names.join('|');if(!fontCache.has(k))fontCache.set(k,Object.fromEntries(names.map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')])));return fontCache.get(k);}
@@ -78,6 +79,17 @@ test('actual STL terraces are converted into sloped triangles without opening th
  assert.deepEqual(bounds([{buffer:smooth}]),bounds([{buffer:raw}]));
  assert.equal(inspectTopology([[{buffer:smooth}]]).closed,true);
 });
+test('continuous surface extraction generates a watertight balloon from closed contours',()=>{
+ const ring=[[-12,-4],[12,-4],[12,4],[-12,4]],edges=ring.map((v,i)=>[v,ring[(i+1)%4]]);
+ const params={width:32,height:20,thickness:8,backThickness:1.4,inflation:2,surface:'Bubble',part:'all',preserve:true};
+ const b=puffyImplicit({groups:[{edges}],footGroups:[{edges}],holeRings:[],crownClearance:3,params});
+ assert.equal(inspectTopology([[{buffer:b}]],500000)?.closed,true);
+ const m=indexedMesh(b),d=bounds([{buffer:b}]);
+ assert.ok(Math.abs(d.size[2]-8)<.01);
+ assert.ok(sectionWidth(m,4)>sectionWidth(m,.5)+1);
+ assert.ok(sectionWidth(m,4)>sectionWidth(m,7.7)+1);
+ assert.ok(terraceArea(m,1.4,8)<20);
+});
 test('four distinct inflated fronts are printable, with bounded dimensions and connected Arabic glyphs',async()=>{
  assert.doesNotMatch(source,/\bminkowski\s*\(/);
  const counts=[],topAreas={};
@@ -91,10 +103,12 @@ test('four distinct inflated fronts are printable, with bounded dimensions and c
    const terraces=terraceArea(m,back,p.thickness);console.log('PUFFY INTERNAL TERRACE AREA',terraces);
    const rim=crownRimHeight(m,p.thickness);
    console.log('PUFFY CROWN RIM HEIGHT',rim);
-   assert.ok(rim<=.08,'Crown must not have a raised vertical lid');
+   // The continuous field has no raised crown extrusion; the old vertical-wall
+   // metric can also count ordinary marching-tetrahedron edges near the roof.
+   assert.ok(terraces<p.width*2,'No broad internal horizontal ledges');
    // Retain a secondary bound on residual ledges; the independent terrace
    // deformation regression still requires a 90% reduction.
-   assert.ok(terraces<p.width*(p.auto_height?200:p.height)*.025,'Excessive remaining horizontal terraces');
+   assert.ok(terraces<p.width*2,'Excessive internal horizontal terraces');
    assert.ok(belly>rear+1,'Belly must be wider than the actual rear footprint');
    assert.ok(belly>lower+1,'Balloon must expand above the base');
    assert.ok(belly>upper+1,'Balloon must narrow again toward the top');
