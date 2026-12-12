@@ -19,11 +19,37 @@ function check(buffer,p,connected=true){
  assert.equal(inspectTopology([[{buffer}]],500000)?.closed,true);
  if(connected)assert.equal(splitIndependentMesh({buffer}).length,1);
 }
+// Intersect the actual printable triangles with a horizontal plane.
+// Use a plane between layers, not a bounding box of the whole name.
+function sectionWidth(mesh,z){
+ let lo=Infinity,hi=-Infinity;
+ for(const tri of mesh.triangles){
+  const v=tri.map(i=>mesh.vertices[i]);
+  for(let i=0;i<3;i++){
+   const a=v[i],b=v[(i+1)%3];
+   if((a[2]<z&&b[2]>z)||(b[2]<z&&a[2]>z)){
+    const x=a[0]+(b[0]-a[0])*(z-a[2])/(b[2]-a[2]);
+    lo=Math.min(lo,x);hi=Math.max(hi,x);
+   }
+  }
+ }
+ assert.ok(Number.isFinite(lo)&&Number.isFinite(hi),'Missing cross section at '+z);
+ return hi-lo;
+}
 test('four distinct inflated fronts are printable, with bounded dimensions and connected Arabic glyphs',async()=>{
  assert.doesNotMatch(source,/\bminkowski\s*\(/);
  const counts=[],topAreas={};
  for(const surface of ['Bubble','Pillow','Faceted','Ripple']){
   const p={...base,surface};const started=performance.now();const b=await render(p);console.log('PUFFY PERF',surface,Math.round(performance.now()-started)+'ms');check(b,p);const m=indexedMesh(b);counts.push(m.triangles.length);
+  if(surface==='Bubble'){
+   const back=Math.min(p.back_thickness,p.thickness*.5),h=p.thickness-back;
+   const rear=sectionWidth(m,back*.41),lower=sectionWidth(m,back+h*.08);
+   const belly=sectionWidth(m,back+h*.46),upper=sectionWidth(m,back+h*.93);
+   console.log('PUFFY BALLOON SECTIONS',JSON.stringify({rear,lower,belly,upper}));
+   assert.ok(belly>rear+1,'Belly must be wider than the actual rear footprint');
+   assert.ok(belly>lower+1,'Balloon must expand above the base');
+   assert.ok(belly>upper+1,'Balloon must narrow again toward the top');
+  }
   topAreas[surface]=m.triangles.reduce((sum,tri)=>{const [a,b,c]=tri.map(i=>m.vertices[i]);return sum+([a,b,c].every(v=>Math.abs(v[2]-p.thickness)<.01)?Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2:0);},0);
  }
  assert.ok(new Set(counts).size>=3);

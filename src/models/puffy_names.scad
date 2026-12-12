@@ -46,8 +46,14 @@ cap_h=thickness-back_h;
 // D3_PUFFY_CROWN: safe erosion limit from the fitted glyph contours.
 crown_clearance=.25; // D3_PUFFY_CROWN_LIMIT
 r=min(inflation,max(.4,(min(width,h_limit)-5)/5));
-foot_r=r+(join_mode=="Silhouette"?.9:.15);
-margin=max(foot_r,bridge_width/2+.1);
+// The flat rear follows the narrow start of the balloon, not its belly.
+ // Limit outward growth on thin designs to keep the lower overhang printable.
+ balloon_belly_t=.46;
+ balloon_base=max(.18*r,r-cap_h*.24);
+ balloon_lip=join_mode=="Silhouette"?min(.9,(r-balloon_base)*.45):min(.12,(r-balloon_base)*.20);
+ foot_r=surface=="Bubble"?balloon_base+balloon_lip:r+(join_mode=="Silhouette"?.9:.15);
+ // Fit against the widest section, including both the belly and the rear rim.
+ margin=max(r,foot_r,bridge_width/2+.1);
 module puffy_raw(){
  ff_fit_label(label,font_name,100,max(2,width-2*margin),max(2,h_limit-2*margin),direction="rtl" /* AUTO_DIRECTION */);
 }
@@ -70,10 +76,15 @@ module puffy_foot(){
  // The resulting solid follows the glyph contours, without scaling letter positions.
  // Adjacent slices overlap internally, while the bottom and top remain exact.
  steps=surface=="Faceted"?max(4,min(16,ceil(cap_h/1.0))):max(10,min(28,ceil(cap_h/.48)));
- // Balloon shrinks INTO the original stroke at its crown; Pillow retains a
- // wide flat top with softly rounded shoulders. The same total height is kept.
+ // A real balloon profile: narrow foot -> wide middle -> round narrow crown.
+ // Both sections meet with zero slope at the belly, without global XY scaling.
+ // The existing safe crown erosion preserves a nonempty top.
  crown=min(r*1.9,crown_clearance*.82);
- function profile_offset(t)=surface=="Bubble"?r*sqrt(max(0,1-t*t))-crown*pow(t,2.4):
+ function balloon_offset(t)=t<=balloon_belly_t?
+  balloon_base+(r-balloon_base)*sin(90*t/balloon_belly_t):
+  let(u=(t-balloon_belly_t)/(1-balloon_belly_t))
+   (r+crown)*sqrt(max(0,1-u*u))-crown;
+ function profile_offset(t)=surface=="Bubble"?balloon_offset(t):
   surface=="Pillow"?r*(.82+.18*sqrt(max(0,1-t*t))):
   surface=="Faceted"?r*(1-.94*t):
   r*sqrt(max(0,1-t*t));
