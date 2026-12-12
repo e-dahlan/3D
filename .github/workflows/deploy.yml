@@ -2,11 +2,17 @@ name: Validate Cloudflare Pages build
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/models/puffy_names.scad'
+      - 'src/lib/puffy-layout.js'
+      - 'tests/puffy-names.test.js'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: production-validation
+  group: production-validation-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   validate:
