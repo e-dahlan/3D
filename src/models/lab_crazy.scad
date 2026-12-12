@@ -96,22 +96,7 @@ module fusion_model(){
  else if(export_part=="face")face();
  else union(){body();translate([0,0,-.015])translate([0,0,relief_height])linear_extrude(fusion_face_height+.015)fusion_raw();}
 }
-module finished(){
- // Uniform XY scaling: no stretching the font or symbols horizontally.
- if(total_width>0)resize([total_width,0,0],auto=[false,true,false])children();else children();
-}
-module fusion_scene(){
- // Resize the complete model first so both color parts share EXACTLY the
- // same transform; select materials by their true Z interface afterwards.
- if(total_width>0){
-  if(export_part=="body")finished()body();
-  else if(export_part=="face"){
-   // Width for the face must be inherited from the body, not its own bbox.
-   // A matching scale factor is supplied by the exact compiler probe.
-   scale([fusion_xy_scale,fusion_xy_scale,1])face();
-  }else finished()fusion_model();
- }else fusion_model();
-}
+module fusion_scene(){scale([fusion_xy_scale,fusion_xy_scale,1])fusion_model();}
 fusion_xy_scale=1; // D3_FUSION_SCALE
 module rr(d,r){offset(r=r)offset(delta=-r)square(d,center=true);}
 module star2(n,R,r){polygon([for(i=[0:2*n-1])let(a=90+i*180/n,t=i%2==0?R:r)[t*cos(a),t*sin(a)]]);}
