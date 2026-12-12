@@ -184,6 +184,8 @@ decoration_12_y = 18; // [-120:0.5:120]
 decoration_12_rotation = 0; // [-180:1:180]
 
 /* [Hidden] */
+// Uniform on-canvas scaling; independent of the original name width setting.
+name_drag_scale = 1; // [0.25:0.01:3]
 export_part = "All"; // [All, English_Initial, Arabic_Name, Decor_1, Decor_2, Decor_3, Decor_4, Decor_5, Decor_6, Decor_7, Decor_8, Decor_9, Decor_10, Decor_11, Decor_12]
 snap_fit_tolerance = 0.16;
 $fn = 72;
@@ -310,6 +312,7 @@ module raw_arabic_name_2d() {
 module arabic_name_2d() {
     translate([initial_center_x+name_offset_x,optical_center_y+name_offset_y])
         rotate([0, 0, name_tilt_angle])
+            scale([name_drag_scale,name_drag_scale])
             union() {
                 if (name_thickening > 0) offset(r = name_thickening / 2) raw_arabic_name_2d();
                 else raw_arabic_name_2d();

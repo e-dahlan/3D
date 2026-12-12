@@ -1,0 +1,38 @@
+name: Monogram targeted checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/models/FINAL_Monogram_Customizer.scad'
+      - 'src/Viewport.jsx'
+      - 'src/MonogramControls.jsx'
+      - 'src/lib/monogram-resize.js'
+      - 'tests/monogram-resize.test.js'
+      - '.github/workflows/monogram-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  monogram:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/monogram-resize.test.js tests/monogram-controls.test.js
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - name: Browser direct resizing
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_PATH" ]; then npx playwright install --with-deps chromium; fi
+          node scripts/browser-monogram-resize.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: monogram-resize-preview
+          path: monogram-resize.png
+          if-no-files-found: ignore
