@@ -4,7 +4,7 @@ import {fontPreview,fontSample} from './lib/font-preview.js';
 const fontLoads=new Map();
 function Sample({info,value,params,param}){
  const [loaded,setLoaded]=useState(false);useEffect(()=>{let live=true;setLoaded(false);if(!info||typeof FontFace==='undefined')return;let promise=fontLoads.get(info.file);if(!promise){const url=new URL(import.meta.env.BASE_URL+'fonts/'+info.file+'.ttf',location.href).href;const face=new FontFace('MM-'+info.file,'url("'+url+'")');promise=face.load().then(f=>{document.fonts.add(f);return true;}).catch(()=>false);fontLoads.set(info.file,promise);}promise.then(ok=>{if(live)setLoaded(ok)});return()=>{live=false};},[info?.file]);
- const sample=fontSample(param,params,!!info?.arabic);return <span className="font-sample" dir="auto" style={{fontFamily:loaded&&info?'"MM-'+info.file+'"':undefined}}>{sample}</span>;
+ const sample=fontSample(param,params,!!info?.arabic);return <span className="font-sample" dir="auto" style={{fontFamily:loaded&&info?'"MM-'+info.file+'", sans-serif':undefined}}>{sample}</span>;
 }
 export default function FontPicker({label,param,value,onChange,lang,params}){
  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),root=useRef(null);const ar=lang==='ar',info=fontPreview(value);
