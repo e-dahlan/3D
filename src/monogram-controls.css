@@ -10,3 +10,6 @@
 .mono-scale-readout button{font-size:11px;color:inherit;border:1px solid var(--border,#343b48);background:transparent;border-radius:6px;padding:5px 8px;cursor:pointer;}
 .mono-scale-readout button:disabled{opacity:.4;cursor:default;}
 .mono-clear{align-self:flex-start;font-size:12px;}
+
+.mono-rotate-handle{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border:2px solid #ffad72;border-radius:50%;color:#ffad72;background:#18212a;box-shadow:0 1px 5px #0008;pointer-events:auto;touch-action:none;padding:0;cursor:grab;font-size:19px;line-height:20px;text-align:center;}
+.mono-rotate-handle:active{cursor:grabbing;}.mono-rotate-handle:hover,.mono-rotate-handle:focus-visible{background:#ffad72;color:#18212a;outline:2px solid #fff9;outline-offset:2px;}.mono-ornament.mono-selected{border-color:#ffad72;}

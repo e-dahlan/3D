@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {meshFrom,dispose} from './lib/mesh.js';
 import {procedural} from './lib/preview.js';
-import {nameScale,radialResize} from './lib/monogram-resize.js';
+import {nameScale,rotationAngle,angularDelta,ornamentSize} from './lib/monogram-resize.js';
+import {ornamentId,ornamentPrefix} from './lib/monogram-controls.js';
 import {bedDimensionGuides,dimensionReferencePlate,rectanglesOverlap} from './lib/bed-dimensions.js';
-export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,showBedDimensions=true,bedLabel="Bed",onPlateSelect,onMeasurePoint,pickedPoints,riskMap=null,onPaintFace,onDragPart,onResizeName,resizeLabel='Resize name proportionally',captureRef}){
+export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,showBedDimensions=true,bedLabel="Bed",onPlateSelect,onMeasurePoint,pickedPoints,riskMap=null,onPaintFace,onDragPart,onTransformPart,selectedPart,onSelectPart,resizeLabel='Resize selected part proportionally',rotateLabel='Rotate selected part',captureRef}){
   const host=useRef(),state=useRef(),callback=useRef(onDimensions);callback.current=onDimensions;
   const cameraDirection=useRef([1,-1,1.18]);cameraDirection.current=['parking','desk_sign'].includes(modelId)?[.30,1,.75]:[1,-1,1.18];
   const dragPick=useRef(onDragPart);dragPick.current=onDragPart;
-  const resizePick=useRef();resizePick.current={onResizeName,base:nameScale(params?.name_drag_scale)};
+  const resizePick=useRef();resizePick.current={onTransformPart,selectedPart,onSelectPart,params};
   const resizeUI=useRef(null);
   const pointPick=useRef(onMeasurePoint);pointPick.current=onMeasurePoint;const paintPick=useRef(onPaintFace);paintPick.current=onPaintFace;
   const activeView=useRef(view);activeView.current=view;const platePick=useRef();platePick.current={plates,bed,onPlateSelect};
@@ -42,6 +43,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       group.updateMatrixWorld(true);camera.updateMatrixWorld();
       const hit=rayAt(e).intersectObjects(group.children.filter(m=>m.visible),false)[0];
       if(!hit||!(/^(Arabic_Name|Decor_(?:[1-9]|1[0-2]))$/.test(hit.object.name)))return;
+      resizePick.current.onSelectPart?.(hit.object.name);
       const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-hit.point.z);
       const start=rayAt(e).ray.intersectPlane(plane,new THREE.Vector3());if(!start)return;
       e.preventDefault();e.stopImmediatePropagation();controls.enabled=false;
@@ -62,56 +64,86 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       else d.mesh.position.copy(d.original);
     };
     const canvas=renderer.domElement;
-    const overlay=resizeUI.current,handles=[...overlay.querySelectorAll('button')],outline=overlay.querySelector('polygon');
+    const overlay=resizeUI.current,handles=[...overlay.querySelectorAll('button')],outline=overlay.querySelector('polygon'),stem=overlay.querySelector('line');
     let sizing=null;
-    const nameMesh=()=>group.children.find(m=>m.name==='Arabic_Name'&&m.visible);
-    const nameBounds=m=>{if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();m.updateWorldMatrix(true,false);return {local:m.geometry.boundingBox,world:m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)};};
+    const selectedMesh=()=>group.children.find(m=>m.name===resizePick.current.selectedPart&&m.visible);
+    const partBounds=m=>{if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();m.updateWorldMatrix(true,false);return {local:m.geometry.boundingBox,world:m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)};};
     function refreshResize(){
-      const m=resizePick.current.onResizeName&&nameMesh();
+      const m=resizePick.current.onTransformPart&&selectedMesh();
       if(!m||camera.position.z<-.01){overlay.style.display='none';return;}
-      const {world:b}=nameBounds(m);
-      if(b.isEmpty()){overlay.style.display='none';return;}
+      const {local:b}=partBounds(m);if(b.isEmpty()){overlay.style.display='none';return;}
       camera.updateMatrixWorld();
-      const corners=[[b.min.x,b.min.y],[b.max.x,b.min.y],[b.max.x,b.max.y],[b.min.x,b.max.y]].map(([x,y])=>new THREE.Vector3(x,y,b.max.z+.03).project(camera));
+      const corners=[[b.min.x,b.min.y],[b.max.x,b.min.y],[b.max.x,b.max.y],[b.min.x,b.max.y]].map(([x,y])=>m.localToWorld(new THREE.Vector3(x,y,b.max.z+.03)).project(camera));
       if(corners.some(p=>p.z< -1||p.z>1||Math.abs(p.x)>1.01||Math.abs(p.y)>1.01)){overlay.style.display='none';return;}
       const width=node.clientWidth,height=node.clientHeight,xy=corners.map(p=>[(p.x+1)*width/2,(1-p.y)*height/2]);
-      if(Math.hypot(xy[0][0]-xy[1][0],xy[0][1]-xy[1][1])<8||Math.hypot(xy[1][0]-xy[2][0],xy[1][1]-xy[2][1])<8){overlay.style.display='none';return;}
-      overlay.style.display='block';
+      const center=xy.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);
+      // Give even tiny ornaments usable handles without enlarging the mesh.
+      const edge1=Math.hypot(xy[0][0]-xy[1][0],xy[0][1]-xy[1][1]),edge2=Math.hypot(xy[1][0]-xy[2][0],xy[1][1]-xy[2][1]);
+      if(Math.min(edge1,edge2)<2){overlay.style.display='none';return;}
+      const u=[(xy[1][0]-xy[0][0])/edge1,(xy[1][1]-xy[0][1])/edge1],w=[(xy[3][0]-xy[0][0])/edge2,(xy[3][1]-xy[0][1])/edge2];
+      const pad1=Math.max(4,(28-edge1)/2),pad2=Math.max(4,(28-edge2)/2);
+      for(let i=0;i<4;i++){const sx=i===0||i===3?-1:1,sy=i<2?-1:1;xy[i][0]+=sx*u[0]*pad1+sy*w[0]*pad2;xy[i][1]+=sx*u[1]*pad1+sy*w[1]*pad2;}
+      const sides=xy.map((p,i)=>[(p[0]+xy[(i+1)%4][0])/2,(p[1]+xy[(i+1)%4][1])/2]);
+      let anchor=sides.reduce((a,b)=>a[1]<b[1]?a:b),dx=anchor[0]-center[0],dy=anchor[1]-center[1],len=Math.hypot(dx,dy)||1;
+      let rotation=[anchor[0]+dx/len*30,anchor[1]+dy/len*30];
+      if(rotation[1]<15||rotation[0]<15||rotation[0]>width-15){anchor=sides.reduce((a,b)=>a[1]>b[1]?a:b);dx=anchor[0]-center[0];dy=anchor[1]-center[1];len=Math.hypot(dx,dy)||1;rotation=[anchor[0]+dx/len*30,anchor[1]+dy/len*30];}
+      overlay.style.display='block';overlay.dataset.part=m.name;
       outline.setAttribute('points',xy.map(p=>p.join(',')).join(' '));
-      handles.forEach((h,i)=>{h.style.left=xy[i][0]+'px';h.style.top=xy[i][1]+'px';});
+      stem.setAttribute('x1',anchor[0]);stem.setAttribute('y1',anchor[1]);stem.setAttribute('x2',rotation[0]);stem.setAttribute('y2',rotation[1]);
+      handles.forEach((h,i)=>{const p=i===4?rotation:xy[i];h.style.left=p[0]+'px';h.style.top=p[1]+'px';});
     }
-    function resizeDown(e){
-      if(!resizePick.current.onResizeName||e.button!==0||sizing||drag)return;
-      const mesh=nameMesh();if(!mesh)return;
-      const {local,world}=nameBounds(mesh),center=world.getCenter(new THREE.Vector3());
+    function gestureDown(e){
+      if(!resizePick.current.onTransformPart||e.button!==0||sizing||drag)return;
+      const mesh=selectedMesh();if(!mesh)return;
+      const {local,world}=partBounds(mesh),localCenter=local.getCenter(new THREE.Vector3()),center=mesh.localToWorld(localCenter.clone());
       const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-world.max.z-.03);
       const start=rayAt(e).ray.intersectPlane(plane,new THREE.Vector3());if(!start)return;
       e.preventDefault();e.stopPropagation();controls.enabled=false;
-      sizing={mesh,plane,center,localCenter:local.getCenter(new THREE.Vector3()),start:[start.x-center.x,start.y-center.y],base:resizePick.current.base,position:mesh.position.clone(),scale:mesh.scale.clone(),ratio:1,id:e.pointerId,target:e.currentTarget};
+      const part=mesh.name,p=resizePick.current.params,slot=ornamentId(part),prefix=slot?ornamentPrefix(slot):null;
+      sizing={mesh,part,plane,center,localCenter,start:[start.x-center.x,start.y-center.y],base:prefix?ornamentSize(p[prefix+'_size']):nameScale(p.name_drag_scale),angle:Number(prefix?p[prefix+'_rotation']:p.name_tilt_angle)||0,position:mesh.position.clone(),scale:mesh.scale.clone(),rotation:mesh.rotation.clone(),ratio:1,delta:0,kind:e.currentTarget.dataset.kind,id:e.pointerId,target:e.currentTarget};
       e.currentTarget.setPointerCapture(e.pointerId);
     }
-    function resizeMove(e){
+    function gestureMove(e){
       if(!sizing||sizing.id!==e.pointerId)return;e.preventDefault();e.stopPropagation();
       const d=sizing,p=rayAt(e).ray.intersectPlane(d.plane,new THREE.Vector3());if(!p)return;
-      d.ratio=radialResize(d.start,[p.x-d.center.x,p.y-d.center.y],d.base);
-      d.mesh.scale.set(d.scale.x*d.ratio,d.scale.y*d.ratio,d.scale.z);
+      const now=[p.x-d.center.x,p.y-d.center.y];
+      if(d.kind==='rotate'){
+        d.delta=rotationAngle(0,angularDelta(d.start,now));
+        d.mesh.rotation.copy(d.rotation);d.mesh.rotation.z+=d.delta*Math.PI/180;
+      }else{
+        const q=d.start[0]**2+d.start[1]**2;
+        const raw=q>.000001?Math.max(.001,(d.start[0]*now[0]+d.start[1]*now[1])/q):1;
+        d.ratio=(d.part==='Arabic_Name'?nameScale(d.base,raw):ornamentSize(d.base,raw))/d.base;
+        d.mesh.scale.set(d.scale.x*d.ratio,d.scale.y*d.ratio,d.scale.z);
+      }
+      // Preserve the center in live preview. Commit only the corresponding
+      // parameter; no per-frame recompilation, auto placement or axis stretching.
       d.mesh.position.copy(d.position);
-      d.mesh.position.x+=d.localCenter.x*d.scale.x*(1-d.ratio);
-      d.mesh.position.y+=d.localCenter.y*d.scale.y*(1-d.ratio);
-      refreshResize();
+      const original=d.localCenter.clone().multiply(d.scale).applyEuler(d.rotation);
+      const transformed=d.localCenter.clone().multiply(d.mesh.scale).applyEuler(d.mesh.rotation);
+      d.mesh.position.add(original.sub(transformed));refreshResize();
     }
-    function resizeEnd(e){
+    function gestureEnd(e){
       if(!sizing||sizing.id!==e.pointerId)return;e.preventDefault();e.stopPropagation();
       const d=sizing;sizing=null;controls.enabled=true;
       if(d.target.hasPointerCapture(e.pointerId))d.target.releasePointerCapture(e.pointerId);
-      d.mesh.scale.copy(d.scale);d.mesh.position.copy(d.position);
-      if(e.type==='pointerup'&&Math.abs(d.ratio-1)>.001)resizePick.current.onResizeName?.(d.ratio);
+      d.mesh.scale.copy(d.scale);d.mesh.position.copy(d.position);d.mesh.rotation.copy(d.rotation);
+      if(e.type==='pointerup'){
+        if(d.kind==='rotate'&&Math.abs(d.delta)>=1)resizePick.current.onTransformPart?.(d.part,{delta:d.delta});
+        if(d.kind==='resize'&&Math.abs(d.ratio-1)>.001)resizePick.current.onTransformPart?.(d.part,{ratio:d.ratio});
+      }
     }
-    function resizeKey(e){
-      if(!['+','=','-','ArrowUp','ArrowDown'].includes(e.key))return;
-      e.preventDefault();resizePick.current.onResizeName?.(['-','ArrowDown'].includes(e.key)?.95:1.05);
+    function gestureKey(e){
+      const part=resizePick.current.selectedPart;if(!part)return;
+      if(e.currentTarget.dataset.kind==='rotate'){
+        if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+        e.preventDefault();resizePick.current.onTransformPart?.(part,{delta:['ArrowLeft','ArrowDown'].includes(e.key)?-5:5});
+      }else{
+        if(!['+','=','-','ArrowUp','ArrowDown'].includes(e.key))return;
+        e.preventDefault();resizePick.current.onTransformPart?.(part,{ratio:['-','ArrowDown'].includes(e.key)?.9:1.1});
+      }
     }
-    for(const h of handles){h.addEventListener('pointerdown',resizeDown);h.addEventListener('pointermove',resizeMove);h.addEventListener('pointerup',resizeEnd);h.addEventListener('pointercancel',resizeEnd);h.addEventListener('lostpointercapture',resizeEnd);h.addEventListener('keydown',resizeKey);}
+    for(const h of handles){h.addEventListener('pointerdown',gestureDown);h.addEventListener('pointermove',gestureMove);h.addEventListener('pointerup',gestureEnd);h.addEventListener('pointercancel',gestureEnd);h.addEventListener('lostpointercapture',gestureEnd);h.addEventListener('keydown',gestureKey);}
 
     canvas.addEventListener('pointerdown',dragDown,true);canvas.addEventListener('pointermove',dragMove,true);canvas.addEventListener('pointerup',dragEnd,true);canvas.addEventListener('pointercancel',dragEnd,true);canvas.addEventListener('lostpointercapture',dragEnd,true);
     scene.add(new THREE.HemisphereLight(0xeaf1ff,0x4c4b43,2.3));
@@ -184,7 +216,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
         }
       }
       refreshResize();renderer.render(scene,camera);};draw();
-    return()=>{if(captureRef)captureRef.current=null;cancelAnimationFrame(frame);ro.disconnect();controls.dispose();group.children.forEach(dispose);platform.children.forEach(dispose);dimensionGroup.children.forEach(dispose);cutGroup.children.forEach(dispose);pickGroup.children.forEach(dispose);axes.geometry.dispose();axes.material.dispose();renderer.domElement.removeEventListener('webglcontextlost',lost);renderer.domElement.removeEventListener('pointerdown',pickDown);renderer.domElement.removeEventListener('pointerup',pickUp);canvas.removeEventListener('pointerdown',dragDown,true);canvas.removeEventListener('pointermove',dragMove,true);canvas.removeEventListener('pointerup',dragEnd,true);canvas.removeEventListener('pointercancel',dragEnd,true);canvas.removeEventListener('lostpointercapture',dragEnd,true);for(const h of handles){h.removeEventListener('pointerdown',resizeDown);h.removeEventListener('pointermove',resizeMove);h.removeEventListener('pointerup',resizeEnd);h.removeEventListener('pointercancel',resizeEnd);h.removeEventListener('lostpointercapture',resizeEnd);h.removeEventListener('keydown',resizeKey);}renderer.dispose();renderer.domElement.remove();state.current=null;};
+    return()=>{if(captureRef)captureRef.current=null;cancelAnimationFrame(frame);ro.disconnect();controls.dispose();group.children.forEach(dispose);platform.children.forEach(dispose);dimensionGroup.children.forEach(dispose);cutGroup.children.forEach(dispose);pickGroup.children.forEach(dispose);axes.geometry.dispose();axes.material.dispose();renderer.domElement.removeEventListener('webglcontextlost',lost);renderer.domElement.removeEventListener('pointerdown',pickDown);renderer.domElement.removeEventListener('pointerup',pickUp);canvas.removeEventListener('pointerdown',dragDown,true);canvas.removeEventListener('pointermove',dragMove,true);canvas.removeEventListener('pointerup',dragEnd,true);canvas.removeEventListener('pointercancel',dragEnd,true);canvas.removeEventListener('lostpointercapture',dragEnd,true);for(const h of handles){h.removeEventListener('pointerdown',gestureDown);h.removeEventListener('pointermove',gestureMove);h.removeEventListener('pointerup',gestureEnd);h.removeEventListener('pointercancel',gestureEnd);h.removeEventListener('lostpointercapture',gestureEnd);h.removeEventListener('keydown',gestureKey);}renderer.dispose();renderer.domElement.remove();state.current=null;};
   },[]);
   useEffect(()=>{
     const s=state.current;if(!s)return;
@@ -309,5 +341,5 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
   },[pickedPoints]);
   useEffect(()=>{state.current?.fit(cameraDirection.current,!!plates);},[reset]);
   useEffect(()=>{if(view?.type){state.current?.fit(activeDirection.current(view.type),!!plates||view.type==='bed');}},[view,plates?.map(p=>p.index).join(','),bed]);
-  return <div className="canvas-host" ref={host}>{error&&<div className="webgl-error">WebGL unavailable</div>}<div className="mono-resize-overlay" ref={resizeUI} style={{display:'none'}}><svg aria-hidden="true"><polygon fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="5 4"/></svg>{[0,1,2,3].map(i=><button key={i} type="button" className="mono-resize-handle" aria-label={resizeLabel+' '+(i+1)} title={resizeLabel}/>)}</div></div>;
+  return <div className="canvas-host" ref={host}>{error&&<div className="webgl-error">WebGL unavailable</div>}<div className="mono-resize-overlay" ref={resizeUI} style={{display:'none'}}><svg aria-hidden="true"><polygon fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="5 4"/><line stroke="currentColor" strokeWidth="1.4"/></svg>{[0,1,2,3].map(i=><button key={i} type="button" className="mono-resize-handle" data-kind="resize" aria-label={resizeLabel+' '+(i+1)} title={resizeLabel}/>)}<button type="button" className="mono-rotate-handle" data-kind="rotate" aria-label={rotateLabel} title={rotateLabel}>↻</button></div></div>;
 }

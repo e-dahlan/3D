@@ -53,7 +53,7 @@ name_offset_x = 0; // [-120:0.5:120]
 name_offset_y = 0; // [-120:0.5:120]
 
 // Name rotation | زاوية الاسم
-name_tilt_angle = 0; // [-45:1:45]
+name_tilt_angle = 0; // [-180:1:180]
 
 // Same-color contour backing behind the name | خلفية للاسم بلون الحرف الكبير
 show_name_backing = true;

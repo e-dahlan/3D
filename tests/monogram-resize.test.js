@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {nameScale,radialResize} from '../src/lib/monogram-resize.js';
+import {nameScale,radialResize,rotationAngle,angularDelta,ornamentSize} from '../src/lib/monogram-resize.js';
 import {compile,prepareSource} from '../src/lib/compiler.js';
 import {defaults} from '../src/lib/parser.js';
 import {fontFilesForParams} from '../src/lib/font-options.js';
@@ -25,3 +25,5 @@ test('manual drag factor preserves original Arabic and Latin contours, rotation 
   assert.ok(Math.abs(a.size[2]-b.size[2])<.001);
  }
 });
+
+test('independent decoration dimensions and full circle rotation are clamped without changing other parameters',()=>{assert.equal(ornamentSize(12,1.5),18);assert.equal(ornamentSize(34,2),35);assert.equal(ornamentSize(4,.3),4);assert.equal(rotationAngle(170,30),-160);assert.equal(rotationAngle(-170,-30),160);assert.equal(angularDelta([1,0],[0,1]),90);});
