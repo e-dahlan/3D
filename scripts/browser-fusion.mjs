@@ -12,7 +12,7 @@ try{
  await page.addInitScript(()=>{localStorage.setItem('formforge-lang','en');const W=window.Worker;window.Worker=class extends W{constructor(...args){super(...args);this.addEventListener('error',e=>console.error('WORKER ERROR',e.message,e.filename,e.lineno));this.addEventListener('message',e=>{if(e.data?.type==='error'||e.data?.type==='log')console.log('WORKER',e.data.type,e.data.message);if(e.data?.type==='result')console.log('EXACT MESHES',e.data.meshes.map(m=>m.part+':'+m.buffer.byteLength).join(','));});}};});
  for(const [style,label] of [['fusion','KIMO'],['playful','KIMO'],['graffiti','كيمو']]){
   const settings={params:{fusion_style:style,label,fusion_use:'keychain'},colors:{},names:[],copies:1,printMode:'ams'};
-  await page.goto(url+'/#/model/lab_crazy?settings='+encodeURIComponent(JSON.stringify(settings)));
+  await page.goto(url+'/?browser-fusion='+style+'#/model/lab_crazy?settings='+encodeURIComponent(JSON.stringify(settings)));
   await page.locator('.status.ready,.render-error').first().waitFor({timeout:120000});
   assert.equal(await page.locator('.render-error').count(),0,await page.locator('.render-error').allTextContents().then(a=>a.join(' ')));
   await page.screenshot({path:'fusion-'+style+'.png'});

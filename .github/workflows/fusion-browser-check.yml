@@ -23,6 +23,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node --test tests/fusion-names.test.js
       - run: npx vite build
       - run: npm install --no-save --package-lock=false playwright@1.51.1
       - name: Real browser model check
