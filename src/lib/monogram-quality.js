@@ -1,6 +1,5 @@
 import {caps,contains,overlap} from './direct-name.js';
 import {bounds,splitIndependentMesh} from './three-mf.js';
-const area=g=>Math.abs(g.edges.reduce((s,[a,b])=>s+a[0]*b[1]-a[1]*b[0],0))/2;
 const bboxArea=g=>Math.max(0,g.box[2]-g.box[0])*Math.max(0,g.box[3]-g.box[1]);
 const intersects=(a,b)=>{
  if(overlap(a,b))return true;

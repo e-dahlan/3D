@@ -44,5 +44,22 @@ try{
  await page.waitForFunction(()=>parseInt(document.querySelector('[data-testid="monogram-decoration-1-transform"]').textContent.split('·')[1])!==0);
  await page.locator('.status.ready').waitFor({timeout:90000});
  await page.screenshot({path:'monogram-resize.png'});
+ const studio=page.locator('.studio-steps');
+ assert.equal(await studio.locator('.studio-step-tabs button').count(),4);
+ await page.keyboard.press('Escape');
+ await page.locator('.mono-resize-overlay').waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'Edit decoration on model',exact:true}).click();
+ await page.keyboard.press('Control+d');
+ await page.locator('.status.ready').waitFor({timeout:90000});
+ await page.waitForFunction(()=>document.querySelector('.mono-count').textContent.includes('2 / 12'));
+ await page.keyboard.press('Delete');
+ await page.waitForFunction(()=>document.querySelector('.mono-count').textContent.includes('1 / 12'));
+ await page.keyboard.press('Control+z');
+ await page.waitForFunction(()=>document.querySelector('.mono-count').textContent.includes('2 / 12'));
+ await page.keyboard.press('Control+y');
+ await page.waitForFunction(()=>document.querySelector('.mono-count').textContent.includes('1 / 12'));
+ await studio.getByRole('button',{name:'Advanced',exact:true}).click();
+ await studio.getByRole('checkbox',{name:'Highlight potentially detached parts',exact:true}).waitFor({state:'visible'});
+ console.log('MONOGRAM BROWSER PASS unified steps and editing shortcuts');
  console.log('MONOGRAM BROWSER PASS direct proportional resize');
 }finally{await browser?.close();server.kill();}

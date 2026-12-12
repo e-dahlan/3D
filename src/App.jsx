@@ -313,7 +313,7 @@ export default function App({initialProjectsOpen=false}={}){
   useEffect(()=>{
     if(page!=='studio'||!customMonogram)return;
     function shortcut(e){
-      if(e.target?.closest?.('input,textarea,select,[contenteditable=true],dialog')||e.altKey)return;
+      if(e.defaultPrevented||e.target?.closest?.('input,textarea,select,[contenteditable=true],dialog')||e.altKey)return;
       const part=selectedMonogramPart,slot=ornamentId(part),prefix=slot?ornamentPrefix(slot):null,mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
       if(mod&&key==='z'){e.preventDefault();e.shiftKey?studioHistory.redo():studioHistory.undo();return;}
       if(mod&&key==='y'){e.preventDefault();studioHistory.redo();return;}
