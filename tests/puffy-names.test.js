@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import JSZip from 'jszip';
 import {compile,prepareSource} from '../src/lib/compiler.js';
 import {defaults,partsOf} from '../src/lib/parser.js';
 import {fontFilesForParams} from '../src/lib/font-options.js';
-import {bounds,indexedMesh,makePrintPlan,splitIndependentMesh} from '../src/lib/three-mf.js';
+import {bounds,indexedMesh,makePrintPlan,splitIndependentMesh,exportThreeMF} from '../src/lib/three-mf.js';
 import {inspectTopology} from '../src/lib/print-analysis.js';
 const source=fs.readFileSync('src/models/puffy_names.scad','utf8'),base=defaults(source);
 const fontCache=new Map();
@@ -42,4 +43,11 @@ test('two color regions share an aligned flat interface, have no positive overla
  const opts={colors:{part_1:p.base_color,part_2:p.text_color},bed:[215,215,245]};
  assert.equal(makePrintPlan('puffy_names',p,meshes,{...opts,mode:'ams'}).length,1);
  const beds=makePrintPlan('puffy_names',p,meshes,{...opts,mode:'separate'});assert.equal(beds.length,2);assert.ok(beds.every(g=>Math.abs(bounds(g).min[2])<.01));
+ for(const printMode of ['ams','separate']){
+  const zip=await JSZip.loadAsync(await exportThreeMF({model:'puffy_names',params:p,meshes,...opts,printMode}));
+  const settings=JSON.parse(await zip.file('Metadata/project_settings.config').async('string'));
+  const config=await zip.file('Metadata/model_settings.config').async('string');
+  assert.deepEqual(settings.filament_colour,[p.base_color.toUpperCase(),p.text_color.toUpperCase()]);
+  assert.equal((config.match(/<plate>/g)||[]).length,printMode==='ams'?1:2);
+ }
 });
