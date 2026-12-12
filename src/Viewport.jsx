@@ -58,12 +58,14 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       if(!drag||drag.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();
       const p=rayAt(e).ray.intersectPlane(drag.plane,new THREE.Vector3());if(!p)return;
       drag.dx=p.x-drag.start.x;drag.dy=p.y-drag.start.y;
+      if(illusionPartSlot(drag.part)){const k=drag.part+'_',params=resizePick.current.params,sign=params[k+'side']==='left'?-1:1,gap=Number(params[k+'gap'])||0;drag.dx=sign*(Math.max(0,Math.min(12,gap+sign*drag.dx))-gap);drag.dy=0;}
       drag.mesh.position.copy(drag.original).add(new THREE.Vector3(drag.dx,drag.dy,0));
     };
     const dragEnd=e=>{
       if(!drag||drag.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();
       const d=drag;drag=null;controls.enabled=true;renderer.domElement.style.cursor='';
       if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId);
+      if(illusionPartSlot(d.part))d.mesh.position.copy(d.original);
       if(e.type==='pointerup'&&dragPick.current&&Math.hypot(d.dx,d.dy)>.20)dragPick.current(d.part,d.dx,d.dy);
       else d.mesh.position.copy(d.original);
     };

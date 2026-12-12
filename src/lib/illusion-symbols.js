@@ -72,3 +72,27 @@ export function splitIllusionProfiles(buffer){
  return {part:slot===1?'illusion_name_profiles':'illusion_decor_'+(slot-1),buffer:out};
  });
 }
+
+/** Uniform-material centre of gravity projected into the actual convex rail footprint.
+ * This is a static balance estimate only; it does not model adhesion, impact or infill.
+ */
+export function illusionStability(meshes){
+ const base=meshes?.find(m=>m.part==='base');if(!base)return null;
+ const foot=[];let minZ=Infinity;
+ const bd=new DataView(base.buffer);
+ for(let i=0;i<bd.getUint32(80,true);i++)for(let j=0;j<3;j++)minZ=Math.min(minZ,bd.getFloat32(104+50*i+j*12,true));
+ for(let i=0;i<bd.getUint32(80,true);i++)for(let j=0;j<3;j++){const at=96+50*i+j*12;if(bd.getFloat32(at+8,true)<=minZ+.05)foot.push([bd.getFloat32(at,true),bd.getFloat32(at+4,true)]);}
+ const points=[...new Map(foot.map(p=>[p.join(','),p])).values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ const half=ps=>{const out=[];for(const p of ps){while(out.length>1&&turn(out.at(-2),out.at(-1),p)<=0)out.pop();out.push(p);}return out;};
+ const hull=[...half(points).slice(0,-1),...half([...points].reverse()).slice(0,-1)];if(hull.length<3)return null;
+ let mass=0,moment=[0,0,0];
+ for(const mesh of meshes){const d=new DataView(mesh.buffer);let vol=0,m=[0,0,0];
+  for(let i=0;i<d.getUint32(80,true);i++){const [a,b,c]=Array.from({length:3},(_,j)=>Array.from({length:3},(_,k)=>d.getFloat32(96+i*50+12*j+4*k,true)));const v=(a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;vol+=v;for(let k=0;k<3;k++)m[k]+=v*(a[k]+b[k]+c[k])/4;}
+  if(Math.abs(vol)>1e-8){mass+=Math.abs(vol);for(let k=0;k<3;k++)moment[k]+=Math.sign(vol)*m[k];}
+ }
+ if(!mass)return null;
+ const center=moment.map(n=>n/mass);let margin=Infinity;
+ for(let i=0;i<hull.length;i++){const a=hull[i],b=hull[(i+1)%hull.length];margin=Math.min(margin,turn(a,b,center)/Math.hypot(b[0]-a[0],b[1]-a[1]));}
+ return {center,margin,stable:margin>=.7};
+}
