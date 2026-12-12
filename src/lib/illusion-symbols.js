@@ -50,3 +50,25 @@ export function illusionDecorPatch(p,slot,change){
  if(change.gap!==undefined)out[k+'gap']=Math.round(bounded(change.gap,0,0,12)*2)/2;
  return out;
 }
+
+// A direct gesture on a decorative cell changes spacing along the rail,
+// or applies a uniform profile transform to both of its projected faces.
+export const illusionPartSlot=part=>/^illusion_decor_[1-4]$/.test(part||'')?Number(part.at(-1)):0;
+export const illusionPartLocked=(p,part)=>!!(illusionPartSlot(part)&&p[part+'_locked']);
+export function illusionGesture(p,part,{dx,ratio,delta}={}){
+ const slot=illusionPartSlot(part),k=part+'_';if(!slot||illusionPartLocked(p,part))return {};
+ return illusionDecorPatch(p,slot,{...(Number.isFinite(dx)?{gap:(Number(p[k+'gap'])||0)+dx*(p[k+'side']==='left'?-1:1)}:{}),...(Number.isFinite(ratio)?{scale:(Number(p[k+'scale'])||1)*ratio}:{}),...(Number.isFinite(delta)?{tilt:(Number(p[k+'tilt'])||0)+delta}:{})});
+}
+export function illusionProfileSource(source){
+ const i=source.indexOf('// LAB_ILLUSION_ROW_SCENE');if(i<0)throw Error('Missing illusion profile marker');
+ return source.slice(0,i)+'illusion_edit_profiles();';
+}
+export function splitIllusionProfiles(buffer){
+ const v=new DataView(buffer),n=v.getUint32(80,true),groups=new Map(),src=new Uint8Array(buffer);
+ for(let i=0;i<n;i++){const slot=Math.floor((v.getFloat32(104+i*50,true)+.01)/2);if(slot<1||slot>5)continue;if(!groups.has(slot))groups.set(slot,[]);groups.get(slot).push(i);}
+ return [...groups.entries()].map(([slot,faces])=>{
+ const out=new ArrayBuffer(84+faces.length*50),dst=new Uint8Array(out),d=new DataView(out);d.setUint32(80,faces.length,true);
+ faces.forEach((i,j)=>{const at=84+j*50;dst.set(src.subarray(84+i*50,134+i*50),at);for(let k=0;k<3;k++){const off=at+20+k*12;d.setFloat32(off,d.getFloat32(off,true)-slot*2,true);}});
+ return {part:slot===1?'illusion_name_profiles':'illusion_decor_'+(slot-1),buffer:out};
+ });
+}

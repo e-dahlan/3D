@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import JSZip from 'jszip';
 import {compile,prepareSource,fonts} from '../src/lib/compiler.js';
 import {defaults} from '../src/lib/parser.js';
-import {illusionSymbols,illusionLayout,normalizeIllusionName,appendIllusionSymbol,illusionDecorPatch} from '../src/lib/illusion-symbols.js';
+import {illusionSymbols,illusionLayout,normalizeIllusionName,appendIllusionSymbol,illusionDecorPatch,illusionProfileSource,splitIllusionProfiles,illusionGesture} from '../src/lib/illusion-symbols.js';
 import {cleanParams} from '../src/lib/design-settings.js';
 import {bounds,makePrintPlan,exportThreeMF} from '../src/lib/three-mf.js';
 import {inspectTopology,analyzeMesh} from '../src/lib/print-analysis.js';
@@ -44,4 +44,11 @@ test('three base forms, decorative colors, separate beds and AMS retain closed m
  for(let i=0;i<meshes.length;i++)for(let j=i+1;j<meshes.length;j++){const hit=await compile('intersection(){import("/a.stl");import("/b.stl");}',{},()=>{},true,{'a.stl':meshes[i].buffer,'b.stl':meshes[j].buffer});const vol=hit?analyzeMesh(hit).volume:0;assert.ok(vol<.02,'intersection '+meshes[i].part+' '+meshes[j].part+': '+vol);}
  const bed=[220,220,250],colors={base:'#112233',sculpture:'#AA8833',symbols:'#EE77AA'};
  for(const mode of ['ams','separate']){const groups=makePrintPlan('lab_illusion',p,meshes,{mode,bed,colors});assert.ok(groups.length>0);assert.ok(groups.every(g=>bounds(g).size.every((n,i)=>n<=bed[i]+.01)));if(mode==='separate')assert.ok(groups.every(g=>new Set(g.map(m=>colors[m.part])).size===1));const zip=await JSZip.loadAsync(await exportThreeMF({model:'lab_illusion',params:p,meshes,groups,colors,bed,printMode:mode}));assert.ok(zip.file('3D/3dmodel.model'));}
+});
+
+test('exact edit profiles preserve separate decorative IDs, and dragging updates paired-cell spacing',async()=>{
+ const p={label:'AHMED♥',second_text:'MOHAMD',illusion_decor_1_type:'heart',illusion_decor_1_side:'left'};
+ const m=splitIllusionProfiles(await render(p,'all',illusionProfileSource(source)));
+ assert.ok(m.some(x=>x.part==='illusion_name_profiles'));const d=m.find(x=>x.part==='illusion_decor_1');assert.ok(d);closed(d.buffer,'edit decoration');
+ assert.deepEqual(illusionGesture(p,'illusion_decor_1',{dx:-3,ratio:1.2,delta:30}),{illusion_decor_1_gap:3,illusion_decor_1_scale:1.2,illusion_decor_1_tilt:30});
 });

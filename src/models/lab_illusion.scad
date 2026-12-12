@@ -1,4 +1,5 @@
 // D3_NATIVE_MODEL — English dual-view letter cells.
+// D3_CLEAN_COLLAPSED_FACES
 /* [Text] */
 label="DUAL";
 second_text="NAME";
@@ -155,6 +156,12 @@ module assembly(){union(){art_floor();letters();
 // have independent material because they are the same physical volume.
 module decor_region(){for(i=[0:n-1])if(slot(i)>0)translate([center(i)-pitch(i)/2,-10000,thickness])cube([pitch(i),20000,10000]);}
 module art(){difference(){assembly();translate([-10000,-10000,-10000+thickness])cube([20000,20000,10000]);}}
+// Flat projection editor: authentic paired silhouettes, tagged by height
+// only for the view-only worker. Both names remain constrained to one rail.
+module illusion_edit_profiles(){
+ for(i=[0:n-1])let(k=slot(i),tag=k>0?k+1:1)
+  translate([center(i),0,tag*2])linear_extrude(.6)profileA(i);
+}
 // LAB_ILLUSION_ROW_SCENE
 if(export_part=="base")plate();
 else if(export_part=="sculpture")difference(){art();if(illusion_separate_symbols)decor_region();}

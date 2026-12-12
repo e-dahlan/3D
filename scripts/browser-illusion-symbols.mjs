@@ -9,6 +9,10 @@ try{for(let i=0;i<100;i++){try{if((await fetch(url)).ok)break}catch{}await new P
  await page.getByRole('button',{name:'Insert Heart',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('[data-testid=illusion-pairs]').textContent.includes('♥'));
  await page.getByRole('button',{name:'Add decoration',exact:true}).click();await page.locator('.status.ready').waitFor({timeout:120000});
+ await page.getByRole('button',{name:'Edit decoration in 3D',exact:true}).click();
+ const overlay=page.locator('.mono-resize-overlay[data-part="illusion_decor_1"]');await overlay.waitFor({state:'visible',timeout:60000});
+ await overlay.locator('.mono-rotate-handle').focus();await page.keyboard.press('ArrowRight');
+ await page.getByRole('button',{name:'Finish decoration editing',exact:true}).click();await page.locator('.status.ready').waitFor({timeout:120000});
  await page.getByRole('button',{name:'View first name',exact:true}).click();await page.screenshot({path:'illusion-first.png'});
  await page.getByRole('button',{name:'View second name',exact:true}).click();await page.screenshot({path:'illusion-second.png'});
  console.log('ILLUSION BROWSER PASS');}finally{await browser?.close();server.kill();}
