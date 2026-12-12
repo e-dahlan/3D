@@ -138,7 +138,7 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
   const illusionScene='// LAB_ILLUSION_ROW_SCENE';
   if(source.includes(illusionScene)){
     const probe=source.slice(0,source.indexOf(illusionScene));
-    if(!source.includes('export_part="base";')){
+    if(!source.includes('export_part="base";')&&(!source.includes('export_part="symbols";')||/\billusion_separate_symbols\s*=\s*true;/.test(source))){
       const pairs=JSON.parse(source.match(/\billusion_pairs\s*=\s*(\[.*?\]);/)?.[1]||'[]');
       for(const [j,profile,marker] of [[0,'profileA','// LAB_ROW_A_LINKS'],[1,'profileB','// LAB_ROW_B_LINKS']]){
         const links=[];
@@ -150,7 +150,7 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
       }
     }
     source=source.replace(illusionScene,'');
-    if(!source.includes('export_part="base";')){
+    if(!source.includes('export_part="base";')&&(!source.includes('export_part="symbols";')||/\billusion_separate_symbols\s*=\s*true;/.test(source))){
       const marker='// LAB_ILLUSION_SOLID_LINKS',probe3d=source.replace(marker,'').replace(/export_part\s*=\s*"[^"]*";/,'export_part="sculpture";').replace(/\billusion_separate_symbols\s*=\s*true;/,'illusion_separate_symbols=false;');
       const mesh=await compile(probe3d,fontData,log),floor=Number(source.match(/\bthickness\s*=\s*([\d.]+)/)?.[1]??2);
       const width=Number(source.match(/\billusion_support_width\s*=\s*([\d.]+)/)?.[1]??.85);

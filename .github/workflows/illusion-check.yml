@@ -1,0 +1,42 @@
+name: Illusion symbol checks
+on:
+  push:
+    branches: [main, fix/illusion-symbols]
+    paths:
+      - 'src/models/lab_illusion.scad'
+      - 'src/lib/illusion-*.js'
+      - 'src/lib/lab-data.js'
+      - 'src/lib/compiler.js'
+      - 'src/IllusionControls.jsx'
+      - 'src/App.jsx'
+      - 'tests/illusion-symbols.test.js'
+      - 'scripts/browser-illusion-symbols.mjs'
+      - '.github/workflows/illusion-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  illusion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/illusion-symbols.test.js
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - name: Browser symbol editor
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_PATH" ]; then npx playwright install --with-deps chromium; fi
+          node scripts/browser-illusion-symbols.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: illusion-projection-previews
+          path: illusion-*.png
+          if-no-files-found: ignore
