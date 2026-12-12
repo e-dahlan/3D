@@ -7,7 +7,12 @@ export function parameterSteps(params,model){
  const result={design:[],dimensions:[],colors:[],advanced:[]};
  for(const p of params){
   if(p.hidden)continue;
-  if(p.type==='color')result.colors.push(p);
+  if(p.type==='color'||model==='lab_sweep'&&p.name==='sweep_color_mode')result.colors.push(p);
+  else if(model==='lab_sweep'){
+   if(p.section==='Text'||['part_to_generate','sweep_direction','side_icon','sweep_icon','distance_special_char'].includes(p.name)||p.section==='Direct editing')result.design.push(p);
+   else if(p.section==='Dimensions'||['letter_caps_thickness'].includes(p.name))result.dimensions.push(p);
+   else result.advanced.push(p);
+  }
   else if(model==='business_station'){
    if(p.name==='clearance'||p.name==='logo_height'||p.name==='cap_thickness'||p.name==='tag_depth')result.advanced.push(p);
    else if(p.section==='Dimensions')result.dimensions.push(p);

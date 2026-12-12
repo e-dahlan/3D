@@ -6,6 +6,7 @@ import {procedural} from './lib/preview.js';
 import {nameScale,rotationAngle,angularDelta,ornamentSize} from './lib/monogram-resize.js';
 import {ornamentId,ornamentPrefix,monogramLocked} from './lib/monogram-controls.js';
 import {calligraphyPart} from './lib/calligraphy-edit.js';
+import {sweepPrefix,sweepLocked} from './lib/sweep-edit.js';
 import {bedDimensionGuides,dimensionReferencePlate,rectanglesOverlap} from './lib/bed-dimensions.js';
 export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,showBedDimensions=true,bedLabel="Bed",onPlateSelect,onMeasurePoint,pickedPoints,riskMap=null,onPaintFace,onDragPart,onTransformPart,selectedPart,onSelectPart,editableParts,resizeLabel='Resize selected part proportionally',rotateLabel='Rotate selected part',captureRef}){
   const host=useRef(),state=useRef(),callback=useRef(onDimensions);callback.current=onDimensions;
@@ -45,7 +46,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       const hit=rayAt(e).intersectObjects(group.children.filter(m=>m.visible),false)[0];
       if(!hit||!(resizePick.current.editableParts?resizePick.current.editableParts.includes(hit.object.name):/^(Arabic_Name|Decor_(?:[1-9]|1[0-2]))$/.test(hit.object.name))){resizePick.current.onSelectPart?.(null);return;}
       resizePick.current.onSelectPart?.(hit.object.name);
-      if(monogramLocked(resizePick.current.params,hit.object.name))return;
+      if(monogramLocked(resizePick.current.params,hit.object.name)||sweepLocked(resizePick.current.params,hit.object.name))return;
       const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-hit.point.z);
       const start=rayAt(e).ray.intersectPlane(plane,new THREE.Vector3());if(!start)return;
       e.preventDefault();e.stopImmediatePropagation();controls.enabled=false;
@@ -72,7 +73,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     const partBounds=m=>{if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();m.updateWorldMatrix(true,false);return {local:m.geometry.boundingBox,world:m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)};};
     function refreshResize(){
       const m=resizePick.current.onTransformPart&&selectedMesh();
-      if(!m||monogramLocked(resizePick.current.params,m.name)||camera.position.z<-.01){overlay.style.display='none';return;}
+      if(!m||monogramLocked(resizePick.current.params,m.name)||sweepLocked(resizePick.current.params,m.name)||camera.position.z<-.01){overlay.style.display='none';return;}
       const {local:b}=partBounds(m);if(b.isEmpty()){overlay.style.display='none';return;}
       camera.updateMatrixWorld();
       const corners=[[b.min.x,b.min.y],[b.max.x,b.min.y],[b.max.x,b.max.y],[b.min.x,b.max.y]].map(([x,y])=>m.localToWorld(new THREE.Vector3(x,y,b.max.z+.03)).project(camera));
@@ -96,13 +97,13 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
     }
     function gestureDown(e){
       if(!resizePick.current.onTransformPart||e.button!==0||sizing||drag)return;
-      const mesh=selectedMesh();if(!mesh||monogramLocked(resizePick.current.params,mesh.name))return;
+      const mesh=selectedMesh();if(!mesh||monogramLocked(resizePick.current.params,mesh.name)||sweepLocked(resizePick.current.params,mesh.name))return;
       const {local,world}=partBounds(mesh),localCenter=local.getCenter(new THREE.Vector3()),center=mesh.localToWorld(localCenter.clone());
       const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-world.max.z-.03);
       const start=rayAt(e).ray.intersectPlane(plane,new THREE.Vector3());if(!start)return;
       e.preventDefault();e.stopPropagation();controls.enabled=false;
-      const part=mesh.name,p=resizePick.current.params,slot=ornamentId(part),prefix=slot?ornamentPrefix(slot):null,call=resizePick.current.editableParts?calligraphyPart(part):null;
-      sizing={mesh,part,plane,center,localCenter,start:[start.x-center.x,start.y-center.y],base:call?nameScale(p[call+'_edit_scale']):prefix?ornamentSize(p[prefix+'_size']):nameScale(p.name_drag_scale),proportional:!!call||part==='Arabic_Name',angle:Number(call?p[call+'_edit_tilt']:prefix?p[prefix+'_rotation']:p.name_tilt_angle)||0,position:mesh.position.clone(),scale:mesh.scale.clone(),rotation:mesh.rotation.clone(),ratio:1,delta:0,kind:e.currentTarget.dataset.kind,id:e.pointerId,target:e.currentTarget};
+      const part=mesh.name,p=resizePick.current.params,slot=ornamentId(part),prefix=slot?ornamentPrefix(slot):null,call=resizePick.current.editableParts?calligraphyPart(part):null,sweep=sweepPrefix(part);
+      sizing={mesh,part,plane,center,localCenter,start:[start.x-center.x,start.y-center.y],base:sweep?nameScale(p[sweep+'_scale']):call?nameScale(p[call+'_edit_scale']):prefix?ornamentSize(p[prefix+'_size']):nameScale(p.name_drag_scale),proportional:!!sweep||!!call||part==='Arabic_Name',angle:Number(call?p[call+'_edit_tilt']:prefix?p[prefix+'_rotation']:p.name_tilt_angle)||0,position:mesh.position.clone(),scale:mesh.scale.clone(),rotation:mesh.rotation.clone(),ratio:1,delta:0,kind:e.currentTarget.dataset.kind,id:e.pointerId,target:e.currentTarget};
       e.currentTarget.setPointerCapture(e.pointerId);
     }
     function gestureMove(e){
