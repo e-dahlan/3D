@@ -149,3 +149,12 @@ test('stand edit preview lays the real parts flat without mutating print buffers
  const edited=await render({primary_edit_tilt:12,primary_edit_scale:1.1},'part_1');
  assert.ok(topology(edited).closed);
 });
+
+test('primary-only manual scale is uniform, translation is real and no secondary is created',async()=>{
+ const p={display_mode:'flat',show_second_name:false,edge_radius:0},before=bounds([{buffer:await render(p,'part_1')}]);
+ const after=bounds([{buffer:await render({...p,primary_edit_x:10,primary_edit_y:-7,primary_edit_scale:1.2},'part_1')}]);
+ for(const axis of [0,1])assert.ok(Math.abs(after.size[axis]/before.size[axis]-1.2)<.002);
+ assert.ok(Math.abs((after.min[0]+after.max[0]-before.min[0]-before.max[0])/2-10)<.01);
+ assert.ok(Math.abs((after.min[1]+after.max[1]-before.min[1]-before.max[1])/2+7)<.01);
+ assert.equal(await render(p,'part_2'),null);
+});

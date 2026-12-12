@@ -247,6 +247,6 @@ export function calligraphyLayout(buffer,{width,height,bite,stand,smartJoin=true
  const pts=[...visiblePoints(primary).map(tp),...visiblePoints(placed).map(ts)];
  // Only the installed Z origin is changed, not the user's chosen XY placement.
  // No additional stand warping or automatic correction after a manual edit.
- const editedFloor=stand&&pts.length?Math.min(...pts.map(p=>p[1])):floor;
+ const editedFloor=stand&&pts.length?pts.reduce((m,p)=>Math.min(m,p[1]),Infinity):floor;
  return {primary:wrap(ordinary.primary,primaryEdit,p0),secondary:wrap(ordinary.secondary,secondaryEdit,p1),backing:wrap(ordinary.backing,secondaryEdit,p1),floor:editedFloor};
 }

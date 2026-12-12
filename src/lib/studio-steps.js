@@ -22,6 +22,7 @@ export function parameterSteps(params,model){
   else if(['range','number'].includes(p.type)&&!primarySizes.test(p.name))result.dimensions.push(p);
   else result.design.push(p);
  }
+ if(model==='calligraphy_name')result.design.sort((a,b)=>Number(b.name==='display_mode')-Number(a.name==='display_mode'));
  return result;
 }
 export const studioPresets={

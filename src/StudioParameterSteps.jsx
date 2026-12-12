@@ -13,11 +13,12 @@ export default function StudioParameterSteps({model,lang,controls,params,renderF
  const active=available.find(x=>x[0]===tab)?.[0]||available[0]?.[0]||'design',index=available.findIndex(x=>x[0]===active);
  const presets=styleChooser||externalStyleChooser?[]:studioPresets[model]||[];
  return <section className="parameter-group studio-steps">
+ {presets.length>0&&<div className="studio-preset-list"><small>{tr('Start from a preset','ابدأ من إعداد جاهز')}</small><div>{presets.map(([en,arabic,patch])=><button key={en} type="button" aria-pressed={Object.entries(patch).every(([k,v])=>params[k]===v)} className={Object.entries(patch).every(([k,v])=>params[k]===v)?'selected':''} onClick={()=>onPatch(patch)}>{ar?arabic:en}</button>)}</div></div>}
  <div className="studio-step-heading"><div><strong>{tr('Customize your design','خصص تصميمك')}</strong><small>{tr('Change a step in any order.','يمكنك الانتقال بين الخطوات بأي ترتيب.')}</small></div><span dir="ltr">{index+1}/{available.length}</span></div>
  <nav className="studio-step-tabs" aria-label={tr('Customization steps','خطوات التخصيص')}>{available.map(([id,en,arabic,Icon],i)=><button key={id} type="button" className={active===id?'selected':''} aria-pressed={active===id} onClick={()=>setTab(id)}><Icon size={16}/><span>{model==='calligraphy_name'&&id==='design'?tr('Names','الأسماء'):model==='calligraphy_name'&&id==='dimensions'?tr('Layout','التنسيق'):ar?arabic:en}</span></button>)}</nav>
  <div className="studio-step-content">
  {active==='design'&&styleChooser}
- {active==='design'&&presets.length>0&&<div className="studio-preset-list"><small>{tr('Start from a preset','ابدأ من إعداد جاهز')}</small><div>{presets.map(([en,arabic,patch])=><button key={en} type="button" aria-pressed={Object.entries(patch).every(([k,v])=>params[k]===v)} className={Object.entries(patch).every(([k,v])=>params[k]===v)?'selected':''} onClick={()=>onPatch(patch)}>{ar?arabic:en}</button>)}</div></div>}
+
  {customSections?customSections[active]:model==='business_station'&&active==='design'?<>
  {groups.design.filter(p=>!/^badge_[123]_/.test(p.name)).map(renderField)}
  <small className="studio-step-note">{tr('Each badge is a removable cap. Program the physical NFC tags separately; the printed icon does not set the link.','كل شارة غطاء مستقل. برمج شرائح NFC الفعلية بشكل منفصل؛ الشعار المطبوع لا يحدد الرابط.')}</small>
