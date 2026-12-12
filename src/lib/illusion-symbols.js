@@ -1,0 +1,52 @@
+// Symbols are canonical tokens, never rendered by an emoji font.
+export const illusionSymbols=[{"glyph":"♥","id":"heart","en":"Heart","ar":"قلب"},{"glyph":"★","id":"star","en":"Star","ar":"نجمة"},{"glyph":"☺","id":"smile","en":"Smile","ar":"ابتسامة"},{"glyph":"♛","id":"crown","en":"Crown","ar":"تاج"},{"glyph":"✦","id":"sparkle","en":"Sparkle","ar":"بريق"},{"glyph":"🦋","id":"butterfly","en":"Butterfly","ar":"فراشة"},{"glyph":"☾","id":"moon","en":"Crescent","ar":"هلال"},{"glyph":"✿","id":"flower","en":"Flower","ar":"وردة"},{"glyph":"⚡","id":"bolt","en":"Lightning","ar":"برق"},{"glyph":"♫","id":"music","en":"Music note","ar":"نوتة موسيقية"}];
+const aliases=new Map([["❤","♥"],["💖","♥"],["💕","♥"],["💗","♥"],["💙","♥"],["💜","♥"],["💛","♥"],["🤍","♥"],["🖤","♥"],["⭐","★"],["🌟","★"],["☆","★"],["🙂","☺"],["😀","☺"],["😊","☺"],["😃","☺"],["👑","♛"],["✨","✦"],["🌙","☾"],["🌸","✿"],["🌼","✿"],["🌺","✿"],["🎵","♫"],["🎶","♫"],...illusionSymbols.map(s=>[s.glyph,s.glyph])]);
+const glyphs=new Set(illusionSymbols.map(s=>s.glyph));
+export const isIllusionSymbol=s=>glyphs.has(s);
+export const illusionGlyph=id=>illusionSymbols.find(s=>s.id===id)?.glyph||'♥';
+export function normalizeIllusionName(value){
+ return Array.from(String(value??'').normalize('NFKC').replace(/[\uFE0E\uFE0F\u200D]/gu,'')).map(c=>aliases.get(c)||c).filter(c=>/^[A-Za-z0-9 '-]$/.test(c)||glyphs.has(c)).slice(0,65).join('');
+}
+export const illusionTokens=value=>Array.from(normalizeIllusionName(value).trim()).filter(c=>c!==' ');
+const bounded=(v,d,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(+v)?+v:d));
+export function illusionDecorations(p){
+ return [1,2,3,4].flatMap(i=>{
+ const k='illusion_decor_'+i+'_',kind=p[k+'type'];if(!illusionSymbols.some(s=>s.id===kind))return [];
+ return [{slot:i,glyph:illusionGlyph(kind),side:p[k+'side']==='left'?'left':'right',scale:bounded(p[k+'scale'],1,.5,1.5),tilt:bounded(p[k+'tilt'],0,-180,180),mirror:!!p[k+'mirror'],gap:bounded(p[k+'gap'],0,0,12),locked:!!p[k+'locked']}];
+ });
+}
+// Each physical cell needs a silhouette from both viewing directions.
+// Keep inline symbols in their own cell whenever possible; only combine
+// contiguous tokens when the optional padding cannot cover a large mismatch.
+function groups(tokens,n){
+ return Array.from({length:n},(_,i)=>tokens.slice(Math.floor(i*tokens.length/n),Math.floor((i+1)*tokens.length/n)).join(''));
+}
+function addPadding(tokens,n,p){
+ const g=illusionGlyph(p.illusion_balance_symbol),out=tokens.slice(),side=p.illusion_balance_side||'end';
+ for(let i=0;i<n;i++){if(side==='start'||side==='both'&&i%2===0)out.unshift(g);else out.push(g);}
+ return out;
+}
+export function illusionLayout(p={}){
+ let A=illusionTokens(p.label),B=illusionTokens(p.second_text);
+ if(!A.length)A=Array.from('DUAL');if(!B.length)B=Array.from('NAME');
+ const countA=A.length,countB=B.length,diff=Math.abs(countA-countB),auto=p.illusion_balance==='auto';
+ const filled=auto?Math.min(diff,Math.floor(bounded(p.illusion_balance_max,3,1,3))):0;
+ if(A.length<B.length)A=addPadding(A,filled,p);else if(B.length<A.length)B=addPadding(B,filled,p);
+ const dec=illusionDecorations(p),n=Math.min(Math.max(1,24-dec.length),A.length,B.length);
+ const left=groups(A,n),right=groups(B,n),main=left.map((x,i)=>({pair:[x,right[i]],slot:0,scale:1,tilt:0,mirror:false,gap:0}));
+ const deco=d=>({...d,pair:[d.glyph,d.glyph]});
+ const cells=[...dec.filter(d=>d.side==='left').map(deco),...main,...dec.filter(d=>d.side==='right').map(deco)];
+ return {cells,pairs:cells.map(x=>x.pair),countA,countB,filled,grouped:A.length!==B.length||A.length>n||B.length>n};
+}
+export function appendIllusionSymbol(value,glyph,index){
+ const t=Array.from(normalizeIllusionName(value)),i=Number.isFinite(index)?Math.max(0,Math.min(t.length,index)):t.length;
+ if(isIllusionSymbol(glyph)&&t.length<65)t.splice(i,0,glyph);return t.join('');
+}
+export const illusionHasDecor=p=>illusionDecorations(p).length>0;
+export function illusionDecorPatch(p,slot,change){
+ const k='illusion_decor_'+slot+'_';if(p[k+'locked'])return {};
+ const out={};if(change.scale!==undefined)out[k+'scale']=Math.round(bounded(change.scale,1,.5,1.5)*100)/100;
+ if(change.tilt!==undefined)out[k+'tilt']=Math.round(((Number(change.tilt)+180)%360+360)%360-180);
+ if(change.gap!==undefined)out[k+'gap']=Math.round(bounded(change.gap,0,0,12)*2)/2;
+ return out;
+}

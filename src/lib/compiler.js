@@ -142,7 +142,7 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
       const pairs=JSON.parse(source.match(/\billusion_pairs\s*=\s*(\[.*?\]);/)?.[1]||'[]');
       for(const [j,profile,marker] of [[0,'profileA','// LAB_ROW_A_LINKS'],[1,'profileB','// LAB_ROW_B_LINKS']]){
         const links=[];
-        for(let i=0;i<pairs.length;i++)if(/[ij]/u.test(pairs[i][j])){
+        for(let i=0;i<pairs.length;i++)if(!/\billusion_connect\s*=\s*false/.test(source)&&/[ij☺✿♫🦋]/u.test(pairs[i][j])){
           const mesh=await compile(probe+'\nlinear_extrude(1)'+profile+'('+i+');',fontData,log,true);
           if(mesh){const b=stencilBridges(mesh,.65,1);if(b)links.push('if(i=='+i+'){'+b+'}');}
         }
@@ -151,9 +151,10 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     }
     source=source.replace(illusionScene,'');
     if(!source.includes('export_part="base";')){
-      const marker='// LAB_ILLUSION_SOLID_LINKS',probe3d=source.replace(marker,'').replace(/export_part\s*=\s*"[^"]*";/,'export_part="sculpture";');
+      const marker='// LAB_ILLUSION_SOLID_LINKS',probe3d=source.replace(marker,'').replace(/export_part\s*=\s*"[^"]*";/,'export_part="sculpture";').replace(/\billusion_separate_symbols\s*=\s*true;/,'illusion_separate_symbols=false;');
       const mesh=await compile(probe3d,fontData,log),floor=Number(source.match(/\bthickness\s*=\s*([\d.]+)/)?.[1]??2);
-      source=source.replace(marker,()=>latticePosts(mesh,floor,.85));
+      const width=Number(source.match(/\billusion_support_width\s*=\s*([\d.]+)/)?.[1]??.85);
+      source=source.replace(marker,()=>/\billusion_connect\s*=\s*false/.test(source)?'':latticePosts(mesh,floor,width));
     }
   }
   const crossScene='// LAB_CROSS_SCENE';
