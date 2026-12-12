@@ -89,7 +89,7 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     // gallery, worker and manufacturing exports. Leave deliberate facets alone.
     if(!/\bexport_part\s*=\s*"part_1"/.test(source)&&/\bsurface\s*=\s*"(Bubble|Pillow)"/.test(source)){
       const top=number('thickness',12);
-      puffySmooth={back:Math.min(number('back_thickness',1.6),top*.5),top};
+      puffySmooth={back:Math.min(number('back_thickness',1.6),top*.5),top,blendCrown:/\bsurface\s*=\s*"Bubble"/.test(source)};
     }
     // Identical glyph probes are reused across the two color parts within the worker.
     const key=probe.replace(/\b(?:export_part|base_color|text_color|color_mode)\s*=\s*"[^"]*"\s*;/g,'');
@@ -289,5 +289,5 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     const bridges=stencilBridges(result,number('bridge_width',1.2),number('disc_thickness',1.2));
     if(bridges)return compile(source.replace('// D3_STENCIL_BRIDGES',bridges),fontData,log,allowEmpty);
   }
-  return puffySmooth?smoothPuffyTerraces(result,puffySmooth.back,puffySmooth.top):result;
+  return puffySmooth?smoothPuffyTerraces(result,puffySmooth.back,puffySmooth.top,{blendCrown:puffySmooth.blendCrown}):result;
 }

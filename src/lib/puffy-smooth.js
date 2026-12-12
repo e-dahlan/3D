@@ -4,7 +4,7 @@
 // The rear plane, color interface, and top plane remain exactly unchanged.
 const eps=1e-4;
 const plane=z=>Math.round(z/eps);
-export function smoothPuffyTerraces(buffer,back,top){
+export function smoothPuffyTerraces(buffer,back,top,{blendCrown=false}={}){
  const v=new DataView(buffer),count=v.getUint32(80,true);
  const points=[],faces=[],ids=new Map(),levels=new Set();
  function id(x,y,z){
@@ -41,7 +41,12 @@ export function smoothPuffyTerraces(buffer,back,top){
   // eligible. No displacement can cross a neighboring original Z plane.
   if(!gap||p.z<=back+eps*3||p.z>=top-eps*3)continue;
   if(p.down&&!p.up)p.shift=-.49*gap[0];
-  else if(p.up&&!p.down)p.shift=.49*gap[1];
+  else if(p.up&&!p.down){
+   // The final crown contour rises almost to the top plane, leaving only a
+   // sub-layer-height vertical closure instead of a visible raised lid.
+   const crown=blendCrown&&Math.abs(p.z+gap[1]-top)<eps*3;
+   p.shift=(crown?.92:.49)*gap[1];
+  }
   else if(!p.up&&!p.down)free.push(p);
  }
  // Interior vertices of a triangulated ledge inherit the displacement of

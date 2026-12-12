@@ -3,7 +3,7 @@ import {fontPreview} from './font-preview.js';
 export const PUFFY_SURFACES=['Bubble','Pillow','Faceted','Ripple'];
 // This path is versioned whenever the geometry changes. A preset is an exact
 // manufacturing STL, not an approximate screenshot or a placeholder model.
-export function puffyPresetPath(surface){return 'previews/studios/puffy-v7-'+surface.toLowerCase()+'.stl';}
+export function puffyPresetPath(surface){return 'previews/studios/puffy-v8-'+surface.toLowerCase()+'.stl';}
 export function puffyPresetFor(source,params,parts,variants){
  if(!source.includes('// D3_PUFFY_SCENE')||parts.length!==1||parts[0]!=='unified'||variants?.length||params.color_mode==='Two'||!PUFFY_SURFACES.includes(params.surface))return null;
  const base=defaults(source);

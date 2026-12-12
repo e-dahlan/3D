@@ -37,6 +37,19 @@ function sectionWidth(mesh,z){
  assert.ok(Number.isFinite(lo)&&Number.isFinite(hi),'Missing cross section at '+z);
  return hi-lo;
 }
+function crownRimHeight(mesh,top){
+ let max=0;
+ for(const tri of mesh.triangles){
+  const [a,b,c]=tri.map(i=>mesh.vertices[i]);
+  const zs=[a[2],b[2],c[2]],lo=Math.min(...zs),hi=Math.max(...zs);
+  // Top-adjacent, short vertical side triangles are the raised crown rim.
+  // Ignore through-hole walls and the planar roof.
+  if(Math.abs(hi-top)>.0001||hi-lo<.00001||hi-lo>.8)continue;
+  const projected=Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));
+  if(projected<.00001)max=Math.max(max,hi-lo);
+ }
+ return max;
+}
 function terraceArea(mesh,back,top){
  return mesh.triangles.reduce((sum,tri)=>{
   const [a,b,c]=tri.map(i=>mesh.vertices[i]);
@@ -63,7 +76,12 @@ test('four distinct inflated fronts are printable, with bounded dimensions and c
    const belly=sectionWidth(m,back+h*.46),upper=sectionWidth(m,back+h*.93);
    console.log('PUFFY BALLOON SECTIONS',JSON.stringify({rear,lower,belly,upper}));
    const terraces=terraceArea(m,back,p.thickness);console.log('PUFFY INTERNAL TERRACE AREA',terraces);
-   assert.ok(terraces<p.width*(p.auto_height?200:p.height)*.02,'Rounded shell should not have broad horizontal terraces');
+   const rim=crownRimHeight(m,p.thickness);
+   console.log('PUFFY CROWN RIM HEIGHT',rim);
+   assert.ok(rim<=.08,'Crown must not have a raised vertical lid');
+   // Retain a secondary bound on residual ledges; the independent terrace
+   // deformation regression still requires a 90% reduction.
+   assert.ok(terraces<p.width*(p.auto_height?200:p.height)*.025,'Excessive remaining horizontal terraces');
    assert.ok(belly>rear+1,'Belly must be wider than the actual rear footprint');
    assert.ok(belly>lower+1,'Balloon must expand above the base');
    assert.ok(belly>upper+1,'Balloon must narrow again toward the top');

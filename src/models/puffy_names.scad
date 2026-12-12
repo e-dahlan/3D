@@ -93,14 +93,18 @@ module puffy_foot(){
   else if(d<.001)puffy_raw();
   else offset(r=d,$fn=surface=="Faceted"?8:24)puffy_raw();
  }
+ // Finish the balloon with a very thin crown slice, not a raised cap.
+ // Keep all other slice positions, width and total height unchanged.
+ crown_skin=min(.06,cap_h/steps*.15);
+ function slice_z(i)=surface=="Bubble"&&i==steps-1?cap_h-crown_skin:i*cap_h/steps;
  module puffy_cap(){
   difference(){
    union(){
     for(i=[0:steps-1])let(
       t=i/(steps-1),
       radial=profile_offset(t),
-      z=back_h+i*cap_h/steps,
-      dz=cap_h/steps+(i<steps-1?.025:0))
+      z=back_h+slice_z(i),
+      dz=slice_z(i+1)-slice_z(i)+(i<steps-1?.025:0))
      translate([0,0,z])linear_extrude(dz,convexity=4)
       cap_outline(radial);
    }
