@@ -74,3 +74,11 @@ export function assemblyPreview(model,params,meshes){
  }
  return meshes;
 }
+
+// Direct editing uses the original XY design plane, even for the upright
+// stand. These buffers are view-only: print planning and export keep the
+// exact installed meshes. Rotate about X to lay the stand on its back.
+export function calligraphyEditPreview(params,meshes){
+ if(!meshes?.length||params.display_mode!=='stand')return meshes;
+ return meshes.map(m=>transform(m,([x,y,z])=>[x,z,-y]));
+}

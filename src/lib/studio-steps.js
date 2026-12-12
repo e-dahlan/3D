@@ -14,8 +14,8 @@ export function parameterSteps(params,model){
    else result.design.push(p);
   }
   else if(model==='calligraphy_name'){
-   if(['main_name','arabic_font','show_second_name','sub_text','secondary_font'].includes(p.name))result.design.push(p);
-   else if(p.section==='Smart'||['stroke_boldness','secondary_boldness','support_margin','join_overlap','edge_radius','detail_min_size'].includes(p.name))result.advanced.push(p);
+   if(['display_mode','main_name','arabic_font','show_second_name','sub_text','secondary_font'].includes(p.name))result.design.push(p);
+   else if(p.section==='Smart'||['primary_x','primary_y','primary_tilt','secondary_x','secondary_y','secondary_tilt','stroke_boldness','secondary_boldness','support_margin','join_overlap','edge_radius','detail_min_size'].includes(p.name))result.advanced.push(p);
    else result.dimensions.push(p);
   }
   else if(advanced.test(p.name)||/advanced|متقدم|expert|engineering|joint welding/i.test(p.section||''))result.advanced.push(p);

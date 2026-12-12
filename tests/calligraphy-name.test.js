@@ -124,3 +124,28 @@ test('rounded edges, independent placement, and stretched secondary lettering re
  const sharp=await render({...p,edge_radius:0});
  assert.ok(indexedMesh(b).triangles.length>indexedMesh(sharp).triangles.length);
 });
+
+import {calligraphyEditPatch} from '../src/lib/calligraphy-edit.js';
+import {calligraphyEditPreview} from '../src/lib/assembly-preview.js';
+import {cleanParams} from '../src/lib/design-settings.js';
+test('direct edits preserve per-name state and move the actual secondary face proportionally',async()=>{
+ const p={...base,display_mode:'flat',edge_radius:0};
+ const before=await render(p,'part_2'),old=bounds([{buffer:before}]);
+ const patch=calligraphyEditPatch(p,'part_2',{dx:12,dy:8,ratio:1.25});
+ assert.deepEqual(cleanParams(source,patch),patch);
+ const after=await render({...p,...patch},'part_2'),now=bounds([{buffer:after}]);
+ for(const axis of [0,1])assert.ok(Math.abs(now.size[axis]/old.size[axis]-1.25)<.002);
+ assert.ok(Math.abs((now.min[0]+now.max[0]-old.min[0]-old.max[0])/2-12)<.01);
+ assert.ok(Math.abs((now.min[1]+now.max[1]-old.min[1]-old.max[1])/2-8)<.01);
+ assert.ok(Math.abs(now.size[2]-old.size[2])<.001);
+ const rotated=bounds([{buffer:await render({...p,secondary_edit_tilt:90},'part_2')}]);
+ assert.ok(Math.abs(rotated.size[0]-old.size[1])<.01&&Math.abs(rotated.size[1]-old.size[0])<.01);
+});
+test('stand edit preview lays the real parts flat without mutating print buffers',async()=>{
+ const b=await render({},'part_1'),before=b.slice(0),m={part:'part_1',buffer:b};
+ const laid=calligraphyEditPreview(base,[m]);
+ const d=bounds([m]).size,e=bounds(laid).size;
+ assert.deepEqual(e,[d[0],d[2],d[1]]);assert.deepEqual(new Uint8Array(b),new Uint8Array(before));
+ const edited=await render({primary_edit_tilt:12,primary_edit_scale:1.1},'part_1');
+ assert.ok(topology(edited).closed);
+});

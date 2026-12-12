@@ -1,0 +1,28 @@
+name: Calligraphy targeted checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/models/calligraphy_name.scad'
+      - 'src/lib/calligraphy-*.js'
+      - 'src/lib/compiler.js'
+      - 'src/Viewport.jsx'
+      - 'src/App.jsx'
+      - 'src/StudioParameterSteps.jsx'
+      - 'tests/calligraphy-name.test.js'
+      - '.github/workflows/calligraphy-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  calligraphy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/calligraphy-name.test.js
+      - run: npm run build

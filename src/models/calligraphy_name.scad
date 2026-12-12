@@ -28,6 +28,17 @@ secondary_tilt=0; // [-25:1:25]
 secondary_boldness=.18; // [0:.01:.8]
 support_margin=.55; // [.3:.05:1.5]
 join_overlap=.75; // [.4:.05:1.8]
+/* [Manual editing] */
+// Manual edits apply after the existing connected-glyph layout. No smart
+// correction will move a directly edited name back to its original position.
+primary_edit_x=0; // [-250:.5:250]
+primary_edit_y=0; // [-250:.5:250]
+primary_edit_tilt=0; // [-180:1:180]
+primary_edit_scale=1; // [.25:.01:3]
+secondary_edit_x=0; // [-250:.5:250]
+secondary_edit_y=0; // [-250:.5:250]
+secondary_edit_tilt=0; // [-180:1:180]
+secondary_edit_scale=1; // [.25:.01:3]
 /* [Smart] */
 smart_join=true;
 smart_dots=true;

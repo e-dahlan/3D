@@ -2,6 +2,7 @@
 // Compact disconnected natural glyph contours until they overlap, preserving
 // native clusters and moving the secondary inscription as a group when possible.
 import {caps,contains,nearest,translate,overlap} from './direct-name.js';
+import {editTransform,hasEdit} from './calligraphy-edit.js';
 const box=gs=>gs.reduce((b,g)=>[Math.min(b[0],g.box[0]),Math.min(b[1],g.box[1]),Math.max(b[2],g.box[2]),Math.max(b[3],g.box[3])],[Infinity,Infinity,-Infinity,-Infinity]);
 const area=g=>(g.box[2]-g.box[0])*(g.box[3]-g.box[1]);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -193,7 +194,7 @@ function scad(gs,warp){
   return paths.length?'polygon(points='+JSON.stringify(points)+',paths='+JSON.stringify(paths)+');':'';
  }).join('\n');
 }
-export function calligraphyLayout(buffer,{width,height,bite,stand,smartJoin=true,smartDots=true,minDetail=1.4,autoBalance=true,footWidth=0,primaryX=0,primaryY=0,primaryTilt=0}){
+export function calligraphyLayout(buffer,{width,height,bite,stand,smartJoin=true,smartDots=true,minDetail=1.4,autoBalance=true,footWidth=0,primaryX=0,primaryY=0,primaryTilt=0,primaryEdit,secondaryEdit}){
  const raw=caps(buffer,1),art=caps(buffer,4),pads=caps(buffer,7);
  if(!raw.length)throw Error('The main name has no printable lettering.');
  let primary=compactPrimary(smartDots?growSmall(raw,minDetail):raw,bite,width,height,smartJoin);
@@ -225,5 +226,27 @@ export function calligraphyLayout(buffer,{width,height,bite,stand,smartJoin=true
  // Cut the reshaped outline exactly at the floor to create a broad flat
  // bearing surface; the color faces are clipped by precisely the same plane.
  const clip=code=>stand?'intersection(){union(){'+code+'}translate([-2000,'+floor+'])square([4000,4000]);}':code;
- return {primary:clip(scad(primary)),secondary:clip(scad(paint)),backing:clip(scad(placed)),floor};
+ // Apply user edits AFTER the existing smart joins and support shaping.
+ // Preserve the exact default result and keep the secondary face and its
+ // matching backing on the same rigid/proportional transform.
+ const ordinary={primary:clip(scad(primary)),secondary:clip(scad(paint)),backing:clip(scad(placed)),floor};
+ if(!hasEdit(primaryEdit)&&!hasEdit(secondaryEdit))return ordinary;
+ function visiblePoints(gs){
+  if(!stand)return gs.flatMap(g=>g.points);
+  const pts=[];
+  for(const g of gs)for(const [a,b] of g.edges){
+   if(a[1]>=floor)pts.push(a);
+   if((a[1]<floor)!==(b[1]<floor)){const t=(floor-a[1])/(b[1]-a[1]);pts.push([a[0]+t*(b[0]-a[0]),floor]);}
+  }
+  return pts;
+ }
+ const pivot=gs=>{const p=visiblePoints(gs);return p.length?center(p.reduce((b,[x,y])=>[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)],[Infinity,Infinity,-Infinity,-Infinity])):[0,0];};
+ const p0=pivot(primary),p1=pivot(paint.length?paint:placed);
+ const wrap=(code,e,p)=>!hasEdit(e)||!code?code:'translate('+JSON.stringify([p[0]+e.x,p[1]+e.y])+')rotate('+e.tilt+')scale('+JSON.stringify([e.scale,e.scale])+')translate('+JSON.stringify([-p[0],-p[1]])+')union(){'+code+'}';
+ const tp=editTransform(primaryEdit,p0),ts=editTransform(secondaryEdit,p1);
+ const pts=[...visiblePoints(primary).map(tp),...visiblePoints(placed).map(ts)];
+ // Only the installed Z origin is changed, not the user's chosen XY placement.
+ // No additional stand warping or automatic correction after a manual edit.
+ const editedFloor=stand&&pts.length?Math.min(...pts.map(p=>p[1])):floor;
+ return {primary:wrap(ordinary.primary,primaryEdit,p0),secondary:wrap(ordinary.secondary,secondaryEdit,p1),backing:wrap(ordinary.backing,secondaryEdit,p1),floor:editedFloor};
 }

@@ -11,6 +11,7 @@ import {lithophaneCode,imageMaskCode} from './image-models.js';
 import {badgeImageCode} from './business-badges.js';
 import {derivedLabData,normalizeIllusionName} from './lab-data.js';
 import {calligraphyLayout} from './calligraphy-layout.js';
+import {editValues} from './calligraphy-edit.js';
 import {hangingLoops,hangingLoopCode} from './monogram-hanging.js';
 import {directNameLayout,supportedNameLayout,decorMonogramLayout,caps,removeCollapsedFaces} from './direct-name.js';
 export const fonts=allFontFiles;
@@ -260,7 +261,7 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     const number=(name,fallback)=>Number(source.match(new RegExp('\\b'+name+'\\s*=\\s*([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))'))?.[1]??fallback);
     const enabled=name=>!new RegExp('\\b'+name+'\\s*=\\s*false\\b').test(source);
     const stand=/\bdisplay_mode\s*=\s*"stand"/.test(source);
-    const layout=calligraphyLayout(await compile(probe,fontData,log),{width:number('width',140),height:stand?number('stand_height',85):number('height',60),bite:Math.max(stand?.95:.45,number('join_overlap',.75)),stand,smartJoin:enabled('smart_join'),smartDots:enabled('smart_dots'),minDetail:number('detail_min_size',1.4),autoBalance:enabled('auto_balance'),footWidth:number('foot_contact_width',0),primaryX:number('primary_x',0),primaryY:number('primary_y',0),primaryTilt:number('primary_tilt',0)});
+    const layout=calligraphyLayout(await compile(probe,fontData,log),{width:number('width',140),height:stand?number('stand_height',85):number('height',60),bite:Math.max(stand?.95:.45,number('join_overlap',.75)),stand,smartJoin:enabled('smart_join'),smartDots:enabled('smart_dots'),minDetail:number('detail_min_size',1.4),autoBalance:enabled('auto_balance'),footWidth:number('foot_contact_width',0),primaryX:number('primary_x',0),primaryY:number('primary_y',0),primaryTilt:number('primary_tilt',0),primaryEdit:editValues('primary',number),secondaryEdit:editValues('secondary',number)});
     for(const [marker,code] of [['PRIMARY',layout.primary],['SECONDARY',layout.secondary],['BACKING',layout.backing]]){
       source=source.replace(new RegExp('// D3_CALLIGRAPHY_'+marker+'[^\\n]*\\n[^}]*?\\n}'),()=>code+'\n}');
     }

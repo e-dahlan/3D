@@ -5,12 +5,13 @@ import {meshFrom,dispose} from './lib/mesh.js';
 import {procedural} from './lib/preview.js';
 import {nameScale,rotationAngle,angularDelta,ornamentSize} from './lib/monogram-resize.js';
 import {ornamentId,ornamentPrefix,monogramLocked} from './lib/monogram-controls.js';
+import {calligraphyPart} from './lib/calligraphy-edit.js';
 import {bedDimensionGuides,dimensionReferencePlate,rectanglesOverlap} from './lib/bed-dimensions.js';
-export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,showBedDimensions=true,bedLabel="Bed",onPlateSelect,onMeasurePoint,pickedPoints,riskMap=null,onPaintFace,onDragPart,onTransformPart,selectedPart,onSelectPart,resizeLabel='Resize selected part proportionally',rotateLabel='Rotate selected part',captureRef}){
+export default function Viewport({model,modelId,params,exact,colors,wire,rotate,reset,view,onDimensions,onError,bed=[256,256,256],visibility={},exploded=false,measures=false,cutPlane=null,uploaded=false,plates=null,showBedDimensions=true,bedLabel="Bed",onPlateSelect,onMeasurePoint,pickedPoints,riskMap=null,onPaintFace,onDragPart,onTransformPart,selectedPart,onSelectPart,editableParts,resizeLabel='Resize selected part proportionally',rotateLabel='Rotate selected part',captureRef}){
   const host=useRef(),state=useRef(),callback=useRef(onDimensions);callback.current=onDimensions;
   const cameraDirection=useRef([1,-1,1.18]);cameraDirection.current=['parking','desk_sign'].includes(modelId)?[.30,1,.75]:[1,-1,1.18];
   const dragPick=useRef(onDragPart);dragPick.current=onDragPart;
-  const resizePick=useRef();resizePick.current={onTransformPart,selectedPart,onSelectPart,params};
+  const resizePick=useRef();resizePick.current={onTransformPart,selectedPart,onSelectPart,params,editableParts};
   const resizeUI=useRef(null);
   const pointPick=useRef(onMeasurePoint);pointPick.current=onMeasurePoint;const paintPick=useRef(onPaintFace);paintPick.current=onPaintFace;
   const activeView=useRef(view);activeView.current=view;const platePick=useRef();platePick.current={plates,bed,onPlateSelect};
@@ -42,7 +43,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       if(!dragPick.current||e.button!==0||drag)return;
       group.updateMatrixWorld(true);camera.updateMatrixWorld();
       const hit=rayAt(e).intersectObjects(group.children.filter(m=>m.visible),false)[0];
-      if(!hit||!(/^(Arabic_Name|Decor_(?:[1-9]|1[0-2]))$/.test(hit.object.name))){resizePick.current.onSelectPart?.(null);return;}
+      if(!hit||!(resizePick.current.editableParts?resizePick.current.editableParts.includes(hit.object.name):/^(Arabic_Name|Decor_(?:[1-9]|1[0-2]))$/.test(hit.object.name))){resizePick.current.onSelectPart?.(null);return;}
       resizePick.current.onSelectPart?.(hit.object.name);
       if(monogramLocked(resizePick.current.params,hit.object.name))return;
       const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-hit.point.z);
@@ -100,8 +101,8 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-world.max.z-.03);
       const start=rayAt(e).ray.intersectPlane(plane,new THREE.Vector3());if(!start)return;
       e.preventDefault();e.stopPropagation();controls.enabled=false;
-      const part=mesh.name,p=resizePick.current.params,slot=ornamentId(part),prefix=slot?ornamentPrefix(slot):null;
-      sizing={mesh,part,plane,center,localCenter,start:[start.x-center.x,start.y-center.y],base:prefix?ornamentSize(p[prefix+'_size']):nameScale(p.name_drag_scale),angle:Number(prefix?p[prefix+'_rotation']:p.name_tilt_angle)||0,position:mesh.position.clone(),scale:mesh.scale.clone(),rotation:mesh.rotation.clone(),ratio:1,delta:0,kind:e.currentTarget.dataset.kind,id:e.pointerId,target:e.currentTarget};
+      const part=mesh.name,p=resizePick.current.params,slot=ornamentId(part),prefix=slot?ornamentPrefix(slot):null,call=resizePick.current.editableParts?calligraphyPart(part):null;
+      sizing={mesh,part,plane,center,localCenter,start:[start.x-center.x,start.y-center.y],base:call?nameScale(p[call+'_edit_scale']):prefix?ornamentSize(p[prefix+'_size']):nameScale(p.name_drag_scale),proportional:!!call||part==='Arabic_Name',angle:Number(call?p[call+'_edit_tilt']:prefix?p[prefix+'_rotation']:p.name_tilt_angle)||0,position:mesh.position.clone(),scale:mesh.scale.clone(),rotation:mesh.rotation.clone(),ratio:1,delta:0,kind:e.currentTarget.dataset.kind,id:e.pointerId,target:e.currentTarget};
       e.currentTarget.setPointerCapture(e.pointerId);
     }
     function gestureMove(e){
@@ -114,7 +115,7 @@ export default function Viewport({model,modelId,params,exact,colors,wire,rotate,
       }else{
         const q=d.start[0]**2+d.start[1]**2;
         const raw=q>.000001?Math.max(.001,(d.start[0]*now[0]+d.start[1]*now[1])/q):1;
-        d.ratio=(d.part==='Arabic_Name'?nameScale(d.base,raw):ornamentSize(d.base,raw))/d.base;
+        d.ratio=(d.proportional?nameScale(d.base,raw):ornamentSize(d.base,raw))/d.base;
         d.mesh.scale.set(d.scale.x*d.ratio,d.scale.y*d.ratio,d.scale.z);
       }
       // Preserve the center in live preview. Commit only the corresponding

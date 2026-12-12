@@ -2,18 +2,18 @@ import React,{useMemo} from 'react';
 import {CheckCircle2,AlertTriangle,ShieldCheck} from 'lucide-react';
 import {activeThickness,inspectCalligraphy,stabilityAdjustment,thicknessPresets} from './lib/calligraphy-inspection.js';
 
-export default function CalligraphyTools({params,exact,t,onChange,onApply}){
+export default function CalligraphyTools({params,exact,t,onChange,onApply,hideMode=false}){
  const stand=params.display_mode==='stand',profile=activeThickness(params);
  const report=useMemo(()=>inspectCalligraphy(exact,{display_mode:params.display_mode}),[exact,params.display_mode]);
  const good=report&&['stable','connected'].includes(report.status);
  const needsAdjustment=stand&&report&&['caution','unstable'].includes(report.status);
  const fmt=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'—';
  return <section className="calligraphy-tools" aria-label={t.calligraphyDesignOptions}>
-  <h3>{t.calligraphy_display_mode}</h3>
+  {!hideMode&&<><h3>{t.calligraphy_display_mode}</h3>
   <div className="calligraphy-choices" role="group" aria-label={t.calligraphy_display_mode}>
    {['stand','flat'].map(v=><button type="button" aria-pressed={params.display_mode===v} className={params.display_mode===v?'selected':''} key={v} onClick={()=>onChange('display_mode',v)}>{t['calligraphyMode_'+v]}</button>)}
   </div>
-  <p>{t.calligraphyModeHint}</p>
+  <p>{t.calligraphyModeHint}</p></>}
   <h3>{t.calligraphyThickness}</h3>
   <div className="calligraphy-choices thickness" role="group" aria-label={t.calligraphyThickness}>
    {Object.entries(thicknessPresets).map(([key,p])=><button type="button" aria-pressed={profile===key} className={profile===key?'selected':''} key={key} onClick={()=>onApply(p)}>{t['calligraphyThickness_'+key]}<small dir="ltr">{stand?p.stand_thickness:p.base_thickness} mm</small></button>)}
