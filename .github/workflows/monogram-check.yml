@@ -1,0 +1,22 @@
+name: Monogram targeted checks
+on:
+  pull_request:
+    paths:
+      - 'src/models/FINAL_Monogram_Customizer.scad'
+      - 'src/lib/monogram-fit.js'
+      - 'tests/monogram-fit.test.js'
+  push:
+    branches: ['fix/monogram-stage-one']
+permissions:
+  contents: read
+jobs:
+  monogram:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/monogram-fit.test.js tests/monogram-controls.test.js

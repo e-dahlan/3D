@@ -169,7 +169,7 @@ test('five regional souvenir models have aligned, sealed color parts, flush and 
 
 
 test('direct monogram supports independent mixed decorations, offsets and optional backing',async()=>{
- const s=source('FINAL_Monogram_Customizer'),p={...defaults(s),initial_letter:'B',arabic_name:'Bellamy',decoration_type:'Heart',decoration_2_type:'Star',decoration_x:-13,decoration_y:17,decoration_2_x:13,decoration_2_y:-17};
+ const s=source('FINAL_Monogram_Customizer'),p={...defaults(s),initial_letter:'B',arabic_name:'Bellamy',smart_name_position:false,decoration_type:'Heart',decoration_2_type:'Star',decoration_x:-13,decoration_y:17,decoration_2_x:13,decoration_2_y:-17};
  assert.ok(!s.includes('D3_DIRECT_NAME_SCENE'),'no expensive contour search');
  const render=changes=>compile(prepareSource(s,{...p,...changes}),data);
  const a=await render({export_part:'Arabic_Name'}),b=await render({export_part:'Arabic_Name',name_offset_x:5});

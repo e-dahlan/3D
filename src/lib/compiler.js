@@ -12,6 +12,7 @@ import {badgeImageCode} from './business-badges.js';
 import {derivedLabData,normalizeIllusionName} from './lab-data.js';
 import {calligraphyLayout} from './calligraphy-layout.js';
 import {hangingLoops,hangingLoopCode} from './monogram-hanging.js';
+import {fitMonogramName,monogramTransformCode} from './monogram-fit.js';
 import {directNameLayout,supportedNameLayout,decorMonogramLayout,caps,removeCollapsedFaces} from './direct-name.js';
 export const fonts=allFontFiles;
 const monogramLayouts=new WeakMap();
@@ -186,6 +187,30 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
       const letter=JSON.parse(value).toUpperCase().match(/[A-Z]/)?.[0]||'A';
       return 'initial_letter='+JSON.stringify(letter)+';';
     });
+    const placement='// D3_MONOGRAM_NAME_PLACEMENT';
+    if(source.includes(placement)&&/\bsmart_name_position\s*=\s*true\s*;/.test(source)&&JSON.parse(raw).trim()){
+      // Probe the same unchanged initial for every color, excluding optional
+      // hanging loops. The automatic layout cannot depend on export_part.
+      let probe=source.slice(0,source.indexOf('// The installed positions are shared'))
+       .replace('// D3_MONOGRAM_DIRECT','').replace('// D3_MONOGRAM_HANGING_GEOMETRY','');
+      probe=probe.replace(/\bname_tilt_angle\s*=\s*-?[\d.]+\s*;/,'name_tilt_angle=0;')
+       .replace(/\bname_offset_[xy]\s*=\s*-?[\d.]+\s*;/g,m=>m.replace(/-?[\d.]+\s*;$/,'0;'));
+      // Reset manual coordinates in the final geometry as well.
+      source=source.replace(/\bname_tilt_angle\s*=\s*-?[\d.]+\s*;/,'name_tilt_angle=0;')
+       .replace(/\bname_offset_[xy]\s*=\s*-?[\d.]+\s*;/g,m=>m.replace(/-?[\d.]+\s*;$/,'0;'));
+      probe+='\napply_standing_base_cut() linear_extrude(1) core_2d();\ntranslate([0,0,3])linear_extrude(1)arabic_name_2d();';
+      let cache=monogramLayouts.get(fontData);if(!cache){cache=new Map();monogramLayouts.set(fontData,cache);}
+      const key=probe.replace(/\bexport_part\s*=\s*"[^"]*"\s*;/,'export_part="All";');
+      let layout=cache.get(key);
+      if(!layout){
+        const mesh=await compile(probe,fontData,log),fraction=Number(source.match(/\bname_width_percent\s*=\s*([\d.]+)/)?.[1]??72)/100;
+        layout=fitMonogramName(caps(mesh,1),caps(mesh,4),{fraction});
+        if(cache.size>=8)cache.delete(cache.keys().next().value);cache.set(key,layout);
+      }
+      source=source.replace(placement+'\n    arabic_name_2d();',()=>monogramTransformCode(layout));
+      log('Monogram auto fit: '+layout.percent.toFixed(1)+'% width, '+layout.angle+' degrees.');
+      if(layout.percent<50)log('The requested width does not fit entirely within this initial. Try a bolder letter font or use manual placement.');
+    }
     const loopMarker='// D3_MONOGRAM_HANGING_GEOMETRY';
     const hanging=source.match(/\bhanging_loop\s*=\s*"([^"]+)"/)?.[1]||'None';
     const part=source.match(/\bexport_part\s*=\s*"([^"]+)"/)?.[1]||'All';

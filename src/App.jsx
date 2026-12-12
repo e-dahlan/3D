@@ -171,7 +171,7 @@ export default function App({initialProjectsOpen=false}={}){
   const platePreview=useMemo(()=>effectivePreview==='beds'?bedPreview(printPlan,bed,bedIndex):null,[effectivePreview,printPlan,bed,bedIndex]);
   const previewExact=effectivePreview==='beds'?platePreview?.meshes||null:assembledExact||retainedPreview;
   const canDragMonogram=model==='monogram'&&source===samples[model]&&!!currentExact&&effectivePreview==='assembled'&&!alternate&&!webglFail;
-  const moveMonogramPart=(part,dx,dy)=>{const slot=ornamentId(part);const prefix=part==='Arabic_Name'?'name_offset':slot?ornamentPrefix(slot):null;if(!prefix)return;setRestoredSplit(null);setParams(p=>({...p,[prefix+'_x']:clamp(Math.round((Number(p[prefix+'_x']||0)+dx)*2)/2,-120,120),[prefix+'_y']:clamp(Math.round((Number(p[prefix+'_y']||0)+dy)*2)/2,-120,120)}));};
+  const moveMonogramPart=(part,dx,dy)=>{const slot=ornamentId(part);if(part==='Arabic_Name'&&params.smart_name_position)return;const prefix=part==='Arabic_Name'?'name_offset':slot?ornamentPrefix(slot):null;if(!prefix)return;setRestoredSplit(null);setParams(p=>({...p,[prefix+'_x']:clamp(Math.round((Number(p[prefix+'_x']||0)+dx)*2)/2,-120,120),[prefix+'_y']:clamp(Math.round((Number(p[prefix+'_y']||0)+dy)*2)/2,-120,120)}));};
   const batchProject=batchNames.length>0||copies>1||splitResult?.base===basePlan;
   const transferNeedsBed=(batchProject||effectivePrintMode==='separate')&&printPlan.length>1&&bedIndex<0;
   const displayDims=effectivePreview==='beds'&&printPlan.length?(bedIndex<0?bed:meshDimensions(printPlan[Math.min(bedIndex,printPlan.length-1)])):originalDims;

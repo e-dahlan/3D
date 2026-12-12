@@ -43,6 +43,8 @@ frame_fit_scale = 0.94; // [0.80:0.02:1.30]
 frame_border_width = 6.5; // [3.5:0.5:12.0]
 
 /* [3. Name position - موضع الاسم] */
+// Automatic name placement | التموضع الذكي للاسم
+smart_name_position = true;
 // Name width relative to main letter (%) | عرض الاسم نسبة للحرف (%)
 name_width_percent = 72; // [20:1:120]
 
@@ -327,7 +329,10 @@ module arabic_name_2d() {
 // ============================================================================
 
 
-module placed_name_2d() { arabic_name_2d(); }
+module placed_name_2d() {
+    // D3_MONOGRAM_NAME_PLACEMENT
+    arabic_name_2d();
+}
 module ornament_2d(kind) {
     // All shapes fit inside a unit-diameter circle.
     scale(.86) {
@@ -374,7 +379,11 @@ module decoration_2d(i) {
 }
 module foreground_2d() { union(){ placed_name_2d(); for(i=[1:12]) decoration_2d(i); } }
 module name_backing_2d() {
-    if(show_name_backing) offset(r=name_outline) placed_name_2d();
+    if(show_name_backing) {
+        // Automatic mode never extends the outer silhouette of the initial.
+        if(smart_name_position) intersection(){core_2d();offset(r=name_outline) placed_name_2d();}
+        else offset(r=name_outline) placed_name_2d();
+    }
 }
 module core_2d() {
  union() {
