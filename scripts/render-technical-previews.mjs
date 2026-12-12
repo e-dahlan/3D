@@ -14,8 +14,13 @@ export async function renderTechnicalPreviews(){
  for(const m of catalog.filter(x=>x.technicalPreview)){
   const source=await readFile('src/models/'+m.id+'.scad','utf8'),base=defaults(source),parts=partsOf(source);
   const presets=stylesFor(m.id);
-  // Existing workshop models use authored SVG technical diagrams, not preset raster cards.
-  if(!presets.length&&m.thumbnail.endsWith('.svg')){await readFile('dist/'+m.thumbnail);continue;}
+  // Workshop defaults have no style presets. Generate their missing thumbnails from the actual mesh.
+  if(!presets.length&&m.thumbnail.endsWith('.svg')){
+   const buffer=await compile(prepareSource(source,{...base,export_part:allPartOf(source)}),fontData);
+   const png=raster([{part:'unified',buffer,color:studioPartColor(m.id,base,'unified',0)}],m.id,base,0);
+   const path='dist/'+m.thumbnail;await mkdir(dirname(path),{recursive:true});
+   await writeFile(path,'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><image width="800" height="600" href="data:image/png;base64,'+Buffer.from(png).toString('base64')+'"/></svg>');continue;
+  }
   if(!presets.length)throw Error('Missing studio presets '+m.id);
   for(const p of presets){
    console.log('Rendering studio preview',m.id,p.key);

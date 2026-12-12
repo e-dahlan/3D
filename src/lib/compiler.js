@@ -15,6 +15,7 @@ import {directNameLayout,supportedNameLayout,decorMonogramLayout,caps,removeColl
 export const fonts=allFontFiles;
 const monogramLayouts=new WeakMap();
 const hangingCache=new WeakMap();
+const puffyLayouts=new Map();
 // Commercial system fonts are not distributed. Open substitutes are bundled.
 export const fontAliases={'Georgia':'DejaVu Serif','Times New Roman':'Liberation Serif','Arial':'Liberation Sans','Traditional Arabic':'Amiri','Tahoma':'Cairo'};
 export const config='<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>/fonts</dir><cachedir>/tmp/font-cache</cachedir></fontconfig>'.replace('</fontconfig>',Object.entries(fontAliases).map(([name,family])=>'<alias binding="strong"><family>'+name+'</family><prefer><family>'+family+'</family></prefer></alias>').join('')+'</fontconfig>');
@@ -82,11 +83,18 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
   if(source.includes(puffyScene)){
     const probe=source.slice(0,source.indexOf(puffyScene))+'\nlinear_extrude(1)puffy_raw();';
     const number=(name,fallback)=>Number(source.match(new RegExp('\\b'+name+'\\s*=\\s*([\\d.]+)'))?.[1]??fallback);
-    const layout=puffyLayout(await compile(probe,fontData,log),{
-      bridgeWidth:number('bridge_width',1.8),inflation:number('inflation',2.5),
-      connect:!/\bjoin_mode\s*=\s*"Individual"/.test(source),
-      preserve:!/\bpreserve_openings\s*=\s*false/.test(source)
-    });
+    // Identical glyph probes are reused across the two color parts within the worker.
+    const key=probe.replace(/\b(?:export_part|base_color|text_color|color_mode)\s*=\s*"[^"]*"\s*;/g,'');
+    let layout=puffyLayouts.get(key);
+    if(!layout){
+      layout=puffyLayout(await compile(probe,fontData,log),{
+        bridgeWidth:number('bridge_width',1.8),inflation:number('inflation',2.5),
+        connect:!/\bjoin_mode\s*=\s*"Individual"/.test(source),
+        preserve:!/\bpreserve_openings\s*=\s*false/.test(source)
+      });
+      if(puffyLayouts.size>=12)puffyLayouts.delete(puffyLayouts.keys().next().value);
+      puffyLayouts.set(key,layout);
+    }
     source=source.replace('// D3_PUFFY_HOLES',()=>layout.holes)
       .replace('// D3_PUFFY_LINKS',()=>layout.links).replace(puffyScene,'');
   }

@@ -20,15 +20,16 @@ function check(buffer,p,connected=true){
  if(connected)assert.equal(splitIndependentMesh({buffer}).length,1);
 }
 test('four distinct inflated fronts are printable, with bounded dimensions and connected Arabic glyphs',async()=>{
+ assert.doesNotMatch(source,/\bminkowski\s*\(/);
  const counts=[];
  for(const surface of ['Bubble','Pillow','Faceted','Ripple']){
-  const p={...base,surface};const b=await render(p);check(b,p);counts.push(indexedMesh(b).triangles.length);
+  const p={...base,surface};const started=performance.now();const b=await render(p);console.log('PUFFY PERF',surface,Math.round(performance.now()-started)+'ms');check(b,p);counts.push(indexedMesh(b).triangles.length);
  }
  assert.ok(new Set(counts).size>=3);
 });
 test('smart connections preserve Arabic shaping and mixed/Latin names at boundary sizes',async()=>{
  for(const patch of [{label:'فاطمة',font_name:'Cairo:style=Bold',width:35,height:15,auto_height:false,thickness:3,inflation:6},{label:'KIMO',font_name:'Liberation Sans:style=Bold',join_mode:'Silhouette'},{label:'نور 2030',width:150}]){
-  const p={...base,...patch};check(await render(p),p);
+  const p={...base,...patch},started=performance.now();check(await render(p),p);console.log('PUFFY PERF',p.label,Math.round(performance.now()-started)+'ms');
  }
  const p={...base,label:'I I',font_name:'Liberation Sans:style=Bold',inflation:.5,join_mode:'Individual'};
  const b=await render(p);check(b,p,false);assert.ok(splitIndependentMesh({buffer:b}).length>1);

@@ -36,7 +36,7 @@ base_color="#E08DA6";
 text_color="#F7E5EB";
 /* [Hidden] */
 export_part="all"; // [all:All, part_1:Backing | الخلفية, part_2:Lettering | الحروف]
-$fn=36;
+$fn=24;
 /* FF_TEXT_BEGIN */
 module ff_fit_label(value,family,size,max_w,max_h,direction="ltr"){text(value,font=family,size=min(size,max_h*.8,max_w/max(1,len(value))),halign="center",valign="center",direction=direction);}
 /* FF_TEXT_END */
@@ -47,7 +47,7 @@ r=min(inflation,max(.4,(min(width,h_limit)-5)/5));
 foot_r=r+(join_mode=="Silhouette"?.9:.15);
 margin=max(foot_r,bridge_width/2+.1);
 module puffy_raw(){
- ff_fit_label(label,font_name,1000,max(2,width-2*margin),max(2,h_limit-2*margin),direction="rtl" /* AUTO_DIRECTION */);
+ ff_fit_label(label,font_name,100,max(2,width-2*margin),max(2,h_limit-2*margin),direction="rtl" /* AUTO_DIRECTION */);
 }
 module puffy_holes(){
  // D3_PUFFY_HOLES
@@ -64,25 +64,24 @@ module puffy_foot(){
   if(preserve_openings)puffy_holes();
  }
 }
-// Convex cap kernel; broad flat contact at the bottom, no unsupported lower bulge.
-// The front profiles deliberately differ in curvature, plateau and facet count.
-steps=surface=="Faceted"?3:9;
-facets=surface=="Faceted"?8:20;
-function profile_r(t)=surface=="Pillow"?.60+.40*sqrt(max(0,1-t*t)):
- surface=="Faceted"?1-.94*t:
- sqrt(max(0,1-t*t));
-module cap_kernel(){
- rotate_extrude($fn=facets,convexity=4)
-  polygon(concat([[0,0]],
-   [for(i=[0:steps])let(t=i/steps)[max(.035,r*profile_r(t)),t*(cap_h-.025)]],
-   [[0,cap_h-.025]]));
-}
-module puffy_cap(){
- difference(){
-  translate([0,0,back_h])minkowski(){
-   linear_extrude(.025)puffy_raw();
-   cap_kernel();
-  }
+// A bounded stack of 2D offset profiles replaces expensive 3D Minkowski sums.
+ // The resulting solid follows the glyph contours, without scaling letter positions.
+ // Adjacent slices overlap internally, while the bottom and top remain exact.
+ steps=surface=="Faceted"?max(4,ceil(cap_h/1.0)):max(12,min(48,ceil(cap_h/.32)));
+ function profile_r(t)=surface=="Pillow"?.60+.40*sqrt(max(0,1-t*t)):
+  surface=="Faceted"?1-.94*t:
+  sqrt(max(0,1-t*t));
+ module puffy_cap(){
+  difference(){
+   union(){
+    for(i=[0:steps-1])let(
+      t=i/(steps-1),
+      radial=max(.035,r*profile_r(t)),
+      z=back_h+i*cap_h/steps,
+      dz=cap_h/steps+(i<steps-1?.025:0))
+     translate([0,0,z])linear_extrude(dz,convexity=4)
+      offset(r=radial,$fn=surface=="Faceted"?8:24)puffy_raw();
+   }
   if(preserve_openings)translate([0,0,back_h-.01])linear_extrude(cap_h+.02)puffy_holes();
   // Smooth shallow scallops cut into the front; no stacked flat rings.
   if(surface=="Ripple"){

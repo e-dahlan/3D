@@ -153,7 +153,7 @@ export default function App({initialProjectsOpen=false}={}){
   const fitEnabled=printMode==='separate'&&fittedModels.has(model)&&source===samples[model]&&(model!=='lab_sweep'||(params.part_to_generate!=='text_caps'&&new Set(Object.values(colorMap).map(c=>c.toLowerCase())).size>1));
   const labInlay=['lab_heritage','lab_voice','lab_map'].includes(model);
   // Sweep color settings change materials only; do not rebuild the geometry just to recolor it.
-  const geometryParams=model==='lab_sweep'?Object.fromEntries(Object.entries(params).filter(([key])=>!sweepColorKeys.includes(key))):params;
+  const geometryParams=model==='lab_sweep'?Object.fromEntries(Object.entries(params).filter(([key])=>!sweepColorKeys.includes(key))):model==='puffy_names'?Object.fromEntries(Object.entries(params).filter(([key])=>!['base_color','text_color'].includes(key))):params;
   const currentKey=JSON.stringify([model,source,geometryParams,mode,batchNames,fitEnabled,fitEnabled?assemblyGap:null,labInlay?printMode:null]);
   const currentExact=renderKey===currentKey?exact:null;
   const captureRef=useRef(null);
@@ -243,7 +243,7 @@ export default function App({initialProjectsOpen=false}={}){
     try{
       if(multi){const file=await exportThreeMF({model,params,meshes:exact,colors:colorMap,bed,name:selected.en,partLabel,printMode:effectivePrintMode,groups:printPlan});if(key!==latest.current)throw new Error('cancelled');download(file,base+(effectivePrintMode==='separate'?'-by-color':'')+'.3mf','model/3mf');}
       else if(LAB_MECHANICAL.has(model)){download(stlFromPrintPlan(printPlan,bed),base+'.stl','model/stl');}
-      else{const unified=parts.length?await run(exportJob,['unified'],setProgress):exact;if(key!==latest.current)throw new Error('cancelled');const file=model==='calligraphy_name'&&params.display_mode==='stand'?stlFromPrintPlan(makePrintPlan(model,params,unified,{mode:'ams',bed}),bed):binarySTL(unified[0].buffer,model==='lab_map'?mapExportCredits(params):'').buffer;download(file,base+'.stl','model/stl');}
+      else{const unified=parts.length&&!(model==='puffy_names'&&params.color_mode!=='Two')?await run(exportJob,['unified'],setProgress):exact;if(key!==latest.current)throw new Error('cancelled');const file=model==='calligraphy_name'&&params.display_mode==='stand'?stlFromPrintPlan(makePrintPlan(model,params,unified,{mode:'ams',bed}),bed):binarySTL(unified[0].buffer,model==='lab_map'?mapExportCredits(params):'').buffer;download(file,base+'.stl','model/stl');}
       recordUsage('export',multi?'3mf':'stl');toastMessage(t.success);
     }catch(e){if(e.message!=='cancelled'){setErr(e.message);toastMessage(t.failed);setShowLog(true);}}
     finally{setBusy(false);}
@@ -253,7 +253,7 @@ export default function App({initialProjectsOpen=false}={}){
     setBusy(true);const key=currentKey;
     try{
       let meshes=batchProject||effectivePrintMode==='separate'?printPlan[Math.min(Math.max(0,bedIndex),printPlan.length-1)]:assembledExact;
-      if(!batchProject&&effectivePrintMode!=='separate'&&parts.length&&!LAB_MECHANICAL.has(model))meshes=await run(exportJob,['unified'],setProgress);
+      if(!batchProject&&effectivePrintMode!=='separate'&&parts.length&&!LAB_MECHANICAL.has(model)&&!(model==='puffy_names'&&params.color_mode!=='Two'))meshes=await run(exportJob,['unified'],setProgress);
       if(latest.current!==key||!meshes?.length)return;
       if(model==='calligraphy_name'&&params.display_mode==='stand'&&!batchProject&&effectivePrintMode!=='separate')meshes=makePrintPlan(model,params,meshes,{mode:'ams',bed}).flat();
       const triangles=meshes.reduce((n,m)=>n+new DataView(m.buffer).getUint32(80,true),0);
