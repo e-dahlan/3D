@@ -7,6 +7,7 @@ import {defaults,partsOf} from '../src/lib/parser.js';
 import {fontFilesForParams} from '../src/lib/font-options.js';
 import {bounds,indexedMesh,makePrintPlan,splitIndependentMesh,exportThreeMF} from '../src/lib/three-mf.js';
 import {inspectTopology} from '../src/lib/print-analysis.js';
+import {smoothPuffyTerraces} from '../src/lib/puffy-smooth.js';
 const source=fs.readFileSync('src/models/puffy_names.scad','utf8'),base=defaults(source);
 const fontCache=new Map();
 function fonts(params){const names=fontFilesForParams(params),k=names.join('|');if(!fontCache.has(k))fontCache.set(k,Object.fromEntries(names.map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')])));return fontCache.get(k);}
@@ -36,6 +37,21 @@ function sectionWidth(mesh,z){
  assert.ok(Number.isFinite(lo)&&Number.isFinite(hi),'Missing cross section at '+z);
  return hi-lo;
 }
+function terraceArea(mesh,back,top){
+ return mesh.triangles.reduce((sum,tri)=>{
+  const [a,b,c]=tri.map(i=>mesh.vertices[i]);
+  if(a[2]<=back+.001||a[2]>=top-.001||Math.abs(a[2]-b[2])>.00001||Math.abs(a[2]-c[2])>.00001)return sum;
+  return sum+Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2;
+ },0);
+}
+test('actual STL terraces are converted into sloped triangles without opening the mesh or moving the base and top',async()=>{
+ const raw=await compile('union(){cube([12,12,2],center=false);translate([-1,-1,2])cube([14,14,2]);translate([0,0,4])cube([12,12,2]);translate([1,1,6])cube([10,10,2]);}',{});
+ const smooth=smoothPuffyTerraces(raw,0,8),before=indexedMesh(raw),after=indexedMesh(smooth);
+ assert.ok(terraceArea(before,0,8)>50);
+ assert.ok(terraceArea(after,0,8)<terraceArea(before,0,8)*.1);
+ assert.deepEqual(bounds([{buffer:smooth}]),bounds([{buffer:raw}]));
+ assert.equal(inspectTopology([[{buffer:smooth}]]).closed,true);
+});
 test('four distinct inflated fronts are printable, with bounded dimensions and connected Arabic glyphs',async()=>{
  assert.doesNotMatch(source,/\bminkowski\s*\(/);
  const counts=[],topAreas={};
@@ -46,6 +62,8 @@ test('four distinct inflated fronts are printable, with bounded dimensions and c
    const rear=sectionWidth(m,back*.41),lower=sectionWidth(m,back+h*.08);
    const belly=sectionWidth(m,back+h*.46),upper=sectionWidth(m,back+h*.93);
    console.log('PUFFY BALLOON SECTIONS',JSON.stringify({rear,lower,belly,upper}));
+   const terraces=terraceArea(m,back,p.thickness);console.log('PUFFY INTERNAL TERRACE AREA',terraces);
+   assert.ok(terraces<p.width*(p.auto_height?200:p.height)*.02,'Rounded shell should not have broad horizontal terraces');
    assert.ok(belly>rear+1,'Belly must be wider than the actual rear footprint');
    assert.ok(belly>lower+1,'Balloon must expand above the base');
    assert.ok(belly>upper+1,'Balloon must narrow again toward the top');

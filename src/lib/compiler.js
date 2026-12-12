@@ -6,6 +6,7 @@ import {allFontFiles,englishFamilies} from './font-options.js';
 import {encodeQR,qrPayload} from './qr.js';
 import {stencilBridges,latticePosts} from './stencil-bridges.js';
 import {puffyLayout} from './puffy-layout.js';
+import {smoothPuffyTerraces} from './puffy-smooth.js';
 import {lithophaneCode,imageMaskCode} from './image-models.js';
 import {badgeImageCode} from './business-badges.js';
 import {derivedLabData,normalizeIllusionName} from './lab-data.js';
@@ -80,9 +81,16 @@ export function prepareSource(source,values,mode='auto'){
 }
 export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFiles={}){
   const puffyScene='// D3_PUFFY_SCENE';
+  let puffySmooth=null;
   if(source.includes(puffyScene)){
     const probe=source.slice(0,source.indexOf(puffyScene))+'\nlinear_extrude(1)puffy_raw();';
     const number=(name,fallback)=>Number(source.match(new RegExp('\\b'+name+'\\s*=\\s*([\\d.]+)'))?.[1]??fallback);
+    // The rounded surfaces share their exact STL deformation across the
+    // gallery, worker and manufacturing exports. Leave deliberate facets alone.
+    if(!/\bexport_part\s*=\s*"part_1"/.test(source)&&/\bsurface\s*=\s*"(Bubble|Pillow)"/.test(source)){
+      const top=number('thickness',12);
+      puffySmooth={back:Math.min(number('back_thickness',1.6),top*.5),top};
+    }
     // Identical glyph probes are reused across the two color parts within the worker.
     const key=probe.replace(/\b(?:export_part|base_color|text_color|color_mode)\s*=\s*"[^"]*"\s*;/g,'');
     let layout=puffyLayouts.get(key);
@@ -281,5 +289,5 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     const bridges=stencilBridges(result,number('bridge_width',1.2),number('disc_thickness',1.2));
     if(bridges)return compile(source.replace('// D3_STENCIL_BRIDGES',bridges),fontData,log,allowEmpty);
   }
-  return result;
+  return puffySmooth?smoothPuffyTerraces(result,puffySmooth.back,puffySmooth.top):result;
 }
