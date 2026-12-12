@@ -22,6 +22,7 @@ export function sweepVisible(name,p){
  if(name==='underside_font_size'&&!p.underside_text?.trim())return false;
  if(name==='rounded_radius'&&!['pedestal'].includes(p.sweep_style))return false;
  if(['border_topdown','border_side'].includes(name)&&['rounded','minimal'].includes(p.sweep_style))return false;
+ if(name==='line_spacing'&&sweepActiveParts(p).filter(x=>x.startsWith('sweep_line_')).length<2)return false;
  return true;
 }
 export function sweepProfileSource(source){

@@ -7,7 +7,7 @@ import {cleanParams} from '../src/lib/design-settings.js';
 import {stylesFor} from '../src/models/visual-styles.js';
 import {bounds,makePrintPlan,exportThreeMF} from '../src/lib/three-mf.js';
 import {assemblySource} from '../src/lib/assembly-fit.js';
-import {inspectTopology} from '../src/lib/print-analysis.js';
+import {inspectTopology,analyzeMesh} from '../src/lib/print-analysis.js';
 import {sweepActiveParts,sweepEditPatch,sweepVisible,sweepMagnetCheck,sweepProfileSource,splitSweepProfiles,sweepQuality} from '../src/lib/sweep-edit.js';
 import JSZip from 'jszip';
 const source=fs.readFileSync('src/models/lab_sweep.scad','utf8'),base=defaults(source),fontData=Object.fromEntries(fonts.map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')]));
@@ -42,6 +42,11 @@ test('exact flat profile uses stable per-line slots, scale, rotation, translatio
  for(const k of [0,1])assert.ok(near(c.size[k]/b.size[k],1.25,.004));
  assert.ok(near((c.min[0]+c.max[0]-b.min[0]-b.max[0])/2,8));
  assert.ok(near((c.min[1]+c.max[1]-b.min[1]-b.max[1])/2,6));
+ const wider=bounds([(await profiles({...p,letter_spacing:1.3})).find(x=>x.part===m.part)]);
+ assert.ok(wider.size[0]>b.size[0]+1);
+ const aligned=await profiles({...p,sweep_line_2_align:'left'});
+ const right=await profiles({...p,sweep_line_2_align:'right'});
+ assert.ok(bounds([aligned.find(x=>x.part===m.part)]).min[0]<bounds([right.find(x=>x.part===m.part)]).min[0]);
  const rotated=bounds([(await profiles({...p,sweep_line_2_tilt:90})).find(x=>x.part===m.part)]);
  assert.ok(near(rotated.size[0],b.size[1])&&near(rotated.size[1],b.size[0]));
  const hidden=await profiles({...p,show_line_2:false});
@@ -68,7 +73,10 @@ test('manual Arabic and Latin text and symbol edits retain closed color parts, a
   const report=sweepQuality(meshes,p);assert.ok(report&&report.baseShells>=1);
   for(let i=0;i<meshes.length;i++)for(let j=i+1;j<meshes.length;j++){
    const hit=await compile('intersection(){import("/a.stl");import("/b.stl");}',{},()=>{},true,{'a.stl':meshes[i].buffer,'b.stl':meshes[j].buffer});
-   assert.equal(hit,null,'no overlap '+meshes[i].part+' / '+meshes[j].part);
+   // Binary STL roundoff can produce a near-zero-volume sheet at a
+   // coincident material boundary. Measure actual material intersection.
+   const volume=hit?analyzeMesh(hit).volume:0;
+   assert.ok(volume<.01,'positive-volume collision '+meshes[i].part+' / '+meshes[j].part+': '+volume+' mm³ (fit='+fit+')');
   }
   const groups=makePrintPlan('lab_sweep',p,meshes,{mode:fit?'separate':'ams',colors,bed});
   assert.ok(groups.length>0&&groups.every(g=>Math.abs(bounds(g).min[2])<.001));

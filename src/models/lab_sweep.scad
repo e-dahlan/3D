@@ -181,7 +181,7 @@ module glyphs(){
 // For the view-only flat edit probe, encode each element by its Z interval.
 // The printable scene below never uses these tagged solids.
 module sweep_edit_profiles(){
- linear_extrude(.6)outline();
+ if(part_to_generate!="text_caps")linear_extrude(.6)outline();
  for(i=[0:n-1])if(lines[i][0]!="")translate([0,0,2+idx(i)*2])linear_extrude(.6)line_profile(i);
  for(i=[0:3])if(symbol_types[i]!="none")translate([0,0,8+i*2])linear_extrude(.6)icon_profile(i);
 }

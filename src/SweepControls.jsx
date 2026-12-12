@@ -19,7 +19,7 @@ export default function SweepControls({params,parsed,controls,renderField,render
     <div className="sweep-card-title"><strong>{tr('Line','السطر')} {i}</strong>{i>1&&<label className="mono-check"><input type="checkbox" checked={enabled} onChange={e=>onPatch({['show_line_'+i]:e.target.checked})}/>{tr('Show','إظهار')}</label>}</div>
     {enabled&&<>{field(name,tr('Text','النص'))}{field(size,tr('Font size (mm)','حجم الخط (مم)'))}{active.includes(part)&&transforms(part,true)}</>}
   </article>})}
-  {field('line_spacing',tr('Line spacing','المسافة بين الأسطر'))}{field('letter_spacing',tr('Letter spacing','المسافة بين الحروف'))}
+  {active.filter(p=>p.startsWith('sweep_line_')).length>1&&field('line_spacing',tr('Line spacing','المسافة بين الأسطر'))}{field('letter_spacing',tr('Letter spacing','المسافة بين الحروف'))}
   <div className="mono-step-title">{tr('Symbols','الرموز')}</div>
   <small className="studio-step-note">{tr('Up to four symbols. Select an element in the flat edit view; drag its body, corner, or rotation handle.','حتى أربعة رموز. حدد العنصر في وضع التحرير المسطح واسحب الجسم أو الزاوية أو مقبض الدوران.')}</small>
   {sweepSymbols.filter(i=>i===1||active.includes('sweep_symbol_'+i)).map(i=>{const part='sweep_symbol_'+i,enabled=active.includes(part);return <article key={part} className={'mono-ornament '+(selected===part?'mono-selected':'')}>
