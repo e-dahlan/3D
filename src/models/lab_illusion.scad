@@ -133,10 +133,10 @@ module profileB(i){normalized(illusion_pairs[i][1],i);
 // Orthographic projection onto one of two diagonals: the same stacked volume
 // obeys both silhouette constraints, but each viewing direction reveals a
 // different glyph. Cells do not share an intersecting full-word lattice.
-module projected_solid(i,j){
+module projected_solid(i,j,linked=true){
  k=1/sqrt(2);sign=j==0?-1:1;
  multmatrix([[k,0,-k*sign,0],[k*sign,0,k,0],[0,1,0,0],[0,0,0,1]])
- linear_extrude(pitch(i)*2,center=true,convexity=10)if(j==0)profileA(i);else profileB(i);
+ linear_extrude(pitch(i)*2,center=true,convexity=10)if(!linked)normalized(illusion_pairs[i][j],i);else if(j==0)profileA(i);else profileB(i);
 }
 shear=1/tan(tilt_angle);
 max_h=max([for(i=[0:n-1])cell_h(i)]);
@@ -147,7 +147,7 @@ module rail2(){
  translate([0,max_h*shear/2])if(r<=0)square([rail_width,rail_depth],center=true);else offset(r=r)square([max(.1,rail_width-2*r),max(.1,rail_depth-2*r)],center=true);
 }
 module plate_blank(){r=min(illusion_edge_radius,thickness*.35);if(r<.02)linear_extrude(thickness)rail2();else union(){translate([0,0,r-.01])linear_extrude(thickness-r+.01)rail2();for(i=[0:7])let(dz=r/8,inset=r-sqrt(max(0,r*r-pow(r-(i+.5)*dz,2))))translate([0,0,i*dz])linear_extrude(dz+.012)offset(delta=-inset)rail2();}}
-module letter_cell(i){translate([0,0,thickness+.44])multmatrix([[1,0,0,0],[0,1,shear,0],[0,0,1,0],[0,0,0,1]])translate([center(i),0,0])intersection(){projected_solid(i,0);projected_solid(i,1);}}
+module letter_cell(i,linked=true){translate([0,0,thickness+.44])multmatrix([[1,0,0,0],[0,1,shear,0],[0,0,1,0],[0,0,0,1]])translate([center(i),0,0])intersection(){projected_solid(i,0,linked);projected_solid(i,1,linked);}}
 module letters(){for(i=[0:n-1])letter_cell(i);}
 // A root is sampled from the actual lower intersection of BOTH profiles.
 // Thus it tracks the symbol opposite a letter as well as identical symbols
@@ -158,7 +158,7 @@ function root_rise(i)=min(1.6,max(.65,cell_h(i)*.17));
 function root_flare(i)=min(illusion_root_flare,max(.18,cell_h(i)*.08));
 module root_seed(i){
  projection(cut=false)intersection(){
-  letter_cell(i);
+  letter_cell(i,false);
   translate([center(i)-pitch(i)/2,-1000,thickness+.44])cube([pitch(i),2000,root_rise(i)]);
  }
 }

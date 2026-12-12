@@ -1,7 +1,7 @@
 name: Illusion symbol checks
 on:
   push:
-    branches: [main, fix/illusion-symbols]
+    branches: [main, fix/illusion-symbols, fix/illusion-roots]
     paths:
       - 'src/models/lab_illusion.scad'
       - 'src/lib/illusion-*.js'
