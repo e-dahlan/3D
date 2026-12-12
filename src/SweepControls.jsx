@@ -13,11 +13,11 @@ export default function SweepControls({params,parsed,controls,renderField,render
   <details className="model-info"><summary>{tr('Precise position and size','الموضع والحجم الدقيق')}</summary>{isText&&field(part+'_align',tr('Alignment','المحاذاة'),locked)}{field(part+'_x',tr('Horizontal (mm)','أفقي (مم)'),locked)}{field(part+'_y',tr('Vertical (mm)','عمودي (مم)'),locked)}{field(part+'_tilt',tr('Rotation (°)','الدوران (°)'),locked)}{field(part+'_scale',tr('Scale factor','معامل الحجم'),locked)}<button type="button" className="nav-button" disabled={locked} onClick={()=>onPatch({[part+'_x']:0,[part+'_y']:0,[part+'_tilt']:0,[part+'_scale']:1,...(isText?{[part+'_align']:'center'}:{})})}>{tr('Reset transform','إعادة الموضع والحجم')}</button></details>
  </>;};
  const design=<>
-  <div className="mono-step-title">{tr('Text and layout','النصوص والتنسيق')}</div>
+  <div className="mono-step-title">{tr('Text and layout','النصوص والتنسيق')}</div>{quality&&(quality.floating>0||quality.baseShells>1||quality.small>0||quality.topology?.closed===false)&&<small className="studio-step-note" role="status">{tr('Print check: review loose or very small components in Advanced.','تنبيه: راجع الأجزاء المحتمل انفصالها أو الصغيرة جدًا في تبويب متقدم.')}</small>}
   {groups.design.filter(p=>!['label','line_spacing','letter_spacing','underside_text'].includes(p.name)).map(renderField)}
   {sweepRows.map((i)=>{const part='sweep_line_'+i,enabled=i===1||params['show_line_'+i]!==false,name=['label','caption','third_text'][i-1],size=['top_font_size','bottom_font_size','third_font_size'][i-1];return <article className={'mono-ornament '+(selected===part?'mono-selected':'')} key={part}>
     <div className="sweep-card-title"><strong>{tr('Line','السطر')} {i}</strong>{i>1&&<label className="mono-check"><input type="checkbox" checked={enabled} onChange={e=>onPatch({['show_line_'+i]:e.target.checked})}/>{tr('Show','إظهار')}</label>}</div>
-    {enabled&&<>{field(name,tr('Text','النص'))}{field(size,tr('Font size (mm)','حجم الخط (مم)'))}{active.includes(part)&&transforms(part,true)}</>}
+    {enabled&&<>{field(name,tr('Text','النص'))}{active.includes(part)&&<>{field(size,tr('Font size (mm)','حجم الخط (مم)'))}{transforms(part,true)}</>}</>}
   </article>})}
   {active.filter(p=>p.startsWith('sweep_line_')).length>1&&field('line_spacing',tr('Line spacing','المسافة بين الأسطر'))}{field('letter_spacing',tr('Letter spacing','المسافة بين الحروف'))}
   <div className="mono-step-title">{tr('Symbols','الرموز')}</div>

@@ -33,6 +33,25 @@ try{
  await overlay.waitFor({state:'visible',timeout:60000});
  await page.keyboard.press('ArrowRight');await page.waitForFunction(sel=>parseFloat(document.querySelector(sel).textContent)>0,readout);
  await page.screenshot({path:'sweep-editor.png'});
+ await page.getByRole('button',{name:'Add symbol',exact:true}).click();
+ await page.getByRole('button',{name:'Add symbol',exact:true}).click();
+ const symbolCard=page.locator('.mono-ornament').filter({has:page.locator('[data-testid="sweep_symbol_2-transform"]')});
+ await symbolCard.getByRole('button',{name:'Edit on model',exact:true}).click();
+ const symbol=page.locator('.mono-resize-overlay[data-part="sweep_symbol_2"]');
+ await symbol.waitFor({state:'visible',timeout:60000});
+ // Keyboard on the same 3D handles exercises proportional and rotation
+ // commits independently of the text line and camera.
+ await symbol.locator('.mono-resize-handle').first().focus();
+ await page.keyboard.press('ArrowUp');
+ await page.waitForFunction(()=>parseInt(document.querySelector('[data-testid="sweep_symbol_2-transform"]').textContent.split('·').at(-1))>100);
+ await symbol.waitFor({state:'visible',timeout:60000});
+ await symbol.locator('.mono-rotate-handle').focus();await page.keyboard.press('ArrowRight');
+ await page.waitForFunction(()=>parseInt(document.querySelector('[data-testid="sweep_symbol_2-transform"]').textContent.split('·')[2])===5);
+ await symbol.waitFor({state:'visible',timeout:60000});
+ await symbolCard.getByRole('button',{name:'Lock position',exact:true}).click();
+ await symbol.waitFor({state:'hidden',timeout:20000});
+ await symbolCard.getByRole('button',{name:'Unlock',exact:true}).click();
+ await symbol.waitFor({state:'visible',timeout:20000});
  await page.getByRole('button',{name:'View curved sculpture',exact:true}).click();
  await page.locator('.status.ready').waitFor({timeout:120000});
  await page.screenshot({path:'sweep-curved.png'});

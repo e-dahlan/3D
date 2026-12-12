@@ -49,6 +49,11 @@ test('exact flat profile uses stable per-line slots, scale, rotation, translatio
  assert.ok(bounds([aligned.find(x=>x.part===m.part)]).min[0]<bounds([right.find(x=>x.part===m.part)]).min[0]);
  const rotated=bounds([(await profiles({...p,sweep_line_2_tilt:90})).find(x=>x.part===m.part)]);
  assert.ok(near(rotated.size[0],b.size[1])&&near(rotated.size[1],b.size[0]));
+ const sb=bounds([original.find(x=>x.part==='sweep_symbol_2')]);
+ const iconEdited=await profiles({...p,sweep_symbol_2_scale:1.4,sweep_symbol_2_x:6,sweep_symbol_2_tilt:90});
+ const se=bounds([iconEdited.find(x=>x.part==='sweep_symbol_2')]);
+ assert.ok(near(se.size[0],sb.size[1]*1.4)&&near(se.size[1],sb.size[0]*1.4));
+ assert.ok(near(bounds([iconEdited.find(x=>x.part===m.part)]).size[0],b.size[0]));
  const hidden=await profiles({...p,show_line_2:false});
  assert.ok(!hidden.some(x=>x.part==='sweep_line_2')&&hidden.some(x=>x.part==='sweep_line_3'));
 });
