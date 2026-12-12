@@ -1,10 +1,11 @@
 import {compile,prepareSource} from './lib/compiler.js';
 import {fontFilesForParams} from './lib/font-options.js';
+import {fontPreview} from './lib/font-preview.js';
 import {puffyFontFiles} from './lib/puffy-preset.js';
 import {assemblySource,fitPrintRotation} from './lib/assembly-fit.js';
 import {allPartOf,isAlternateAssembly} from './lib/parser.js';
 const cachedFonts=new Map();
-const loadFonts=(base,params,model)=>Promise.all((model==='puffy_names'?puffyFontFiles(params):fontFilesForParams(params)).map(async n=>{
+const loadFonts=(base,params,model)=>Promise.all((model==='puffy_names'?puffyFontFiles(params):model==='lab_crazy'?[...new Set([fontPreview(params.font_name)?.file,fontPreview(params.arabic_font)?.file,'Cairo','LiberationSans','LiberationSans-Bold'].filter(Boolean))]:fontFilesForParams(params)).map(async n=>{
   if(cachedFonts.has(n))return [n,cachedFonts.get(n)];
   const r=await fetch(new URL('fonts/'+n+'.ttf',base));if(!r.ok)throw new Error('Font load failed: '+n);
   const bytes=new Uint8Array(await r.arrayBuffer());cachedFonts.set(n,bytes);return [n,bytes];

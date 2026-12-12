@@ -14,12 +14,12 @@ import {calligraphyLayout} from './calligraphy-layout.js';
 import {editValues} from './calligraphy-edit.js';
 import {hangingLoops,hangingLoopCode} from './monogram-hanging.js';
 import {directNameLayout,supportedNameLayout,decorMonogramLayout,caps,removeCollapsedFaces} from './direct-name.js';
-import {fusionRadius,fusionLoopPlacement} from './fusion-layout.js';
-import {bounds} from './three-mf.js';
+import {fusionRadius,fusionLoopPlacement,fusionBounds} from './fusion-layout.js';
 export const fonts=allFontFiles;
 const monogramLayouts=new WeakMap();
 const hangingCache=new WeakMap();
 const puffyLayouts=new Map();
+const fusionLayouts=new WeakMap();
 // Commercial system fonts are not distributed. Open substitutes are bundled.
 export const fontAliases={'Georgia':'DejaVu Serif','Times New Roman':'Liberation Serif','Arial':'Liberation Sans','Traditional Arabic':'Amiri','Tahoma':'Cairo'};
 export const config='<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>/fonts</dir><cachedir>/tmp/font-cache</cachedir></fontconfig>'.replace('</fontconfig>',Object.entries(fontAliases).map(([name,family])=>'<alias binding="strong"><family>'+name+'</family><prefer><family>'+family+'</family></prefer></alias>').join('')+'</fontconfig>');
@@ -86,28 +86,38 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
   const fusionScene='// D3_FUSION_SCENE';
   if(source.includes(fusionScene)){
     const num=(k,d)=>Number(source.match(new RegExp('\\b'+k+'\\s*=\\s*([\\d.]+)'))?.[1]??d);
-    const probe=source.slice(0,source.indexOf(fusionScene));
-    const raw=await compile(probe+'\nlinear_extrude(1)fusion_raw();',fontData,log);
-    if(!raw)throw Error('Fusion: empty name outline');
-    const layout=fusionRadius(raw,num('fusion_margin',1),num('fusion_join',.85));
-    const r=layout.radius.toFixed(5);
-    source=source.replace(/fusion_radius\s*=\s*[\d.]+;\s*\/\/ D3_FUSION_RADIUS/,'fusion_radius='+r+';');
-    const width=num('total_width',0);
-    if(width>0){
-      const p=source.slice(0,source.indexOf(fusionScene));
-      const body=await compile(p+'\nlinear_extrude(1)fusion_profile(fusion_radius);',fontData,log);
-      const ratio=width/bounds([{buffer:body}]).size[0];
-      source=source.replace(/fusion_xy_scale\s*=\s*[\d.]+;\s*\/\/ D3_FUSION_SCALE/,'fusion_xy_scale='+ratio.toFixed(9)+';');
+    // Both manufacturing parts use the same layout. Keep only the small
+    // numeric results, never a WASM instance or an STL probe in the cache.
+    let cache=fusionLayouts.get(fontData);if(!cache){cache=new Map();fusionLayouts.set(fontData,cache);}
+    const key=source.replace(/\bexport_part\s*=\s*"[^"]*";/,'export_part="all";');
+    let layout=cache.get(key);
+    if(!layout){
+      const probe=source.slice(0,source.indexOf(fusionScene));
+      const raw=await compile(probe+'\nlinear_extrude(1)fusion_raw();',fontData,log);
+      if(!raw)throw Error('Fusion: empty name outline');
+      const measured=fusionRadius(raw,num('fusion_margin',1),num('fusion_join',.85));
+      const radius=Number(measured.radius.toFixed(5)),width=num('total_width',0);
+      let scale=1,loop=null;
+      const keychain=/\bfusion_use\s*=\s*"keychain"/.test(source);
+      if(width>0||keychain){
+        const p=probe.replace(/fusion_radius\s*=\s*[\d.]+;\s*\/\/ D3_FUSION_RADIUS/,'fusion_radius='+radius+';');
+        // One contour probe serves both final width and keyring anchoring.
+        const body=await compile(p+'\nlinear_extrude(1)fusion_profile(fusion_radius);',fontData,log);
+        scale=width>0?width/fusionBounds(body).size[0]:1;
+        if(keychain){
+          const side=source.match(/\bfusion_loop_side\s*=\s*"([^"]+)"/)?.[1]||'left';
+          const bevel=Math.min(/fusion_style\s*=\s*"playful"/.test(source)?Math.max(num('fusion_bevel',.6),.9):num('fusion_bevel',.6),num('relief_height',6)*.3,radius*.45);
+          loop=fusionLoopPlacement(body,side,num('fusion_loop_hole',4.5),num('fusion_loop_wall',2),scale,bevel*scale);
+        }
+      }
+      layout={radius,scale,loop,components:measured.components};
+      if(cache.size>=8)cache.delete(cache.keys().next().value);cache.set(key,layout);
     }
-    if(/\bfusion_use\s*=\s*"keychain"/.test(source)){
-      const p=source.slice(0,source.indexOf(fusionScene));
-      const contour=await compile(p+'\nlinear_extrude(1)scale([fusion_xy_scale,fusion_xy_scale])fusion_profile(fusion_radius-edge_bevel());',fontData,log);
-      const side=source.match(/\bfusion_loop_side\s*=\s*"([^"]+)"/)?.[1]||'left';
-      const loop=fusionLoopPlacement(contour,side,num('fusion_loop_hole',4.5),num('fusion_loop_wall',2));
-      source=source.replace(/fusion_loop_anchor\s*=\s*\[[^\]]+\];\s*\/\/ D3_FUSION_ANCHOR/,'fusion_loop_anchor='+JSON.stringify(loop.anchor)+';').replace(/fusion_loop_center\s*=\s*\[[^\]]+\];\s*\/\/ D3_FUSION_CENTER/,'fusion_loop_center='+JSON.stringify(loop.center)+';');
-    }
+    source=source.replace(/fusion_radius\s*=\s*[\d.]+;\s*\/\/ D3_FUSION_RADIUS/,'fusion_radius='+layout.radius+';')
+      .replace(/fusion_xy_scale\s*=\s*[\d.]+;\s*\/\/ D3_FUSION_SCALE/,'fusion_xy_scale='+layout.scale.toFixed(9)+';');
+    if(layout.loop)source=source.replace(/fusion_loop_anchor\s*=\s*\[[^\]]+\];\s*\/\/ D3_FUSION_ANCHOR/,'fusion_loop_anchor='+JSON.stringify(layout.loop.anchor)+';').replace(/fusion_loop_center\s*=\s*\[[^\]]+\];\s*\/\/ D3_FUSION_CENTER/,'fusion_loop_center='+JSON.stringify(layout.loop.center)+';');
     source=source.replace(fusionScene,'');
-    log('Fusion contour radius '+r+' mm; measured '+layout.components+' outline components');
+    log('Fusion contour radius '+layout.radius+' mm; measured '+layout.components+' outline components');
   }
   const puffyScene='// D3_PUFFY_SCENE';
 
