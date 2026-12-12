@@ -10,8 +10,8 @@ try{
  const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>console.log('REQUEST FAILED',r.url(),r.failure()?.errorText));
  await page.addInitScript(()=>localStorage.setItem('formforge-lang','en'));
- const preset=page.waitForResponse(r=>r.url().includes('puffy-v8-bubble.stl')&&r.ok(),{timeout:20000});
- await page.goto(url+'/?puffy=v8#/model/puffy_names');
+ const preset=page.waitForResponse(r=>r.url().includes('puffy-v9-bubble.stl')&&r.ok(),{timeout:20000});
+ await page.goto(url+'/?puffy=v9#/model/puffy_names');
  await preset;await page.locator('.status.ready').waitFor({timeout:20000});
  console.log('PUFFY BROWSER PASS exact preset loaded and rendered');
  assert.equal(await page.locator('.puffy-style-grid').count(),1);

@@ -1,10 +1,11 @@
+import {fairPuffyVertices} from './puffy-fair.js';
 // Replace the flat ledges of the fast, nested 2D contour slices with sloped
 // transitions. This is a deformation of the actual indexed solid, not a
 // rendering trick. Shared vertices move together, so the mesh stays closed.
 // The rear plane, color interface, and top plane remain exactly unchanged.
 const eps=1e-4;
 const plane=z=>Math.round(z/eps);
-export function smoothPuffyTerraces(buffer,back,top,{blendCrown=false}={}){
+export function smoothPuffyTerraces(buffer,back,top,{blendCrown=false,fairSurface=false}={}){
  const v=new DataView(buffer),count=v.getUint32(80,true);
  const points=[],faces=[],ids=new Map(),levels=new Set();
  function id(x,y,z){
@@ -59,9 +60,11 @@ export function smoothPuffyTerraces(buffer,back,top,{blendCrown=false}={}){
   }
   if(w)p.shift=sum/w;
  }
+ const deformed=points.map(p=>[p.x,p.y,p.z+p.shift]);
+ const finished=fairSurface?fairPuffyVertices(deformed,faces,back,top):deformed;
  const out=buffer.slice(0),d=new DataView(out);
  for(let i=0;i<count;i++){
-  const vertices=faces[i].map(j=>{const p=points[j];return [p.x,p.y,Math.fround(p.z+p.shift)];});
+  const vertices=faces[i].map(j=>finished[j].map(Math.fround));
   for(let j=0;j<3;j++)for(let k=0;k<3;k++)d.setFloat32(96+i*50+j*12+k*4,vertices[j][k],true);
   const [a,b,c]=vertices,u=b.map((n,k)=>n-a[k]),w=c.map((n,k)=>n-a[k]);
   const n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],len=Math.hypot(...n);

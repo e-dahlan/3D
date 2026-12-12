@@ -289,5 +289,5 @@ export async function compile(source,fontData,log=()=>{},allowEmpty=false,meshFi
     const bridges=stencilBridges(result,number('bridge_width',1.2),number('disc_thickness',1.2));
     if(bridges)return compile(source.replace('// D3_STENCIL_BRIDGES',bridges),fontData,log,allowEmpty);
   }
-  return puffySmooth?smoothPuffyTerraces(result,puffySmooth.back,puffySmooth.top,{blendCrown:puffySmooth.blendCrown}):result;
+  return puffySmooth?smoothPuffyTerraces(result,puffySmooth.back,puffySmooth.top,{blendCrown:puffySmooth.blendCrown,fairSurface:true}):result;
 }

@@ -8,6 +8,7 @@ import {fontFilesForParams} from '../src/lib/font-options.js';
 import {bounds,indexedMesh,makePrintPlan,splitIndependentMesh,exportThreeMF} from '../src/lib/three-mf.js';
 import {inspectTopology} from '../src/lib/print-analysis.js';
 import {smoothPuffyTerraces} from '../src/lib/puffy-smooth.js';
+import {fairPuffyVertices} from '../src/lib/puffy-fair.js';
 const source=fs.readFileSync('src/models/puffy_names.scad','utf8'),base=defaults(source);
 const fontCache=new Map();
 function fonts(params){const names=fontFilesForParams(params),k=names.join('|');if(!fontCache.has(k))fontCache.set(k,Object.fromEntries(names.map(f=>[f,fs.readFileSync('public/fonts/'+f+'.ttf')])));return fontCache.get(k);}
@@ -57,6 +58,18 @@ function terraceArea(mesh,back,top){
   return sum+Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2;
  },0);
 }
+test('normal fairing reduces a local surface dent without changing fixed boundaries or topology',()=>{
+ // A triangulated vertical patch with an intentional .25 mm dent.
+ const p=[[0,-1,1],[0,0,1],[0,1,1],[0,-1,2],[-.25,0,2],[0,1,2],[0,-1,3],[0,0,3],[0,1,3],
+ // Establish external bounding limits independently of the local patch.
+ [-1,-2,0],[1,2,4]];
+ const faces=[];
+ for(let y=0;y<2;y++)for(let x=0;x<2;x++){const i=y*3+x;faces.push([i,i+1,i+4],[i,i+4,i+3]);}
+ const q=fairPuffyVertices(p,faces,1,3);
+ assert.ok(Math.abs(q[4][0])<.25,'Dent should become shallower');
+ for(const i of [0,1,2,6,7,8,9,10])assert.deepEqual(q[i],p[i]);
+ assert.ok(q.every((v,i)=>Math.hypot(...v.map((x,k)=>x-p[i][k]))<=.301));
+});
 test('actual STL terraces are converted into sloped triangles without opening the mesh or moving the base and top',async()=>{
  const raw=await compile('union(){cube([12,12,2],center=false);translate([-1,-1,2])cube([14,14,2]);translate([0,0,4])cube([12,12,2]);translate([1,1,6])cube([10,10,2]);}',{});
  const smooth=smoothPuffyTerraces(raw,0,8),before=indexedMesh(raw),after=indexedMesh(smooth);
